@@ -12,6 +12,7 @@ brightnessctl
 ddcutil
 playerctl
 impala
+bluez
 bluetui
 power-profiles-daemon
 wlsunset
@@ -93,6 +94,7 @@ python
 libnotify
 rust
 clang
+cmake
 bear
 
 # Text edition
@@ -109,6 +111,7 @@ w3m
 
 # Download
 nicotine+
+qbittorrent
 
 # Players
 mpv
@@ -148,6 +151,5 @@ tesseract-data-spa
 hunspell-en_us
 hunspell-es_mx
 acpi
-syncthing
 sshpass
 otf-font-awesome

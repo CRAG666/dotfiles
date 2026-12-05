@@ -21,3 +21,15 @@ run = "code"
 [[plugin.prepend_preloaders]]
 mime = "audio/*"
 run = "preview-audio"
+
+# ~/Public holds only remote mounts (sshfs, rclone): there file(1) pulls ~15 MB per video to get its MIME type
+# and the video preloader reads every visible file, which starves whatever is being opened
+[[plugin.prepend_fetchers]]
+url = "/home/think-crag/Public/**"
+run = "mime-ext.local"
+prio = "high"
+group = "mime"
+
+[[plugin.prepend_preloaders]]
+url = "/home/think-crag/Public/**"
+run = "noop"

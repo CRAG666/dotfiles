@@ -5,6 +5,7 @@ import QtQuick
 import qs.notifications
 import qs.osd
 import qs.auth
+import qs.spotlight
 
 // One fullscreen, transparent, click-through surface per monitor, pinned to
 // the bottom layer (above the wallpaper, behind every window — conky-like).
@@ -17,6 +18,8 @@ ShellRoot {
     Auth {}
     BatteryWarnings {}
     Privacy {}
+    // in this process: one of its own kept ~120 MB more
+    Spotlight {}
 
     Variants {
         model: Quickshell.screens

@@ -5,7 +5,6 @@ home := home_directory()
 src := justfile_directory()
 
 export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/bin/core_perl:" + home + "/.local/share/mise/shims:" + env("PREFIX", "/usr") + "/bin"
-export GOPATH := home
 
 hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils"
 
@@ -15,17 +14,42 @@ wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-de
 # AUR: sway-scroll
 scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr"
 
-nvidia_pkgs := "nvidia egl-wayland nvidia-prime nvidia-settings nvidia-utils cuda nvtop libva-nvidia-driver opencl-nvidia nvidia-container-toolkit"
+nvidia_pkgs := "linux-cachyos-nvidia-open egl-wayland nvidia-prime nvidia-settings nvidia-utils cuda nvtop libva-nvidia-driver opencl-nvidia nvidia-container-toolkit"
 
 laptop_intel_pkgs := "intel-gpu-tools intel-media-driver intel-ucode vulkan-intel"
 
-# auto-cpufreq
-laptop_amd_pkgs := "amd-ucode vulkan-radeon libva-mesa-driver"
+laptop_amd_pkgs := "amd-ucode vulkan-radeon"
 
 laptop_pkgs := "thermald"
 
-# zcfan
 p53_pkgs := "throttled"
+
+greetd_pkgs := "greetd quickshell"
+
+org_bisync_pkgs := "inotify-tools"
+
+zen_layout_pkgs := "python-lz4"
+
+unbound_pkgs := "unbound"
+
+dnscrypt_pkgs := "dnscrypt-proxy"
+
+network_pkgs := "iwd impala bind"
+
+dns_pkgs := unbound_pkgs + " " + dnscrypt_pkgs + " " + network_pkgs
+
+ssh_pkgs := "openssh"
+
+tailscale_pkgs := "tailscale"
+
+syncthing_pkgs := "syncthing"
+
+sunshine_pkgs := "sunshine"
+
+moonlight_pkgs := "moonlight-qt"
+
+# Skills every machine links into ~/.agents/skills; local/bin/agents-skills adds the rest per machine
+shared_skills := "agents-strategy anydoc code-style-defaults senior-dev-principles"
 
 p53_firmware := "linux-firmware-intel linux-firmware-nvidia linux-firmware-realtek linux-firmware-other linux-firmware-whence"
 
@@ -116,7 +140,7 @@ install-aur:
 [script]
 system-config:
     echo "==> Enabling services..."
-    {{ systemd_enable }} ananicy-cpp
+    {{ systemd_enable }} ananicy-cpp bluetooth
     echo "==> Configuring keyd..."
     if [ -L /etc/keyd ]; then sudo rm /etc/keyd; fi
     if [ -d /etc/keyd ] && [ ! -L /etc/keyd ]; then sudo rm -rf /etc/keyd; fi
@@ -125,7 +149,11 @@ system-config:
     sudo cp "{{ src }}/etc/sysctl.d/99-sysctl.conf" /etc/sysctl.d/
     {{ systemd_enable }} keyd
     echo "==> Configuring bob (neovim version manager)..."
-    command -v bob >/dev/null 2>&1 && CFLAGS="-march=native" bob use nightly || echo "bob not installed, skipping..."
+    if command -v bob >/dev/null 2>&1; then
+        CFLAGS="-march=native" bob use nightly
+    else
+        echo "bob not installed, skipping..."
+    fi
 
 # Install Arch Linux packages and apply base system configuration
 [group('base')]
@@ -167,6 +195,22 @@ stow action +groups:
 [group('base')]
 status: (stow "--simulate --verbose" "home config bin data systemd harness")
 
+# List the deployed copies of etc/ that differ from the repo (files this machine never deployed are skipped); rerun their recipe to update them
+[group('base')]
+[script]
+etc-status:
+    git ls-files etc | while read -r file; do
+        case "$file" in
+            # fstab is a reference; the zen recipe merges policies.json with the package's
+            etc/fstab | etc/zen/policies/policies.json) continue ;;
+            etc/unbound/unbound-forward) deployed=/usr/local/bin/unbound-forward ;;
+            *) deployed="/$file" ;;
+        esac
+        status=0
+        sudo cmp -s "$file" "$deployed" || status=$?
+        if [ "$status" -eq 1 ]; then echo "$deployed"; fi
+    done
+
 # Relink every group, e.g. after a git pull (Stow aborts without changes on a conflict), and reload the user units
 [group('base')]
 link: (stow "--restow" "home config bin data systemd harness")
@@ -175,7 +219,7 @@ link: (stow "--restow" "home config bin data systemd harness")
 
 # Deploy the initial dotfiles and enable the repo's pre-commit checks
 [group('base')]
-init: theme link systemd-user user-tools uosc mpv-assets harness
+init: theme link systemd-user user-tools yazi-plugins uosc mpv-assets harness
     git -C "{{ src }}" config core.hooksPath githooks
 
 # List explicitly installed packages that nothing declares, and pkglist entries that are not installed
@@ -186,7 +230,6 @@ drift:
     declared=$(
         grep -hvE '^\s*(#|$)' "${lists[@]}"
         just --evaluate | sed -nE 's/^[a-z0-9_]+_(pkgs|firmware) +:= "(.*)"$/\2/p'
-        grep -oE 'install-pkgs ("[^"]+"|[a-z0-9][a-z0-9._+-]*$)' "{{ src }}/justfile" | sed -E 's/^install-pkgs "?//; s/"$//'
     )
     echo "==> Installed explicitly but not declared:"
     comm -23 <(pacman -Qqe | sort) <(tr ' ' '\n' <<<"$declared" | sort -u)
@@ -208,7 +251,7 @@ theme:
     @echo "==> Applying eyes theme (creates the gitignored active symlinks)..."
     @{{ src }}/local/bin/eyes-theme auto
 
-# Install user-level tools without AUR (cht.sh + tridactyl native messenger)
+# Install user-level tools without AUR (cht.sh + mise tools + tridactyl native messenger + Spotlight's recent-files lister)
 [group('base')]
 [script]
 user-tools:
@@ -219,7 +262,17 @@ user-tools:
     echo "==> Installing the mise tools (config/mise/config.toml)..."
     mise install
     echo "==> Installing Tridactyl native messenger (user-level, no root)..."
-    curl -fsSL https://raw.githubusercontent.com/tridactyl/native_messenger/HEAD/installers/install.sh | sh
+    # Installer pinned by commit; it fetches the latest messenger release
+    curl -fsSL https://raw.githubusercontent.com/tridactyl/native_messenger/9169bc51c36d75354ba9763094506c2d9bf341f2/installers/install.sh | sh
+    echo "==> Building spotlight-recent into ~/.local/bin..."
+    # built outside the repo: a target/ in the config would be copied into every bench sandbox
+    cargo build --release --locked --manifest-path "{{ src }}/config/quickshell/spotlight/recent/Cargo.toml" --target-dir "$HOME/.cache/spotlight/recent"
+    install -m 755 "$HOME/.cache/spotlight/recent/release/spotlight-recent" "$HOME/.local/bin/"
+
+# Install the yazi plugins pinned in config/yazi/package.toml into the gitignored config/yazi/plugins, discarding local edits to them
+[group('apps')]
+yazi-plugins:
+    ya pkg install --discard
 
 # Fetch the TeX Live 2024 tectonic bundle (community-hosted, pinned by sha256) and build the localhost/tectonic image
 [group('apps')]
@@ -299,18 +352,34 @@ mpv-assets:
     cp "$tmp"/shaders/* "$mpv/shaders/"
     cp "$tmp/thumbfast.lua" "$mpv/scripts/"
 
-# Install the AI harness configs (pi, claude, opencode) + shared skills
+# Install the AI harness configs (pi, claude, opencode) with their one system prompt (harness/pi/APPEND_SYSTEM.md) + shared skills + herdr-core and herdr-app
 [group('base')]
 [script]
 harness: (stow "--restow" "harness")
-    # eyes-theme and pi rewrite settings.json with an atomic replace, which turns a link into a file: install copies
-    for settings in "$HOME/.claude/settings.json" "$HOME/.pi/agent/settings.json"; do
-        if [ -f "$settings" ] && [ ! -L "$settings" ] && [ ! -f "$settings.bak" ]; then
-            cp -v "$settings" "$settings.bak"
+    echo "==> Installing herdr-core (mise) and, if missing, herdr-app (it updates itself)..."
+    mise install aqua:herdrdev/herdr-core
+    if ! command -v herdr-app >/dev/null; then
+        # The installer adds its own herdr-core unless one is on PATH
+        curl -fsSL https://releases.herdr.dev/app/install.sh | PATH="$(mise where aqua:herdrdev/herdr-core):$PATH" sh
+    fi
+    # eyes-theme and pi rewrite settings.json with an atomic replace, which turns a link into a file: install copies,
+    # merged so the keys only the installed file has survive (the repo wins on the rest)
+    for harness in "claude $HOME/.claude" "pi $HOME/.pi/agent"; do
+        tracked="{{ src }}/harness/${harness%% *}/settings.json"
+        installed="${harness#* }/settings.json"
+        if [ -f "$installed" ] && [ ! -L "$installed" ]; then
+            if [ ! -f "$installed.bak" ]; then cp -v "$installed" "$installed.bak"; fi
+            merged=$(jq -s '.[0] * .[1]' "$installed" "$tracked")
+            install -m 644 /dev/stdin "$installed" <<<"$merged"
+        else
+            install -m 644 "$tracked" "$installed"
         fi
     done
-    install -m 644 "{{ src }}/harness/claude/settings.json" "$HOME/.claude/settings.json"
-    install -m 644 "{{ src }}/harness/pi/settings.json" "$HOME/.pi/agent/settings.json"
+    mkdir -p "$HOME/.agents/skills"
+    ln -sfnT "$HOME/.agents/skills" "$HOME/.claude/skills"
+    for skill in {{ shared_skills }}; do
+        ln -sfnT "{{ src }}/skills/$skill" "$HOME/.agents/skills/$skill"
+    done
     if [ ! -f "$HOME/.claude/settings.local.json" ]; then
         cp -v "{{ src }}/harness/claude/settings.local.json.example" "$HOME/.claude/settings.local.json"
         echo "    WARNING: set your ANTHROPIC_AUTH_TOKEN in ~/.claude/settings.local.json"
@@ -324,20 +393,20 @@ systemd-user: (stow "--restow" "systemd")
 
 # Two-way sync ~/Documents/Org with Google Drive seconds after either side changes; Org is not shared over Syncthing; resyncs only on first run or after a critical error
 [group('apps')]
-org-bisync: (stow "--restow" "systemd bin") (install-pkgs "inotify-tools")
-    test -e ~/.cache/rclone/bisync/*_Documents_Org..Drive_Org.path1.lst || rclone bisync "$HOME/Documents/Org" Drive:/Org --resync --resync-mode newer --check-access --check-filename .rclone-check --create-empty-src-dirs --disable ListR --drive-skip-gdocs --exclude ".st**" --exclude ".syncthing.*"
+org-bisync: (stow "--restow" "systemd bin") (install-pkgs org_bisync_pkgs)
+    ls ~/.cache/rclone/bisync/*_Documents_Org..Drive_Org.path1.lst >/dev/null 2>&1 || rclone bisync "$HOME/Documents/Org" Drive:/Org --resync --resync-mode newer --check-access --check-filename .rclone-check --create-empty-src-dirs --disable ListR --drive-skip-gdocs --exclude ".st**" --exclude ".syncthing.*"
     systemctl --user daemon-reload
     {{ systemd_enable_user }} org-bisync.timer org-watch.service
 
 # Install greetd and the Quickshell greeter from etc/greetd (applies on the next boot)
 [group('desktop')]
 [script]
-greetd: (install-pkgs "greetd quickshell")
+greetd: (install-pkgs greetd_pkgs)
     echo "==> Configuring greetd..."
     sudo cp -r "{{ src }}/etc/greetd" /etc/
     sudo install -m 644 "{{ src }}"/config/quickshell/{Theme,WText,DateBlock,Halo}.qml /etc/greetd/quickshell/
     sudo install -d -o greeter -g greeter /var/lib/qs-greeter
-    {{ systemd_enable }} greetd
+    sudo systemctl enable greetd
 
 # Install packages required for Wayland
 [group('desktop')]
@@ -437,6 +506,7 @@ inaoe:
 # Apply zen/default.json (spaces, essentials, pinned tabs) + the eyes userChrome.css to the default Zen profile,
 # and SearXNG as default search engine via policies
 [group('apps')]
+[script]
 zen: (zen-layout "Default (release)" "default")
     # /etc/zen/policies replaces the package's policies.json instead of merging, so carry its policies over
     jq -s '.[0] * .[1]' /opt/zen-browser-bin/distribution/policies.json "{{ src }}/etc/zen/policies/policies.json" \
@@ -445,13 +515,13 @@ zen: (zen-layout "Default (release)" "default")
 # Apply zen/<layout>.json, zen/userChrome.css and its prefs to a Zen profile (Zen must be closed)
 [private]
 zen-layout profile layout:
-    python3 -c "import lz4" 2>/dev/null || just install-pkgs python-lz4
+    python3 -c "import lz4" 2>/dev/null || just install-pkgs {{ zen_layout_pkgs }}
     "{{ src }}/home/.scripts/zen_layout.py" "{{ profile }}" "{{ src }}/zen/{{ layout }}.json"
 
 # Configure unbound (local DNS resolver) + resolv.conf
 [group('network')]
 [script]
-unbound: (install-pkgs "unbound")
+unbound: (install-pkgs unbound_pkgs)
     echo "==> Disabling systemd-resolved..."
     sudo systemctl disable --now systemd-resolved 2>/dev/null || true
     echo "==> Configuring resolv.conf..."
@@ -466,7 +536,7 @@ unbound: (install-pkgs "unbound")
 # Configure networking: iwd (wifi + DHCP) + systemd-networkd (cable) + DNS egress probe
 [group('network')]
 [script]
-network: (install-pkgs "iwd impala bind")
+network: (install-pkgs network_pkgs)
     echo "==> Configuring iwd (own DHCP, leaves resolv.conf alone)..."
     sudo install -Dm 644 "{{ src }}/etc/iwd/main.conf" /etc/iwd/main.conf
     sudo install -Dm 644 "{{ src }}/etc/systemd/system/iwd.service.d/wait-wlan0.conf" /etc/systemd/system/iwd.service.d/wait-wlan0.conf
@@ -505,13 +575,13 @@ nftables:
 
 # SSH server reachable only over the tailnet (applies firewall + enables sshd)
 [group('network')]
-ssh: nftables (install-pkgs "openssh")
+ssh: nftables (install-pkgs ssh_pkgs)
     {{ systemd_enable }} sshd
 
 # P53: Sunshine stream host for the desktop, only over the tailnet (pair at https://<tailscale-ip>:47990)
 [group('apps')]
 [script]
-sunshine: nftables (install-pkgs "sunshine")
+sunshine: nftables (install-pkgs sunshine_pkgs)
     echo "==> Linking config/sunshine (replaces a ~/.config/sunshine that is not a symlink) and the drop-in that waits for /dev/uinput (else no mouse after boot)..."
     dst="$HOME/.config/sunshine"
     if [ -e "$dst" ] && [ ! -L "$dst" ]; then
@@ -533,7 +603,7 @@ moonlight:
         echo "Close Moonlight first: it rewrites its settings on exit" >&2
         exit 1
     fi
-    just install-pkgs moonlight-qt
+    just install-pkgs {{ moonlight_pkgs }}
     # Moonlight.conf also holds the pairing key and certificate, so only the settings are merged in
     echo "==> Merging config/moonlight/Moonlight.conf into Moonlight's settings..."
     conf="$HOME/.config/Moonlight Game Streaming Project/Moonlight.conf"
@@ -553,24 +623,29 @@ moonlight:
 # Configure dnscrypt-proxy (DoH/443 egress for networks that block 53)
 [group('network')]
 [script]
-dnscrypt: (install-pkgs "dnscrypt-proxy")
+dnscrypt: (install-pkgs dnscrypt_pkgs)
     echo "==> Configuring dnscrypt-proxy.toml..."
     sudo install -Dm 644 "{{ src }}/etc/dnscrypt-proxy/dnscrypt-proxy.toml" \
         /etc/dnscrypt-proxy/dnscrypt-proxy.toml
     echo "==> Enabling dnscrypt-proxy (first start should be at home to cache the resolver list)..."
     {{ systemd_enable }} dnscrypt-proxy
 
-# Configure the whole local DNS stack (unbound + dnscrypt + network)
+# Configure the whole local DNS stack (unbound + dnscrypt + network); packages first, as a network that blocks port 53 has no DNS until the network step
 [group('network')]
-dns: unbound dnscrypt network
+dns: (install-pkgs dns_pkgs) unbound dnscrypt network
 
 # Install Tailscale + join the tailnet (base for P53 and L14)
 [group('network')]
 [script]
-tailscale: nftables (install-pkgs "tailscale")
+tailscale: nftables (install-pkgs tailscale_pkgs)
     {{ systemd_enable }} tailscaled
     echo "==> Joining the tailnet (--accept-dns=false: resolv.conf stays on the local unbound)..."
     sudo tailscale up --accept-dns=false
+
+# Install Syncthing and enable its user service (devices and folders are paired by hand)
+[group('network')]
+syncthing: (install-pkgs syncthing_pkgs)
+    {{ systemd_enable_user }} syncthing.service
 
 # Keep only the given firmware (marked explicit) and drop the linux-firmware meta with the rest
 [private]
@@ -583,7 +658,7 @@ firmware *pkgs: (install-pkgs pkgs)
 
 # Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine)
 [group('machine')]
-p53: install init laptop-intel thinkpad nvidia dns tailscale ssh sunshine (install-pkgs p53_pkgs) (firmware p53_firmware)
+p53: install init laptop-intel thinkpad nvidia dns tailscale syncthing ssh sunshine (install-pkgs p53_pkgs) (firmware p53_firmware)
     sudo install -m 644 "{{ src }}/etc/sysctl.d/99-p53.conf" /etc/sysctl.d/
     sudo sysctl --system
     {{ systemd_enable }} throttled
@@ -591,7 +666,7 @@ p53: install init laptop-intel thinkpad nvidia dns tailscale ssh sunshine (insta
 
 # Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale)
 [group('machine')]
-l14: install init laptop-amd thinkpad dns tailscale ssh moonlight (firmware l14_firmware)
+l14: install init laptop-amd thinkpad dns tailscale syncthing ssh moonlight (firmware l14_firmware)
     sudo install -m 644 "{{ src }}/etc/sysctl.d/99-l14.conf" /etc/sysctl.d/
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/L14_Gen4.png" /etc/greetd/laptop.png

@@ -69,6 +69,7 @@ Scope {
             { mode: "ai", tone: "green1", title: "AI Commands", placeholder: "Search AI Commands", icon: "", glyph: "✦", sections: tokens => [["AI Commands", ranked(ai.commandItems(tokens), tokens)]] },
             { mode: "run", tone: "violet", preview: false, title: "Run Command", placeholder: "Type a command", icon: "system-run", open: () => run.load(), sections: (tokens, raw) => [["Run", run.items(raw, true)]] },
             { mode: "marks", tone: "orange1", title: "Scroll Marks", placeholder: "Search marks or type a new one", icon: "bookmark-new", open: () => windows.reload(), sections: (tokens, raw) => [["Marks", marks.items(tokens, raw)]] },
+            { mode: "spaces", tone: "teal", title: "Scroll Spaces", placeholder: "Search spaces or type a new name", icon: "view-grid", open: () => spaces.load(), sections: (tokens, raw) => [["Spaces", spaces.items(tokens, raw)]] },
             { mode: "share", tone: "violet", title: "Share Screen", placeholder: "Search monitors and windows", icon: "video-display", open: () => windows.load(), sections: tokens => sharing.sections(tokens) },
             { mode: "herdr", tone: "teal", title: "Herdr", placeholder: "Search Herdr agents, spaces, tabs and panes", icon: "utilities-terminal", open: () => { herdr.load(); windows.load(); files.loadFrequent(); }, sections: tokens => [["Agents", herdr.agentItems(tokens)], ["Spaces", herdr.workspaceItems(tokens)], ["Tabs", herdr.tabItems(tokens)], ["Panes", herdr.paneItems(tokens)], ["Herdr", herdr.commandItems(tokens)]] },
             { mode: "agenda", tone: "pink", title: "Agenda", placeholder: "Search events and deadlines", icon: "office-calendar", open: () => agenda.load(), sections: tokens => [...agenda.sections(tokens), ["Commands", agenda.commandItems(tokens)]] },
@@ -930,6 +931,9 @@ Scope {
             host: win
             windows: windows
         }
+        SpaceStore {
+            id: spaces
+        }
         ShareStore {
             id: sharing
             host: win
@@ -1023,12 +1027,11 @@ Scope {
         }
 
         // 1.2× macOS Spotlight's points on a 1920×1080 screen, following the logical
-        // size of the screen it opens on
+        // size of the screen it opens on (not the window's: hidden, it is 1×1)
         Binding {
             target: Spot
             property: "scale"
-            value: Math.min(win.width / 1920, win.height / 1080) * 1.2
-            when: win.width > 0 && win.height > 0
+            value: Math.min(win.screen.width / 1920, win.screen.height / 1080) * 1.2
         }
 
         color: "transparent"
@@ -1037,12 +1040,16 @@ Scope {
         WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         mask: shown ? null : noInput
         exclusionMode: ExclusionMode.Ignore
+        // hidden, a 1×1 surface: fullscreen, its buffers and the launcher's kept
+        // ~80 MB of GPU memory; growing back takes ~4 ms of the first frame
         anchors {
             top: true
-            bottom: true
+            bottom: shown
             left: true
-            right: true
+            right: shown
         }
+        implicitWidth: 1
+        implicitHeight: 1
 
         Region {
             id: noInput
@@ -1152,8 +1159,8 @@ Scope {
                 WallBlur {
                     x: -panel.x
                     y: -panel.y
-                    width: win.width
-                    height: win.height
+                    width: win.screen.width
+                    height: win.screen.height
                 }
                 Rectangle {
                     anchors.fill: parent

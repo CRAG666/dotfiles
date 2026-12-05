@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import QtQuick
 import "js/search.js" as Search
 
-// Paths and small actions shared by spotlight.qml and its stores.
+// Paths and small actions shared by Spotlight and its stores.
 Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property string dataDir: (Quickshell.env("XDG_DATA_HOME") || home + "/.local/share") + "/spotlight"

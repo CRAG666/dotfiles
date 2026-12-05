@@ -10,9 +10,24 @@ Configs for the AI coding harnesses, installed with `just harness`
 | `opencode/`| `~/.config/opencode/`| per-file symlinks (config only)     |
 
 Plus `skills/` (repo root) linked into `~/.agents/skills`, shared by pi and
-claude (`~/.claude/skills` → `~/.agents/skills`). Each harness also carries
+claude (`~/.claude/skills` → `~/.agents/skills`): `just harness` links the
+`shared_skills` of the justfile and `agents-skills` adds the rest per machine.
+Each harness also carries
 its `themes/` (eyes light/dark variants); `just harness` links them into the
 live theme dirs and `local/bin/eyes-theme` flips the active one.
+
+`just harness` also installs Herdr: herdr-core through mise
+(`config/mise/config.toml`) and, when missing, herdr-app with its official
+installer, which then finds the mise core and skips its own. The app updates
+itself; `mise upgrade` updates the core. `hc` is `local/bin/hc`, linked by
+`just link`.
+
+## One system prompt
+
+`pi/APPEND_SYSTEM.md` is the system prompt of every harness: `claude/CLAUDE.md`
+and `opencode/AGENTS.md` are symlinks to it, so `just harness` installs the
+same file as `~/.pi/agent/APPEND_SYSTEM.md`, `~/.claude/CLAUDE.md` and
+`~/.config/opencode/AGENTS.md`.
 
 ## Why copies instead of symlinks for settings.json
 
@@ -20,7 +35,9 @@ Both pi and `eyes-theme` rewrite `settings.json` in place: pi updates
 `lastChangelogVersion`, and `local/bin/eyes-theme` sets the fixed `theme` key
 (atomic replace) whenever it differs. A symlink would be replaced by those
 writes, so these two files install as **copies** (first existing copy is kept
-as `settings.json.bak`). Edit them here and re-run `just harness`.
+as `settings.json.bak`). Edit them here and re-run `just harness`: it merges
+the repo file over the installed one, so the repo wins and the keys only the
+installed file has stay. To drop a key, remove it from both.
 
 ## What stays untracked (machine-local)
 

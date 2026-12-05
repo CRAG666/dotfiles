@@ -1,0 +1,4 @@
+#:schema https://docs.jj-vcs.dev/latest/config-schema.json
+[ui]
+pager = ["hunk", "pager"]
+diff-formatter = ":git"

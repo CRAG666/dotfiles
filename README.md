@@ -28,6 +28,7 @@ just scroll
 ```bash
 just link     # relink every group; Stow aborts without changes on a conflict
 just status   # what Stow would add, without touching HOME
+just etc-status   # deployed copies of etc/ that differ from the repo
 just drift    # packages installed but not declared, and declared but missing
 ```
 

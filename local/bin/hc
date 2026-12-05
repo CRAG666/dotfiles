@@ -1,0 +1,3 @@
+#!/bin/sh
+# The binary itself, not the mise shim: ssh sessions (Herdr Mobile runs `hc connect`) have no shims on PATH, and the shim adds ~55 ms per call
+exec "$HOME/.local/share/mise/installs/aqua-herdrdev-herdr-core/latest/herdr-core" "$@"

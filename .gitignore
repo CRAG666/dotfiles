@@ -16,6 +16,8 @@ config/quickshell/theme.state
 local/share/spotlight/*-journal
 local/share/spotlight/*-wal
 local/share/spotlight/*-shm
+# spotlight — cargo's target/ when the crate is built in place (just user-tools builds it in ~/.cache)
+/config/quickshell/spotlight/recent/target/
 
 # termusic — regenerable db/cache
 config/termusic/*.db
@@ -104,3 +106,7 @@ config/xdg-desktop-portal-termfilechooser/.last_selected
 /config/sunshine/sunshine_state.json
 /config/sunshine/sunshine.log*
 /config/sunshine/covers/
+
+# jj — per-repo state it writes next to its config
+/config/jj/*
+!/config/jj/config.toml

@@ -22,7 +22,7 @@ exec systemctl --user start sway-session.target
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
 exec ~/.config/awww/awwwallpaper.sh
-exec quickshell -d
+# the whole shell (shell.qml), with the PATH Spotlight needs
 exec $spotlight start
 # resident and unlocked until lock.sh locks it
 exec quickshell -n -d -p ~/.config/quickshell/lock.qml
@@ -158,6 +158,7 @@ scratchpad_minimize true
 fullscreen_movefocus true follow
 fullscreen_on_request layout
 workspace_auto_back_and_forth yes
+workspace_switch_wrapping yes
 
 focus_follows_mouse full
 mouse_warping container
@@ -171,15 +172,17 @@ snap_border_overlap true
 animations {
     style clip
     window_open yes 300 var 3 [ 0 0 1 1 ]
-    window_move yes 300 var 3 [ 0.215 0.61 0.355 1 ] off 0.05 6 [0 0.6 0.4 0 1 0 0.4 -0.6 1 -0.6]
+    window_move yes spring 350 0.8
     window_size yes 300 var 3 [ -0.35 0 0 0.5 ]
     workspace_switch yes 500 var simple [ 0.215 0.61 0.355 1 ]
     window_fullscreen yes 500 var simple [ 0.3 0.5 0.4 1 ]
     jump yes 500 var simple [ 0.215 0.61 0.355 1 ]
     layer_shell yes 300 var 3 [ 0 0 1 1 ]
-    fade_in yes var simple [ 0.32 0 0.67 0 ]
-    fade_out yes var simple [ 0.33 1 0.68 1 ]
+    fade_in yes 300 var simple [ 0.32 0 0.67 0 ]
+    fade_out yes 300 var simple [ 0.33 1 0.68 1 ]
+    gesture yes spring 400 1
 }
+gesture_scroll_friction 5
 
 ### Key bindings
 
@@ -356,7 +359,7 @@ animations {
 # Layout
     mode "fullscreen" {
         bindsym  f toggle_size active 1.0 1.0; mode default
-        bindsym  a lua $lua_scripts/toggle_size_all.lua; mode default
+        bindsym  a toggle_size all 1.0 1.0; mode default
         bindsym  t toggle_size this 1.0 1.0; mode default
         bindsym  n toggle_size normal 1.0 1.0; mode default
         bindsym  r fullscreen; mode default
@@ -392,9 +395,10 @@ animations {
         bindsym h set_mode h; mode default
         bindsym v set_mode v; mode default
         bindsym t layout_transpose; mode default
-        bindsym s workspace split v 0.5; mode default
-        bindsym Shift+s workspace split h 0.5; mode default
-        bindsym r workspace split reset; mode default
+        bindsym s virtual_output split right 0.5; mode default
+        bindsym Shift+s virtual_output split down 0.5; mode default
+        bindsym r virtual_output split reset; mode default
+        bindsym m virtual_output toggle; mode default
         bindsym Escape mode "default"
     }
     bindsym $mod+Shift+M mode "layout"
@@ -639,6 +643,7 @@ mode "spaces" {
     bindsym Ctrl+Shift+8 space restore 8; mode default
     bindsym Ctrl+Shift+9 space restore 9; mode default
     bindsym Ctrl+Shift+0 space restore 0; mode default
+    bindsym s exec $spotlight spaces; mode default
     bindsym Escape mode "default"
 }
 bindsym $mod+Shift+s mode "spaces"

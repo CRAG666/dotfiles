@@ -36,6 +36,15 @@ PREVIEWS = (
     Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     / "spotlight/wallpapers"
 )
+# Spotlight alone: in shell.qml it shares its process with the rest of the shell
+SHELL = """//@ pragma IconTheme Macjaro
+import Quickshell
+import qs.spotlight
+
+ShellRoot {
+    Spotlight {}
+}
+"""
 ANCHOR = '        IpcHandler {\n            target: "spotlight"'
 ENTRY = """        IpcHandler {
             target: "bench"
@@ -122,7 +131,9 @@ def tree(rev: str | None, into: Path) -> Path:
     copied to `into`."""
     if rev in (None, "worktree"):
         shutil.copytree(
-            QUICKSHELL, into, ignore=shutil.ignore_patterns("__pycache__", "bench")
+            QUICKSHELL,
+            into,
+            ignore=shutil.ignore_patterns("__pycache__", "bench", "target"),
         )
         return into
     archive = subprocess.run(
@@ -261,6 +272,7 @@ def sandbox(
     with tempfile.TemporaryDirectory(prefix="spotlight-bench-") as scratch:
         root = Path(scratch)
         config = tree(rev, root / "quickshell")
+        (config / "spotlight.qml").write_text(SHELL)
         # before the fifo is renamed: a prepare that rewrites Spotlight.qml would
         # otherwise point the sandbox at the running Spotlight's fifo
         if prepare:

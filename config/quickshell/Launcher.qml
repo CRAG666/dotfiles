@@ -7,11 +7,12 @@ import qs.spotlight as Spotlight
 // Fullscreen app launcher (rofi `launcher`): the wallpaper blurs in like the
 // lock, with a search pill over an 8×4 grid of apps. Arrows/Tab move, Enter or
 // click launches; Esc or a click on empty space closes. It stays resident and
-// hidden in Spotlight's process, as Spotlight does, so opening only maps a
-// ready window: `spotlight.sh launcher` toggles it.
+// hidden, as Spotlight does, so opening only grows a ready window:
+// `spotlight.sh launcher` toggles it.
 FocusedPanel {
     id: win
-    readonly property real u: height / 1440
+    // the screen's height: hidden, the window is 1×1
+    readonly property real u: screen.height / 1440
     // the best `depth` apps, ordered: the pages in sight and more, grown as the
     // selection or the scrolling nears their end
     readonly property int page: 64
@@ -76,7 +77,8 @@ FocusedPanel {
     }
 
     // hidden, it sits in the background layer with no keyboard focus and no
-    // input region, and draws nothing
+    // input region, draws nothing and is 1×1 (see Spotlight's anchors); growing
+    // back delays its first frame to the next refresh
     color: "transparent"
     WlrLayershell.layer: shown ? WlrLayer.Overlay : WlrLayer.Background
     WlrLayershell.namespace: "qs-launcher"
@@ -85,10 +87,12 @@ FocusedPanel {
     exclusionMode: ExclusionMode.Ignore
     anchors {
         top: true
-        bottom: true
+        bottom: shown
         left: true
-        right: true
+        right: shown
     }
+    implicitWidth: 1
+    implicitHeight: 1
 
     // the halo is a separate layer behind the text, so the glyphs themselves
     // are drawn natively instead of being resampled from a texture
@@ -125,7 +129,8 @@ FocusedPanel {
     }
 
     WallBlur {
-        anchors.fill: parent
+        width: win.screen.width
+        height: win.screen.height
         visible: win.shown
         blurred: win.shown
     }

@@ -3,8 +3,8 @@ import QtQuick
 import qs
 import "js/search.js" as Search
 
-// Files and folders under ~. With nothing typed: recent files (the helper's
-// recent-files: opened from Spotlight or GTK apps, or saved lately), the home
+// Files and folders under ~. With nothing typed: recent files (spotlight-recent,
+// from recent/: opened from Spotlight or GTK apps, or saved lately), the home
 // folders, then zoxide's frequent folders; typing: recent and frequent matches
 // first, then fd over ~ (other file systems, like rclone mounts, are skipped;
 // accents are ignored). Documents are also searched
@@ -378,7 +378,7 @@ notify-send -t 3000 -i folder "$verb to \${dest##*/}" "$moved of $# files"`, "sh
     Source {
         id: recent
         maxAge: 60000
-        request: ["recent-files"]
+        command: ["spotlight-recent"]
         parse: output => JSON.parse(output).map(entry => Object.assign(entry, { folded: Search.fold(entry.path) }))
     }
 
