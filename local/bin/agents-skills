@@ -2,122 +2,126 @@
 set -euo pipefail
 
 SKILLS_SRC=$(readlink -f "$(dirname "$(readlink -f "$0")")/../../skills")
-GLOBAL_DEST="$HOME/.agents/skills"
-GLOBAL_LINK="$HOME/.claude/skills"
-LOCAL_DEST="$PWD/.agents/skills"
-LOCAL_LINK="$PWD/.claude/skills"
 
-command -v gum >/dev/null 2>&1 || {
-                                    echo "Error: gum no está instalado" >&2
-                                                                              exit 1
+usage() {
+  cat <<EOF
+Usage: agents-skills [-l] [add|rm SKILL...]
+
+Links skills from $SKILLS_SRC into ~/.agents/skills, the Agent Skills
+directory pi reads; ~/.claude/skills links to it for claude and opencode.
+
+  -l      use ./.agents/skills and ./.claude/skills instead
+  add     link the named skills
+  rm      unlink the named skills
+  (none)  fuzzy picker: Tab marks, Enter adds, Ctrl-R removes
+EOF
 }
-[[ -d "$SKILLS_SRC" ]] || {
-                            echo "Error: no existe $SKILLS_SRC" >&2
-                                                                     exit 1
+
+die() {
+  echo "agents-skills: $*" >&2
+  exit 1
 }
 
 ensure_link() {
-  local dest="$1" link="$2"
-  mkdir -p "$dest"
-
-  if [[ -L "$link" ]]; then
-    local current
-    current=$(readlink -f "$link")
-    if [[ "$current" == "$(readlink -f "$dest")" ]]; then
-      return 0
-    fi
-    gum style --foreground 196 "Error: $link ya enlaza a $current (esperado $dest)" >&2
-    exit 1
+  mkdir -p "$DEST"
+  if [[ -L $LINK ]]; then
+    [[ $(readlink -f "$LINK") == "$(readlink -f "$DEST")" ]] || die "$LINK links to $(readlink -f "$LINK"), expected $DEST"
+    return 0
   fi
-
-  if [[ -d "$link" ]]; then
+  if [[ -d $LINK ]]; then
+    local item conflicts=()
     shopt -s nullglob dotglob
-    local conflicts=()
-    for item in "$link"/*; do
-      local name
-      name=$(basename "$item")
-      if [[ -L "$item" ]]; then
-        if [[ -e "$dest/$name" || -L "$dest/$name" ]]; then
-          rm "$item"
-        else
-          mv "$item" "$dest/$name"
-        fi
+    for item in "$LINK"/*; do
+      if [[ ! -L $item ]]; then
+        conflicts+=("${item##*/}")
+      elif [[ -e $DEST/${item##*/} || -L $DEST/${item##*/} ]]; then
+        rm "$item"
       else
-        conflicts+=("$name")
+        mv "$item" "$DEST/"
       fi
     done
     shopt -u nullglob dotglob
-
-    if (( ${#conflicts[@]} > 0 )); then
-      gum style --foreground 196 "Error: $link contiene archivos/directorios reales que requieren resolución manual:" >&2
-      printf '  - %s\n' "${conflicts[@]}" >&2
-      echo "Muévelos a $dest o elimínalos antes de continuar." >&2
-      exit 1
-    fi
-
-    rmdir "$link"
-  elif [[ -e "$link" ]]; then
-    gum style --foreground 196 "Error: $link existe y no es un directorio ni enlace" >&2
-    exit 1
+    ((${#conflicts[@]} == 0)) || die "move or delete these real entries of $LINK first: ${conflicts[*]}"
+    rmdir "$LINK"
+  elif [[ -e $LINK ]]; then
+    die "$LINK exists and is not a directory or link"
   fi
-
-  mkdir -p "$(dirname "$link")"
-  ln -s "$dest" "$link"
-  gum style --foreground 99 "→ $link  →  $dest"
+  mkdir -p "${LINK%/*}"
+  ln -s "$DEST" "$LINK"
+  echo "$LINK -> $DEST"
 }
 
-mapfile -t skills < <(find "$SKILLS_SRC" -maxdepth 1 -mindepth 1 -type d ! -name '.*' -printf '%f\n' | sort)
-[[ ${#skills[@]} -gt 0 ]] || {
-                               echo "No hay skills en $SKILLS_SRC" >&2
-                                                                        exit 1
+is_linked() {
+  [[ -L $DEST/$1 && $(readlink -f "$DEST/$1") == "$SKILLS_SRC/$1" ]]
 }
 
-target=$(gum choose --header "¿Dónde instalar las skills?" \
-  "Global  →  $GLOBAL_DEST" \
-  "Local   →  $LOCAL_DEST") || exit 0
-
-case "$target" in
-  Global*) DEST="$GLOBAL_DEST"; LINK="$GLOBAL_LINK" ;;
-  Local*)  DEST="$LOCAL_DEST";  LINK="$LOCAL_LINK"  ;;
-  *) exit 0 ;;
-esac
-
-ensure_link "$DEST" "$LINK"
-
-available=()
-for skill in "${skills[@]}"; do
-  [[ -L "$DEST/$skill" || -e "$DEST/$skill" ]] && continue
-  available+=("$skill")
-done
-
-[[ ${#available[@]} -gt 0 ]] || {
-                                  echo "Todas las skills ya están instaladas en $DEST"
-                                  exit 0
-}
-
-selected=$(gum choose --no-limit \
-  --header "Selecciona skills (espacio para marcar, enter para confirmar)" \
-  "${available[@]}") || exit 0
-
-[[ -n "$selected" ]] || {
-                          echo "Nada seleccionado"
-                                                    exit 0
-}
-
-while IFS= read -r skill; do
-  [[ -z "$skill" ]] && continue
-  src="$SKILLS_SRC/$skill"
-  link="$DEST/$skill"
-
-  if [[ -L "$link" || -e "$link" ]]; then
-    if gum confirm "'$skill' ya existe en el destino. ¿Reemplazar?"; then
-      rm -rf "$link"
-    else
-      gum style --foreground 244 "omitido: $skill"
+add() {
+  ensure_link
+  local skill
+  for skill; do
+    [[ -f $SKILLS_SRC/$skill/SKILL.md ]] || die "no skill '$skill' in $SKILLS_SRC"
+    if is_linked "$skill"; then
       continue
+    elif [[ -e $DEST/$skill || -L $DEST/$skill ]]; then
+      echo "skip $skill: $DEST/$skill already exists" >&2
+    else
+      ln -s "$SKILLS_SRC/$skill" "$DEST/$skill"
+      echo "+ $skill"
     fi
-  fi
+  done
+}
 
-  ln -s "$src" "$link"
-  gum style --foreground 212 "✓ $skill  →  $link"
-done <<<"$selected"
+remove() {
+  local skill
+  for skill; do
+    if is_linked "$skill"; then
+      rm "$DEST/$skill"
+      echo "- $skill"
+    else
+      echo "skip $skill: not linked from $SKILLS_SRC" >&2
+    fi
+  done
+}
+
+list() {
+  local dir skill description
+  for dir in "$SKILLS_SRC"/*/; do
+    skill=$(basename "$dir")
+    [[ -f $dir/SKILL.md ]] || continue
+    description=$(awk 'NR == 1 { next } /^---/ { exit } sub(/^description: */, "") { gsub(/^["'\'']|["'\'']$/, ""); print }' "$dir/SKILL.md")
+    printf '%s\t%s\t%s\n' "$(is_linked "$skill" && echo ✓ || echo ' ')" "$skill" "$description"
+  done
+}
+
+pick() {
+  command -v fzf >/dev/null || die "fzf is not installed"
+  local preview=cat
+  command -v bat >/dev/null && preview='bat --style=plain --color=always'
+  local picked key
+  picked=$(list | fzf --multi --expect=ctrl-r --delimiter='\t' --nth=2,3 \
+    --header="Tab mark · Enter add · Ctrl-R remove · ✓ linked in $DEST" \
+    --preview="$preview $SKILLS_SRC/{2}/SKILL.md" --preview-window=right,55%,wrap) || exit 0
+  key=$(head -n1 <<<"$picked")
+  mapfile -t skills < <(tail -n +2 <<<"$picked" | cut -f2)
+  if [[ $key == ctrl-r ]]; then
+    remove "${skills[@]}"
+  else
+    add "${skills[@]}"
+  fi
+}
+
+DEST=$HOME/.agents/skills
+LINK=$HOME/.claude/skills
+if [[ ${1-} == -l ]]; then
+  DEST=$PWD/.agents/skills
+  LINK=$PWD/.claude/skills
+  shift
+fi
+
+case ${1-} in
+  '') pick ;;
+  add) shift && add "$@" ;;
+  rm) shift && remove "$@" ;;
+  -h | --help) usage ;;
+  *) usage >&2 && exit 1 ;;
+esac

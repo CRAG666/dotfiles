@@ -9,9 +9,11 @@ Configs for the AI coding harnesses, installed with `just harness`
 | `claude/`  | `~/.claude/`         | symlinks (per file) + copy of `settings.json` |
 | `opencode/`| `~/.config/opencode/`| per-file symlinks (config only)     |
 
-Plus `skills/` (repo root) linked into `~/.agents/skills`, shared by pi and
-claude (`~/.claude/skills` → `~/.agents/skills`): `just harness` links the
-`shared_skills` of the justfile and `agents-skills` adds the rest per machine.
+Plus `skills/` (repo root) linked into `~/.agents/skills`, the Agent Skills
+directory pi reads; `~/.claude/skills` links to it for claude and opencode.
+`just harness` runs `agents-skills add` with the `shared_skills` of the
+justfile; `agents-skills` alone opens a fuzzy picker (Tab marks, Enter adds,
+Ctrl-R removes) and `-l` works on the project's `.agents/skills` instead.
 Each harness also carries
 its `themes/` (eyes light/dark variants); `just harness` links them into the
 live theme dirs and `local/bin/eyes-theme` flips the active one.

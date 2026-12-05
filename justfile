@@ -375,11 +375,7 @@ harness: (stow "--restow" "harness")
             install -m 644 "$tracked" "$installed"
         fi
     done
-    mkdir -p "$HOME/.agents/skills"
-    ln -sfnT "$HOME/.agents/skills" "$HOME/.claude/skills"
-    for skill in {{ shared_skills }}; do
-        ln -sfnT "{{ src }}/skills/$skill" "$HOME/.agents/skills/$skill"
-    done
+    "{{ src }}/local/bin/agents-skills" add {{ shared_skills }}
     if [ ! -f "$HOME/.claude/settings.local.json" ]; then
         cp -v "{{ src }}/harness/claude/settings.local.json.example" "$HOME/.claude/settings.local.json"
         echo "    WARNING: set your ANTHROPIC_AUTH_TOKEN in ~/.claude/settings.local.json"
