@@ -11,10 +11,16 @@ for _ in 1 2 3; do
     dir="$(dirname "$dir")"
 done
 
-podman run --rm \
-    -v "$HOME/.cache/Tectonic:/root/.cache/Tectonic" \
-    -v "$HOME/Documents/Projects/utils/latex:/latex" \
+if [ "${1-}" = -X ] && [ "${2-}" = compile ]; then
+    set -- -X compile -Zsearch-path=/latex "${@:3}"
+elif [ "${1-}" != -X ]; then
+    set -- -Zsearch-path=/latex "$@"
+fi
+
+exec podman run --rm -i --init \
+    -v "$HOME/.cache/tectonic:/root/.cache/tectonic" \
+    -v "$HOME/.local/share/tectonic:/bundles:ro" \
+    -v "$HOME/Documents/Projects/utils/latex:/latex:ro" \
     -v "$workdir:$workdir" \
     -w "$workdir" \
-    dxjoke/tectonic-docker \
-    tectonic "$@"
+    localhost/tectonic "$@"

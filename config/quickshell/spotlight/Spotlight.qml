@@ -70,7 +70,7 @@ Scope {
             { mode: "run", tone: "violet", preview: false, title: "Run Command", placeholder: "Type a command", icon: "system-run", open: () => run.load(), sections: (tokens, raw) => [["Run", run.items(raw, true)]] },
             { mode: "marks", tone: "orange1", title: "Scroll Marks", placeholder: "Search marks or type a new one", icon: "bookmark-new", open: () => windows.reload(), sections: (tokens, raw) => [["Marks", marks.items(tokens, raw)]] },
             { mode: "share", tone: "violet", title: "Share Screen", placeholder: "Search monitors and windows", icon: "video-display", open: () => windows.load(), sections: tokens => sharing.sections(tokens) },
-            { mode: "herdr", tone: "teal", title: "Herdr", placeholder: "Search Herdr agents, workspaces, tabs and panes", icon: "utilities-terminal", open: () => { herdr.load(); windows.load(); files.loadFrequent(); }, sections: tokens => [["Agents", herdr.agentItems(tokens)], ["Workspaces", herdr.workspaceItems(tokens)], ["Tabs", herdr.tabItems(tokens)], ["Panes", herdr.paneItems(tokens)], ["Herdr", herdr.commandItems(tokens)]] },
+            { mode: "herdr", tone: "teal", title: "Herdr", placeholder: "Search Herdr agents, spaces, tabs and panes", icon: "utilities-terminal", open: () => { herdr.load(); windows.load(); files.loadFrequent(); }, sections: tokens => [["Agents", herdr.agentItems(tokens)], ["Spaces", herdr.workspaceItems(tokens)], ["Tabs", herdr.tabItems(tokens)], ["Panes", herdr.paneItems(tokens)], ["Herdr", herdr.commandItems(tokens)]] },
             { mode: "agenda", tone: "pink", title: "Agenda", placeholder: "Search events and deadlines", icon: "office-calendar", open: () => agenda.load(), sections: tokens => [...agenda.sections(tokens), ["Commands", agenda.commandItems(tokens)]] },
             { mode: "tasks", tone: "orange1", title: "Tasks", placeholder: "Search open tasks", icon: "task-due", open: () => tasks.load(), sections: tokens => tasks.sections(tokens) },
             { mode: "wallpapers", tone: "aqua", title: "Wallpapers", placeholder: "Search Wallpapers", icon: "preferences-desktop-wallpaper", open: () => wallpapers.load(), sections: tokens => [["Wallpapers", wallpapers.items(tokens)]] },
@@ -120,7 +120,7 @@ Scope {
             emoji: "Emoji", timer: "Timer", pomodoro: "Timer", password: "Password", process: "Process", mark: "Mark",
             snippet: "Snippet", run: "Shell", bookmark: "Bookmark", bookmarkCategory: "Category", quicklink: "Quicklink", url: "Website", web: "Web Search",
             visit: "History", tab: "Tab", note: "Note", paper: "Paper", ai: "AI", aiCommand: "AI Command",
-            herdrAgent: "Agent", herdrWorkspace: "Workspace", herdrTab: "Herdr Tab", herdrPane: "Pane", agendaEvent: "Event", task: "Task",
+            herdrAgent: "Agent", herdrWorkspace: "Space", herdrTab: "Herdr Tab", herdrPane: "Pane", agendaEvent: "Event", task: "Task",
             wifi: "Network", bluetoothDevice: "Device", disk: "Disk", selection: "Action"
         })
 

@@ -18,7 +18,6 @@ return {
           '-X',
           'compile',
           '%f',
-          '-Zsearch-path=/latex',
           '--synctex',
           '--keep-logs',
           '--keep-intermediates',

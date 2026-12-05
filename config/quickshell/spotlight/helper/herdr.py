@@ -1,58 +1,50 @@
-"""Calls to Herdr's socket API."""
+"""Herdr through its desktop app (`herdr-app`: spaces, tabs, panes) and its
+core (`hc`: the terminals' programs, screens and input)."""
 
 import json
-import os
-import socket
+import subprocess
 import sys
-from pathlib import Path
 
 from paths import HOME
 
-
-def herdr_socket() -> Path:
-    if explicit := os.environ.get("HERDR_SOCKET_PATH"):
-        return Path(explicit)
-    base = HOME / ".config/herdr"
-    session = os.environ.get("HERDR_SESSION")
-    return (
-        base / "sessions" / session / "herdr.sock" if session else base / "herdr.sock"
-    )
+APP = str(HOME / ".local/bin/herdr-app")
+CORE = str(HOME / ".local/bin/herdr-core")
 
 
-# one newline-delimited JSON request/response over Herdr's unix socket
-def herdr_call(method: str, params: str = "{}") -> dict:
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        try:
-            connection.connect(str(herdr_socket()))
-        except (FileNotFoundError, ConnectionRefusedError):
-            sys.exit("herdr is not running")
-        connection.sendall(
-            json.dumps(
-                {"id": "spotlight", "method": method, "params": json.loads(params)}
-            ).encode()
-            + b"\n"
-        )
-        reply = connection.makefile("rb").readline()
-    response = json.loads(reply)
-    if "error" in response:
-        sys.exit(f"herdr: {response['error']['message']}")
-    return response["result"]
+def output(*argv: str) -> str:
+    done = subprocess.run(argv, check=False, capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(done.stderr.strip() or done.stdout.strip() or f"{argv[0]} failed")
+    return done.stdout
 
 
-# starts a `kind` agent in the shell pane `target`, or in a new workspace when
-# `target` is a folder; Herdr wants a name unique among live agents
-def herdr_start(kind: str, target: str) -> None:
-    if target.startswith("/"):
-        created = herdr_call(
-            "workspace.create",
-            json.dumps({"cwd": target, "label": Path(target).name, "focus": True}),
-        )
-        target = created["root_pane"]["pane_id"]
-    taken = {agent.get("name") for agent in herdr_call("agent.list")["agents"]}
-    name, number = kind, 1
-    while name in taken:
-        number += 1
-        name = f"{kind}-{number}"
-    herdr_call(
-        "agent.start", json.dumps({"name": name, "kind": kind, "pane_id": target})
-    )
+# the window's spaces, tabs and panes, and each live terminal's program and
+# folder by address; empty while the window is closed
+def herdr_snapshot() -> dict:
+    app = subprocess.run([APP, "ls"], check=False, capture_output=True, text=True)
+    if app.returncode:
+        return {"spaces": [], "terminals": {}, "open": False}
+    terminals = json.loads(output(CORE, "ls", "--json"))["terminals"]
+    return {
+        "spaces": json.loads(app.stdout)["spaces"],
+        "terminals": {terminal["address"]: terminal for terminal in terminals},
+        "open": True,
+    }
+
+
+def herdr_do(command: str, args: str = "{}") -> None:
+    reply = json.loads(output(APP, "do", command, args))
+    if "error" in reply:
+        sys.exit(f"herdr: {reply['error']}")
+
+
+def herdr_read(terminal: str) -> str:
+    return "\n".join(output(CORE, "read", terminal).rstrip().splitlines()[-40:])
+
+
+def herdr_send(terminal: str, text: str) -> None:
+    output(CORE, "send", terminal, text)
+
+
+def herdr_keys(terminal: str, keys: str) -> None:
+    output(CORE, "keys", terminal, *keys.split())

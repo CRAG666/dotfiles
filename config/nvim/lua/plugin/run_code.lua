@@ -26,7 +26,7 @@ local function load()
             vim.cmd('VimtexView')
           end,
           ['Single (tectonic)'] = function()
-            tectonic.single('--synctex --keep-logs -Zsearch-path=/latex')
+            tectonic.single('--synctex --keep-logs')
             vim.g.tectonic_enabled = true
             vim.cmd('VimtexView')
           end,

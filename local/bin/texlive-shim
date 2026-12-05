@@ -11,7 +11,7 @@
 set -euo pipefail
 
 LATEX_UTILS="$HOME/Documents/Projects/utils/latex"
-IMAGE="texlive/texlive:latest"
+IMAGE="docker.io/texlive/texlive:latest"
 
 cmd="$(basename "$0")"
 
@@ -26,12 +26,12 @@ EOF
   exit 1
 fi
 
-run_flags=(--rm -i)
+run_flags=(--rm -i --init --network=none)
 if [ -t 0 ] && [ -t 1 ]; then
-  run_flags=(--rm -ti)
+  run_flags+=(-t)
 fi
 
-mounts=(-v "$PWD:/work" -w /work)
+mounts=(-v "$PWD:$PWD" -w "$PWD")
 
 if [ -d "$LATEX_UTILS" ]; then
   mounts+=(-v "$LATEX_UTILS:/latex-utils:ro" -e TEXINPUTS=".:/latex-utils//:")

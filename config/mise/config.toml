@@ -15,7 +15,7 @@ crush = "latest"
 dotnet = "10.0"
 "github:pdobsan/oama" = "latest"
 "github:kovidgoyal/kitty" = { version = "latest", asset_pattern = "kitten-linux-amd64" }
-herdr = "latest"
+"aqua:herdrdev/herdr-core" = "latest"
 hunk = "latest"
 node = "latest"
 "npm:oh-my-logo" = "latest"

@@ -221,6 +221,21 @@ user-tools:
     echo "==> Installing Tridactyl native messenger (user-level, no root)..."
     curl -fsSL https://raw.githubusercontent.com/tridactyl/native_messenger/HEAD/installers/install.sh | sh
 
+# Fetch the TeX Live 2024 tectonic bundle (community-hosted, pinned by sha256) and build the localhost/tectonic image
+[group('apps')]
+[script]
+tectonic:
+    bundle="$HOME/.local/share/tectonic/texlive2024-0312.ttb"
+    if [ ! -f "$bundle" ]; then
+        echo "==> Downloading the TeX Live 2024 bundle (1.8 GB)..."
+        mkdir -p "${bundle%/*}"
+        curl -fL --retry 3 -C - -o "$bundle.part" https://bebopbamf-tex.syd1.cdn.digitaloceanspaces.com/texlive2024-0312.ttb
+        echo "baf8fe072c3bb8fe395fdf1dc44af3c5adc82786feffe980194d2acf9db2a4e7  $bundle.part" | sha256sum -c --quiet
+        mv "$bundle.part" "$bundle"
+    fi
+    echo "==> Building localhost/tectonic..."
+    podman build --pull=newer -t localhost/tectonic "{{ src }}/config/containers/tectonic"
+
 # Install or update uosc (mpv UI) to its latest release in the gitignored config/mpv/{scripts/uosc,fonts}
 [group('apps')]
 [script]
@@ -299,12 +314,6 @@ harness: (stow "--restow" "harness")
     if [ ! -f "$HOME/.claude/settings.local.json" ]; then
         cp -v "{{ src }}/harness/claude/settings.local.json.example" "$HOME/.claude/settings.local.json"
         echo "    WARNING: set your ANTHROPIC_AUTH_TOKEN in ~/.claude/settings.local.json"
-    fi
-    echo "==> herdr integrations (self-installed, skipped if herdr is absent)..."
-    if command -v herdr >/dev/null 2>&1; then
-        for agent in claude pi opencode; do
-            herdr integration install "$agent"
-        done
     fi
 
 # Link the user unit files (eyes-theme*) and enable timers/boot
@@ -476,8 +485,10 @@ network: (install-pkgs "iwd impala bind")
     {{ systemd_enable }} wifi-off-on-wired.service
     echo "==> Switching from NetworkManager to iwd + systemd-networkd (skipped over SSH)..."
     if [ -z "${SSH_CONNECTION:-}" ]; then
-        sudo systemctl disable --now NetworkManager 2>/dev/null || true
-        sudo pacman -Rns --noconfirm networkmanager
+        if pacman -Q networkmanager >/dev/null 2>&1; then
+            sudo systemctl disable --now NetworkManager
+            sudo pacman -Rns --noconfirm networkmanager
+        fi
         sudo systemctl unmask NetworkManager-wait-online.service
         sudo systemctl enable systemd-networkd iwd
         sudo systemctl restart systemd-networkd iwd
@@ -492,7 +503,7 @@ nftables:
     sudo nft -f /etc/nftables.conf
     {{ systemd_enable }} nftables
 
-# P53: SSH server reachable only over the tailnet (applies firewall + enables sshd)
+# SSH server reachable only over the tailnet (applies firewall + enables sshd)
 [group('network')]
 ssh: nftables (install-pkgs "openssh")
     {{ systemd_enable }} sshd
@@ -578,9 +589,9 @@ p53: install init laptop-intel thinkpad nvidia dns tailscale ssh sunshine (insta
     {{ systemd_enable }} throttled
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
-# Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight)
+# Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale)
 [group('machine')]
-l14: install init laptop-amd thinkpad dns tailscale moonlight (firmware l14_firmware)
+l14: install init laptop-amd thinkpad dns tailscale ssh moonlight (firmware l14_firmware)
     sudo install -m 644 "{{ src }}/etc/sysctl.d/99-l14.conf" /etc/sysctl.d/
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/L14_Gen4.png" /etc/greetd/laptop.png

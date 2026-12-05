@@ -1,16 +1,16 @@
 [[plugin.deps]]
 use = "yazi-rs/plugins:no-status"
-rev = "1ef5fe0"
+rev = "97fc4fe"
 hash = "3e023d31f29201efdac2a6ae35fedb78"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:full-border"
-rev = "1ef5fe0"
+rev = "97fc4fe"
 hash = "17ebde15c4349f90aedbc45984b98db2"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:chmod"
-rev = "1ef5fe0"
+rev = "97fc4fe"
 hash = "87472b05a8c420100f6a2b9cde1e7746"
 
 [[plugin.deps]]
@@ -20,27 +20,27 @@ hash = "9776f378459072b6c2875eae5addc49d"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:toggle-pane"
-rev = "1ef5fe0"
+rev = "97fc4fe"
 hash = "5b2fbef7d1513ce38ff72623a071a5e"
 
 [[plugin.deps]]
 use = "AminurAlam/yazi-plugins:preview-audio"
-rev = "aebeaa7"
+rev = "d46e17f"
 hash = "6f01d98391ba55868fd5cdc753aa94d5"
 
 [[plugin.deps]]
 use = "AminurAlam/yazi-plugins:preview-epub"
-rev = "aebeaa7"
+rev = "d46e17f"
 hash = "98173e496259511036e1f02fa7c0bd35"
 
 [[plugin.deps]]
 use = "AminurAlam/yazi-plugins:preview-typst"
-rev = "aebeaa7"
+rev = "d46e17f"
 hash = "b51195fb14479a22751230b638830097"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-enter"
-rev = "1ef5fe0"
+rev = "97fc4fe"
 hash = "187cc58ba7ac3befd49c342129e6f1b6"
 
 [[plugin.deps]]

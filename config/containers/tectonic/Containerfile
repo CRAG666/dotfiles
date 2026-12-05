@@ -1,0 +1,15 @@
+FROM docker.io/library/debian:trixie-slim AS fetch
+ADD --checksum=sha256:8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7 \
+    https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz /tectonic.tar.gz
+# biber must match the biblatex in the bundle: TL2024-0312 ships biblatex 3.19
+ADD --checksum=sha256:e2eda3e6ea7ac7e78d60e99a0e2aeb1096829f95791c06b768ed31a12889e58e \
+    https://downloads.sourceforge.net/project/biblatex-biber/biblatex-biber/2.19/binaries/Linux/biber-linux_x86_64.tar.gz /biber.tar.gz
+RUN tar -xzf /tectonic.tar.gz -C /usr/local/bin && tar -xzf /biber.tar.gz -C /usr/local/bin
+
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates fontconfig-config && rm -rf /var/lib/apt/lists/*
+COPY --from=fetch /usr/local/bin/tectonic /usr/local/bin/biber /usr/local/bin/
+# biber is a PAR archive: unpack it once at build time instead of on every --rm run
+RUN biber --version
+COPY config.toml /root/.config/tectonic/config.toml
+ENTRYPOINT ["tectonic"]

@@ -1,13 +1,7 @@
 #!/usr/bin/env bash
-# A pandoc script using podman
 
-if [ $# -eq 0 ]; then
-    echo "Uso: $(basename "$0") [opciones de pandoc]"
-    exit 1
-fi
-
-podman run --rm \
-    -v "$(pwd):/data" \
-    -v "$HOME/Documents/Projects/utils/latex:/latex" \
+exec podman run --rm -i --init \
+    -v "$PWD:$PWD" -w "$PWD" \
+    -v "$HOME/Documents/Projects/utils/latex:/latex:ro" \
     -v "$HOME/.cache/Tectonic:/root/.cache/Tectonic" \
-    pandoc/extra "$@"
+    docker.io/pandoc/extra:latest "$@"

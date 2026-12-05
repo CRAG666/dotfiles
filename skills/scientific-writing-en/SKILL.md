@@ -13,12 +13,8 @@ This skill is a fixed procedure for every model and harness.
 
 - Run steps 0-7 in order. Never skip, merge, reorder, or shorten a step. If a step cannot be completed, stop and say which and why.
 - Do not be creative: remove only defects that a reference file names.
-- Time pressure never justifies reading less or skipping checks. To go faster, process fewer paragraphs, and say so.
+- Time pressure never justifies reading less or skipping checks.
 - Never claim the skill was followed if any step was skipped or partial.
-
-## Step 0. Precedence
-
-User instructions > project instructions (`AGENTS.md`, `CLAUDE.md`, memory) > this skill > references. List the applicable writing preferences (for example "no colons or dashes inside paragraphs", "existing paragraphs: grammar only"); they override any reference.
 
 ## Step 1. Scope and mode
 
@@ -31,9 +27,9 @@ Number the paragraphs P1, P2, ... under their section heading. Take the mode fro
 
 Process a document one section at a time, steps 2-7 per section.
 
-## Step 2. Load references in full (gate)
+## Step 2. Load references in full
 
-Loaded means every line read in the current context. Headings, grep, line ranges, or "relevant sections" do not count; read long files in chunks to the end. After a summary or compaction, reread.
+Loaded means every line read in the current context (full file).
 
 **Always:** `core-principles.md`, `qa-checklist.md`, `quick-replacements.md`, `notation-and-sources.md`.
 
@@ -88,9 +84,9 @@ Text under a `## Source A`, `## Source B`, or `## Source C` heading is literal r
 | The same verb, noun, or adjective three or more times | `thesaurus.md` |
 | University term (degree, thesis, faculty, tenure), Latin term or abbreviation (cf., et al., ibid., viz., a priori), Greek letter | `glossary.md` |
 
-## Step 3. Ledger (gate)
+## Step 3. Ledger
 
-Before any edit, print the step 0 preferences, each required file with its line count, and the triggers per paragraph. A missing file sends you back to step 2.
+Before any edit, print each required file with its line count, and the triggers per paragraph. A missing file sends you back to step 2.
 
 ## Step 4. Diagnose
 
@@ -108,7 +104,7 @@ Draft mode uses only the user's content and passes steps 4-6.
 
 ## Step 6. Verify
 
-With commands when the text is in a file: the diff touches only diagnosed sentences; citation keys, numbers, labels, and math are unchanged; output is ASCII except accented names and math; no step 0 forbidden punctuation; the project compiles. Then check `qa-checklist.md` and `quick-replacements.md`. Any failure returns to step 5.
+With commands when the text is in a file: the diff touches only diagnosed sentences; citation keys, numbers, labels, and math are unchanged; output is ASCII except accented names and math; the project compiles. Then check `qa-checklist.md` and `quick-replacements.md`. Any failure returns to step 5.
 
 ## Step 7. Report
 

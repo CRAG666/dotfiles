@@ -1,26 +1,27 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 
-// Herdr (terminal workspace manager for coding agents) through its socket API,
-// called by the helper. Agents are listed most urgent first (needs input,
-// done, working, idle), then workspaces, tabs and the panes that run no agent;
-// agents and panes preview their recent output. Enter focuses any of them in
-// Herdr and raises the terminal running it, Ctrl+R renames, Ctrl+X closes
-// (twice, since it ends their shells and agents), Ctrl+E prompts an agent or
-// runs a command in a pane; the rest (keys, zoom, splits, starting agents, tabs,
-// worktrees) lives in the Ctrl+K panel. The view refreshes every 2 s while open.
+// Herdr (the desktop app for terminals and coding agents) through the helper,
+// which asks herdr-app for its spaces, tabs and panes and the core (hc) for
+// each terminal's program and folder. Agents are listed most urgent first
+// (needs input, done, working, idle), then spaces, tabs and the panes that run
+// no agent; agents and panes preview their screen. Enter shows any of them in
+// Herdr and raises its window, Ctrl+R renames, Ctrl+X closes (twice, since it
+// ends their programs), Ctrl+E prompts an agent or runs a command in a pane;
+// keys, zoom, splits, new tabs and starting agents live in the Ctrl+K panel.
+// The view refreshes every 2 s while it and Herdr's window are open.
 Scope {
     id: root
     property var host
     property var windows
     property var files
     readonly property var snapshot: snapshotSource.items[0] ?? null
-    readonly property var kinds: manifests.items.map(manifest => manifest.agent)
-    readonly property var statusRank: ({ blocked: 0, done: 1, working: 2, idle: 3, unknown: 4 })
-    readonly property var statusLabels: ({ blocked: "Needs input", done: "Done", working: "Working", idle: "Idle", unknown: "Unknown" })
-    readonly property var statusColors: ({ blocked: "#e5a03a", done: "#4caf72", working: "#4a8fe0", idle: "#9a9a9a", unknown: "#9a9a9a" })
-    // logical key names as `agent send-keys` takes them
+    readonly property bool open: snapshot?.open ?? false
+    readonly property var kinds: ["claude", "pi", "opencode", "codex"]
+    readonly property var statusRank: ({ blocked: 0, done: 1, working: 2, idle: 3 })
+    readonly property var statusLabels: ({ blocked: "Needs input", done: "Done", working: "Working", idle: "Idle" })
+    readonly property var statusColors: ({ blocked: "#e5a03a", done: "#4caf72", working: "#4a8fe0", idle: "#9a9a9a" })
+    // key names as `hc keys` takes them
     readonly property var commonKeys: ["esc", "enter", "ctrl+c", "y", "n", "1", "2", "3"]
     readonly property var paneActions: [["", "Send keys…", "keys"], ["", "Zoom pane", "zoom"], ["", "Split right", "split-right"], ["", "Split down", "split-down"]]
     property string peekKey: ""
@@ -28,38 +29,52 @@ Scope {
 
     function load() {
         snapshotSource.load();
-        sessions.load();
-        manifests.load();
     }
 
-    // id → the snapshot's workspace or tab, so joining agents, tabs and panes to
-    // theirs scans no list
-    readonly property var workspacesById: indexBy(snapshot?.workspaces ?? [], "workspace_id")
-    readonly property var tabsById: indexBy(snapshot?.tabs ?? [], "tab_id")
-    readonly property var agentsByPane: indexBy(snapshot?.agents ?? [], "pane_id")
+    // one pass over the snapshot: every tab and pane with its space, each
+    // space's most urgent agent, and the lines the tab and space previews list
+    readonly property var model: flatten(snapshot)
 
-    function indexBy(entries, field) {
-        const index = Object.create(null);
-        for (const entry of entries)
-            if (!(entry[field] in index))
-                index[entry[field]] = entry;
-        return index;
+    function flatten(found) {
+        const tabs = [];
+        const panes = [];
+        const tabLines = Object.create(null);
+        const spaceLines = Object.create(null);
+        const spaceStatus = Object.create(null);
+        for (const space of found?.spaces ?? []) {
+            spaceLines[space.id] = [];
+            for (const tab of space.tabs) {
+                tabs.push({ tab, space });
+                tabLines[tab.id] = [];
+                for (const entry of tab.terminals) {
+                    const place = { entry, info: found.terminals[entry.terminal] ?? {}, tab, space };
+                    panes.push(place);
+                    tabLines[tab.id].push(paneName(place));
+                    if (!entry.status)
+                        continue;
+                    spaceLines[space.id].push(`${programName(place)} — ${statusLabels[entry.status] ?? entry.status}`);
+                    if ((statusRank[entry.status] ?? 9) < (statusRank[spaceStatus[space.id]] ?? 9))
+                        spaceStatus[space.id] = entry.status;
+                }
+            }
+        }
+        return { tabs, panes, tabLines, spaceLines, spaceStatus };
     }
 
-    function workspace(id) {
-        return workspacesById[id] ?? null;
+    function spaceName(space) {
+        return space.name || Spot.basename(space.folder);
     }
 
-    function tab(id) {
-        return tabsById[id] ?? null;
+    function tabName(tab) {
+        return tab.name || "Tab";
     }
 
-    function agentName(agent) {
-        return agent.name ?? agent.display_agent ?? agent.agent ?? "agent";
+    function programName(place) {
+        return place.info.agent ?? place.entry.name ?? "agent";
     }
 
-    function paneName(pane) {
-        return pane.label || pane.terminal_title_stripped || Spot.tilde(pane.cwd ?? pane.pane_id);
+    function paneName(place) {
+        return place.entry.name || Spot.tilde(place.info.cwd ?? place.entry.terminal);
     }
 
     function plural(count, noun) {
@@ -67,128 +82,106 @@ Scope {
     }
 
     function agentItems(tokens) {
-        if (!snapshot)
+        if (!open)
             return [];
-        return snapshot.agents
-            .map(agent => ({ agent, space: workspace(agent.workspace_id) }))
-            .filter(({ agent, space }) => Spot.matches(`herdr agent ${agentName(agent)} ${statusLabels[agent.agent_status]} ${space?.label ?? ""} ${agent.title ?? ""} ${agent.cwd ?? ""}`, tokens))
-            .sort((a, b) => (statusRank[a.agent.agent_status] ?? -1) - (statusRank[b.agent.agent_status] ?? -1))
-            .map(({ agent, space }) => ({ key: "herdr-agent:" + agent.pane_id, kind: "herdrAgent", store: root, agent, paneId: agent.pane_id, space, title: `${agentName(agent)} · ${space?.label ?? agent.workspace_id}`, hint: statusLabels[agent.agent_status], swatch: statusColors[agent.agent_status] }));
+        return model.panes
+            .filter(place => place.entry.status && Spot.matches(`herdr agent ${programName(place)} ${statusLabels[place.entry.status] ?? ""} ${spaceName(place.space)} ${tabName(place.tab)} ${place.info.cwd ?? ""}`, tokens))
+            .sort((a, b) => (statusRank[a.entry.status] ?? 9) - (statusRank[b.entry.status] ?? 9))
+            .map(place => ({ key: "herdr-agent:" + place.entry.terminal, kind: "herdrAgent", store: root, place, terminal: place.entry.terminal, title: `${programName(place)} · ${spaceName(place.space)}`, hint: statusLabels[place.entry.status] ?? place.entry.status, swatch: statusColors[place.entry.status] }));
     }
 
     function workspaceItems(tokens) {
-        if (!snapshot)
+        if (!open)
             return [];
-        return snapshot.workspaces
-            .filter(space => Spot.matches(`herdr workspace ${space.label}`, tokens))
-            .map(space => ({ key: "herdr-ws:" + space.workspace_id, kind: "herdrWorkspace", store: root, space, title: space.label, hint: space.agent_status === "unknown" ? plural(space.tab_count, "tab") : statusLabels[space.agent_status], icon: "utilities-terminal" }));
+        return snapshot.spaces
+            .filter(space => Spot.matches(`herdr space ${spaceName(space)}`, tokens))
+            .map(space => ({ key: "herdr-space:" + space.id, kind: "herdrWorkspace", store: root, space, title: spaceName(space), hint: statusLabels[model.spaceStatus[space.id]] ?? plural(space.tabs.length, "tab"), icon: "utilities-terminal" }));
     }
 
     function tabItems(tokens) {
-        if (!snapshot)
+        if (!open)
             return [];
-        return snapshot.tabs
-            .map(entry => ({ entry, space: workspace(entry.workspace_id) }))
-            .filter(({ entry, space }) => Spot.matches(`herdr tab ${entry.label} ${space?.label ?? ""}`, tokens))
-            .map(({ entry, space }) => ({ key: "herdr-tab:" + entry.tab_id, kind: "herdrTab", store: root, tab: entry, space, title: `${entry.label} · ${space?.label ?? entry.workspace_id}`, hint: plural(entry.pane_count, "pane"), icon: "tab-new" }));
+        return model.tabs
+            .filter(({ tab, space }) => Spot.matches(`herdr tab ${tabName(tab)} ${spaceName(space)}`, tokens))
+            .map(({ tab, space }) => ({ key: "herdr-tab:" + tab.id, kind: "herdrTab", store: root, tab, space, title: `${tabName(tab)} · ${spaceName(space)}`, hint: plural(tab.terminals.length, "pane"), icon: "tab-new" }));
     }
 
     function paneItems(tokens) {
-        if (!snapshot)
+        if (!open)
             return [];
-        return snapshot.panes
-            .filter(pane => !(pane.pane_id in agentsByPane))
-            .map(pane => ({ pane, space: workspace(pane.workspace_id), tab: tab(pane.tab_id) }))
-            .filter(({ pane, space, tab }) => Spot.matches(`herdr pane ${paneName(pane)} ${pane.cwd ?? ""} ${space?.label ?? ""} ${tab?.label ?? ""}`, tokens))
-            .map(({ pane, space, tab }) => ({ key: "herdr-pane:" + pane.pane_id, kind: "herdrPane", store: root, pane, paneId: pane.pane_id, space, tab, title: paneName(pane), hint: `${space?.label ?? pane.workspace_id} › ${tab?.label ?? pane.tab_id}`, icon: "utilities-terminal" }));
+        return model.panes
+            .filter(place => !place.entry.status && Spot.matches(`herdr pane ${paneName(place)} ${place.info.cwd ?? ""} ${spaceName(place.space)} ${tabName(place.tab)}`, tokens))
+            .map(place => ({ key: "herdr-pane:" + place.entry.terminal, kind: "herdrPane", store: root, place, terminal: place.entry.terminal, title: paneName(place), hint: `${spaceName(place.space)} › ${tabName(place.tab)}`, icon: "utilities-terminal" }));
     }
 
     function commandItems(tokens) {
-        const commands = [
+        return [
             { action: "open", title: "Open Herdr", icon: "utilities-terminal" },
-            { action: "new-workspace", title: "New Herdr Workspace", icon: "folder-new" },
-            { action: "new-agent", title: "New Herdr Agent", icon: "utilities-terminal" },
-            { action: "new-worktree", title: "New Herdr Worktree", icon: "folder-new" },
-            { action: "reload-config", title: "Reload Herdr Config", icon: "view-refresh" }
-        ];
-        for (const session of sessions.items.filter(session => !session.default))
-            commands.push({ action: "attach", session: session.name, title: `Attach Herdr Session “${session.name}”`, icon: "utilities-terminal" });
-        return commands
+            { action: "new-space", title: "New Herdr Space", icon: "folder-new" },
+            { action: "new-agent", title: "New Herdr Agent", icon: "utilities-terminal" }
+        ]
             .filter(command => Spot.matches(command.title, tokens))
-            .map(command => Object.assign({ key: "herdr:" + command.action + (command.session ?? ""), kind: "herdrCommand", store: root }, command));
+            .map(command => Object.assign({ key: "herdr:" + command.action, kind: "herdrCommand", store: root }, command));
     }
 
     function describe(item) {
         switch (item.kind) {
         case "herdrAgent": {
-            const agent = item.agent;
-            const blocked = agent.agent_status === "blocked";
-            return { icon: "utilities-terminal", title: agentName(agent), subtitle: `${statusLabels[agent.agent_status]} · ${item.space?.label ?? agent.workspace_id}`, metadata: [...(agent.name ? [["Kind", agent.display_agent ?? agent.agent ?? ""]] : []), ["Folder", Spot.tilde(agent.cwd ?? "")]], body: peekKey === item.key ? peekText : "", mono: true, actions: [["Enter", blocked ? "Answer in Herdr" : "Focus in Herdr"], ...(blocked ? [] : [["Ctrl+E", "Send prompt"]]), ["Ctrl+R", "Rename agent"], ["Ctrl+X", "Close pane"], ["Ctrl+C", "Copy pane id"], ...paneActions] };
+            const place = item.place;
+            const blocked = place.entry.status === "blocked";
+            return { icon: "utilities-terminal", title: programName(place), subtitle: `${item.hint} · ${spaceName(place.space)} › ${tabName(place.tab)}`, metadata: [["Folder", Spot.tilde(place.info.cwd ?? "")], ["Terminal", item.terminal]], body: peekKey === item.key ? peekText : "", mono: true, actions: [["Enter", blocked ? "Answer in Herdr" : "Show in Herdr"], ...(blocked ? [] : [["Ctrl+E", "Send prompt"]]), ["Ctrl+R", "Rename pane"], ["Ctrl+X", "Close pane"], ["Ctrl+C", "Copy terminal address"], ...paneActions] };
         }
-        case "herdrPane": {
-            const pane = item.pane;
-            return { icon: item.icon, title: item.title, subtitle: item.hint, metadata: [["Folder", Spot.tilde(pane.foreground_cwd ?? pane.cwd ?? "")]], body: peekKey === item.key ? peekText : "", mono: true, actions: [["Enter", "Focus in Herdr"], ["Ctrl+E", "Run command"], ["Ctrl+R", "Rename pane"], ["Ctrl+X", "Close pane"], ["Ctrl+C", "Copy pane id"], ["", "Start agent here…", "start"], ...paneActions] };
-        }
-        case "herdrTab": {
-            const panes = snapshot.panes.filter(pane => pane.tab_id === item.tab.tab_id).map(pane => paneName(pane));
-            return { icon: item.icon, title: item.tab.label, subtitle: `${item.space?.label ?? item.tab.workspace_id} · ${plural(item.tab.pane_count, "pane")}`, body: panes.join("\n"), actions: [["Enter", "Focus in Herdr"], ["Ctrl+R", "Rename tab"], ["Ctrl+X", "Close tab"], ["Ctrl+C", "Copy tab id"]] };
-        }
-        case "herdrWorkspace": {
-            const space = item.space;
-            const agents = snapshot.agents.filter(agent => agent.workspace_id === space.workspace_id).map(agent => `${agentName(agent)} — ${statusLabels[agent.agent_status]}`);
-            return { icon: item.icon, title: space.label, subtitle: `${plural(space.tab_count, "tab")} · ${plural(space.pane_count, "pane")}`, body: agents.join("\n"), actions: [["Enter", "Focus in Herdr"], ["Ctrl+R", "Rename"], ["Ctrl+X", "Close workspace"], ["Ctrl+C", "Copy workspace id"], ["", "New tab", "new-tab"], ["", "New worktree…", "worktree"]] };
-        }
+        case "herdrPane":
+            return { icon: item.icon, title: item.title, subtitle: item.hint, metadata: [["Folder", Spot.tilde(item.place.info.cwd ?? "")], ["Program", item.place.info.agent ?? ""], ["Terminal", item.terminal]], body: peekKey === item.key ? peekText : "", mono: true, actions: [["Enter", "Show in Herdr"], ["Ctrl+E", "Run command"], ["Ctrl+R", "Rename pane"], ["Ctrl+X", "Close pane"], ["Ctrl+C", "Copy terminal address"], ["", "Start agent here…", "start"], ...paneActions] };
+        case "herdrTab":
+            return { icon: item.icon, title: tabName(item.tab), subtitle: `${spaceName(item.space)} · ${item.hint}`, body: model.tabLines[item.tab.id].join("\n"), actions: [["Enter", "Show in Herdr"], ["Ctrl+R", "Rename tab"], ["Ctrl+X", "Close tab"], ["Ctrl+C", "Copy tab id"]] };
+        case "herdrWorkspace":
+            return { icon: item.icon, title: item.title, subtitle: `${plural(item.space.tabs.length, "tab")} · ${Spot.tilde(item.space.folder)}`, body: model.spaceLines[item.space.id].join("\n"), actions: [["Enter", "Show in Herdr"], ["Ctrl+R", "Rename space"], ["Ctrl+X", "Close space"], ["Ctrl+C", "Copy space id"], ["", "New tab", "new-tab"]] };
         }
         switch (item.action) {
         case "open":
-            return { icon: item.icon, title: item.title, subtitle: snapshot ? "Raise the terminal running Herdr" : "Herdr is not running; Enter starts it", actions: [["Enter", "Open"]] };
-        case "new-workspace":
+            return { icon: item.icon, title: item.title, subtitle: open ? "Raise Herdr's window" : "Herdr is closed; Enter opens it", actions: [["Enter", "Open"]] };
+        case "new-space":
             return { icon: item.icon, title: item.title, subtitle: "Pick a folder; frequent ones are suggested", actions: [["Enter", "Create"]] };
-        case "new-agent":
-            return { icon: item.icon, title: item.title, subtitle: "Pick a folder and an agent kind; it starts in a new workspace", actions: [["Enter", "Start"]] };
-        case "new-worktree":
-            return { icon: item.icon, title: item.title, subtitle: "Pick a repository and a branch; it opens as a linked workspace", actions: [["Enter", "Create"]] };
-        case "reload-config":
-            return { icon: item.icon, title: item.title, subtitle: "Re-read config.toml in the running server", actions: [["Enter", "Reload"]] };
         }
-        return { icon: item.icon, title: item.title, subtitle: "Opens in a new terminal window", actions: [["Enter", "Attach"]] };
+        return { icon: item.icon, title: item.title, subtitle: "Pick a folder and an agent; it starts in a new space", actions: [["Enter", "Start"]] };
     }
 
     function peek(item) {
-        if (!item.paneId)
+        if (!item.terminal)
             return;
         peekKey = item.key;
         peekText = "";
-        Spot.call(["herdr", "pane.read", JSON.stringify({ pane_id: item.paneId, source: "recent", lines: 40, strip_ansi: true })], output => {
+        Spot.call(["herdr-read", item.terminal], output => {
             if (peekKey === item.key)
-                peekText = output.trim() ? JSON.parse(output).read.text.replace(/\s+$/, "") : "";
+                peekText = output.trim() ? JSON.parse(output) : "";
         });
     }
 
-    // the Herdr client titles its terminal exactly "<host>: <workspace label>"
-    function raiseTerminal() {
-        const labels = Object.create(null);
-        for (const space of snapshot?.workspaces ?? [])
-            labels[space.label] = true;
-        const terminal = windows.list.find(window => Spot.terminals.includes(window.appId) && window.title.indexOf(": ") > 0 && window.title.slice(window.title.indexOf(": ") + 2) in labels);
-        if (terminal)
-            Quickshell.execDetached(["scrollmsg", `[con_id=${terminal.id}] focus`]);
+    function raiseApp() {
+        const window = windows.list.find(window => window.appId === "herdr-app");
+        if (window)
+            Quickshell.execDetached(["scrollmsg", `[con_id=${window.id}] focus`]);
         else
-            Quickshell.execDetached([...host.userConfig.terminal, "herdr"]);
+            Quickshell.execDetached([Spot.home + "/.local/bin/herdr-app"]);
     }
 
-    function call(method, params) {
-        Spot.call(["herdr", method, JSON.stringify(params)], (output, error) => {
+    function call(command, args) {
+        Spot.call(["herdr-do", command, JSON.stringify(args)], (output, error) => {
             if (error)
                 root.host.notify(error);
             snapshotSource.reload();
         });
     }
 
-    function focusIn(method, params) {
-        Spot.send(["herdr", method, JSON.stringify(params)]);
-        raiseTerminal();
+    function show(command, args) {
+        Spot.send(["herdr-do", command, JSON.stringify(args)]);
+        raiseApp();
         return true;
+    }
+
+    function tell(helper, terminal, text) {
+        Spot.call([helper, terminal, text], (output, error) => root.host.notify(error || "Sent"));
     }
 
     function folderOptions() {
@@ -199,79 +192,52 @@ Scope {
         return path.replace(/^~/, Spot.home);
     }
 
-    // `target` is a shell pane id, or a folder that gets a new workspace first
-    function startAgent(target) {
+    function askKind(title, start) {
         host.openForm({
-            title: "Start Agent",
+            title,
             fields: [{ key: "kind", label: "Agent", value: "", options: kinds }],
-            submit: values => {
-                Spot.send(["herdr-start", values.kind, target]);
-                raiseTerminal();
-                return true;
-            }
+            submit: values => start(values.kind)
         });
     }
 
     function activate(item, keys) {
         switch (item.kind) {
         case "herdrAgent":
-            return focusIn("agent.focus", { target: item.paneId });
         case "herdrPane":
-            return focusIn("pane.focus", { pane_id: item.paneId });
+            return show("terminal.show", { terminal: item.terminal });
         case "herdrTab":
-            return focusIn("tab.focus", { tab_id: item.tab.tab_id });
+            return show("tab.select", { id: item.tab.id });
         case "herdrWorkspace":
-            return focusIn("workspace.focus", { workspace_id: item.space.workspace_id });
+            return show("space.select", { id: item.space.id });
         }
         switch (item.action) {
         case "open":
-            raiseTerminal();
+            raiseApp();
             return true;
-        case "attach":
-            Quickshell.execDetached([...host.userConfig.terminal, "herdr", "session", "attach", item.session]);
-            return true;
-        case "reload-config":
-            call("server.reload_config", {});
-            host.notify("Herdr config reloaded");
-            return false;
         case "new-agent":
             host.openForm({
                 title: "New Herdr Agent",
                 fields: [{ key: "cwd", label: "Folder", value: "", options: folderOptions() }, { key: "kind", label: "Agent", value: "", options: kinds }],
-                submit: values => {
-                    Spot.send(["herdr-start", values.kind, expandHome(values.cwd)]);
-                    raiseTerminal();
-                    return true;
-                }
-            });
-            return false;
-        case "new-worktree":
-            host.openForm({
-                title: "New Herdr Worktree",
-                fields: [{ key: "cwd", label: "Repository", value: "", options: folderOptions() }, { key: "branch", label: "Branch", value: "" }],
-                submit: values => focusIn("worktree.create", { cwd: expandHome(values.cwd), branch: values.branch, focus: true })
+                submit: values => show("space.new", { folder: expandHome(values.cwd), argv: [values.kind], focus: true })
             });
             return false;
         }
         host.openForm({
-            title: "New Herdr Workspace",
+            title: "New Herdr Space",
             fields: [{ key: "cwd", label: "Folder", value: "", options: folderOptions() }],
-            submit: values => {
-                const cwd = expandHome(values.cwd);
-                return focusIn("workspace.create", { cwd, label: cwd.split("/").pop(), focus: true });
-            }
+            submit: values => show("space.new", { folder: expandHome(values.cwd), focus: true })
         });
         return false;
     }
 
     function copy(item) {
-        Spot.copy(item.paneId ?? item.tab?.tab_id ?? item.space?.workspace_id ?? item.title);
+        Spot.copy(item.terminal ?? item.tab?.id ?? item.space?.id ?? item.title);
     }
 
-    function rename(title, label, value, apply) {
+    function rename(title, value, apply) {
         host.openForm({
             title,
-            fields: [{ key: "value", label, value }],
+            fields: [{ key: "value", label: "Name", value }],
             submit: values => {
                 apply(values.value);
                 return false;
@@ -280,18 +246,17 @@ Scope {
     }
 
     function act(item, action) {
-        const paneId = item.paneId;
+        const pane = item.place?.entry.pane;
         switch (`${item.kind} ${action}`) {
         // a blocked agent needs its own interactive answer, so it can't be prompted
         case "herdrAgent edit":
-            if (item.agent.agent_status === "blocked")
+            if (item.place.entry.status === "blocked")
                 return false;
             host.openForm({
-                title: "Prompt " + agentName(item.agent),
+                title: "Prompt " + programName(item.place),
                 fields: [{ key: "text", label: "Prompt", value: "" }],
                 submit: values => {
-                    call("agent.prompt", { target: paneId, text: values.text });
-                    host.notify(`Sent to ${agentName(item.agent)}`);
+                    tell("herdr-send", item.terminal, values.text);
                     return false;
                 }
             });
@@ -301,45 +266,35 @@ Scope {
                 title: "Run in " + item.title,
                 fields: [{ key: "text", label: "Command", value: "" }],
                 submit: values => {
-                    call("pane.send_input", { pane_id: paneId, text: values.text, keys: ["enter"] });
+                    tell("herdr-send", item.terminal, values.text);
                     return false;
                 }
             });
             return false;
-        // Herdr only accepts [a-z][a-z0-9_-]{0,31} as an agent name
         case "herdrAgent rename":
-            rename("Rename Agent", "Name", item.agent.name ?? "", name => call("agent.rename", { target: paneId, name: name || null }));
-            return false;
         case "herdrPane rename":
-            rename("Rename Pane", "Label", item.pane.label ?? "", label => call("pane.rename", { pane_id: paneId, label }));
+            rename("Rename Pane", item.place.entry.name ?? "", name => call("pane.rename", { pane, name }));
             return false;
         case "herdrTab rename":
-            rename("Rename Tab", "Label", item.tab.label, label => call("tab.rename", { tab_id: item.tab.tab_id, label }));
+            rename("Rename Tab", item.tab.name, name => call("tab.rename", { id: item.tab.id, name }));
             return false;
         case "herdrWorkspace rename":
-            rename("Rename Workspace", "Label", item.space.label, label => call("workspace.rename", { workspace_id: item.space.workspace_id, label }));
+            rename("Rename Space", item.space.name, name => call("space.rename", { id: item.space.id, name }));
             return false;
         case "herdrAgent delete":
         case "herdrPane delete":
-            call("pane.close", { pane_id: paneId });
+            call("pane.close", { pane });
             return false;
         case "herdrTab delete":
-            call("tab.close", { tab_id: item.tab.tab_id });
+            call("tab.close", { id: item.tab.id, confirmed: true });
             return false;
         case "herdrWorkspace delete":
-            call("workspace.close", { workspace_id: item.space.workspace_id });
+            call("space.close", { id: item.space.id, confirmed: true });
             return false;
         case "herdrWorkspace new-tab":
-            return focusIn("tab.create", { workspace_id: item.space.workspace_id, focus: true });
-        case "herdrWorkspace worktree":
-            host.openForm({
-                title: "New Worktree of " + item.space.label,
-                fields: [{ key: "branch", label: "Branch", value: "" }],
-                submit: values => focusIn("worktree.create", { workspace_id: item.space.workspace_id, branch: values.branch, focus: true })
-            });
-            return false;
+            return show("tab.new", { space: item.space.id, focus: true });
         case "herdrPane start":
-            startAgent(paneId);
+            askKind("Start Agent", kind => show("tab.new", { space: item.place.space.id, folder: item.place.info.cwd ?? item.place.space.folder, argv: [kind], focus: true }));
             return false;
         }
         switch (action) {
@@ -348,16 +303,16 @@ Scope {
                 title: "Send Keys to " + item.title,
                 fields: [{ key: "keys", label: "Keys (space-separated)", value: "", options: commonKeys }],
                 submit: values => {
-                    call("pane.send_keys", { pane_id: paneId, keys: values.keys.split(/\s+/) });
+                    tell("herdr-keys", item.terminal, values.keys);
                     return false;
                 }
             });
             return false;
         case "zoom":
-            return focusIn("pane.zoom", { pane_id: paneId, mode: "toggle" });
+            return show("pane.zoom", { pane });
         case "split-right":
         case "split-down":
-            return focusIn("pane.split", { target_pane_id: paneId, direction: action.slice(6), cwd: item.agent?.cwd ?? item.pane?.foreground_cwd ?? item.pane?.cwd ?? null, focus: true });
+            return show("pane.split", { direction: action.slice(6), pane });
         }
         return false;
     }
@@ -365,28 +320,13 @@ Scope {
     Source {
         id: snapshotSource
         maxAge: 2000
-        request: ["herdr", "session.snapshot"]
-        parse: output => output.trim() ? [JSON.parse(output).snapshot] : []
+        request: ["herdr"]
+        parse: output => output.trim() ? [JSON.parse(output)] : []
     }
-
-    Source {
-        id: sessions
-        maxAge: 60000
-        command: ["herdr", "session", "list", "--json"]
-        parse: output => output.trim() ? JSON.parse(output).sessions : []
-    }
-
-    Source {
-        id: manifests
-        request: ["herdr", "server.agent_manifests"]
-        parse: output => output.trim() ? JSON.parse(output).manifests : []
-    }
-
 
     Timer {
         interval: 2000
-        // while herdr answers: down, it is asked again at the next opening
-        running: root.host.shown && root.host.mode === "herdr" && root.snapshot !== null
+        running: root.host.shown && root.host.mode === "herdr" && root.open
         repeat: true
         onTriggered: snapshotSource.reload()
     }

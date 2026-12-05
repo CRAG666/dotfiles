@@ -1,0 +1,81 @@
+{
+  "id": "root",
+  "type": "column",
+  "titlebar": "none",
+  "terminal_padding": [
+    4,
+    4
+  ],
+  "children": [
+    {
+      "id": "work-body",
+      "type": "row",
+      "gap": 4,
+      "children": [
+        {
+          "id": "main",
+          "type": "block",
+          "content": {
+            "tab": "active",
+            "pane": {
+              "background": "background",
+              "border": {
+                "width": 1,
+                "color": "border"
+              },
+              "focus": {
+                "width": 1,
+                "color": "accent"
+              },
+              "gap": 4,
+              "lone": false
+            }
+          }
+        },
+        {
+          "id": "panel",
+          "type": "column",
+          "children": [
+            {
+              "id": "panel-body",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files"
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "changes"
+                  }
+                }
+              ],
+              "active": "files"
+            }
+          ],
+          "size": {
+            "px": 368
+          },
+          "min": 280,
+          "max": 900,
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "panel-keys",
+      "type": "block",
+      "content": {
+        "mod": "panel-keys"
+      },
+      "size": {
+        "px": 0
+      }
+    }
+  ]
+}

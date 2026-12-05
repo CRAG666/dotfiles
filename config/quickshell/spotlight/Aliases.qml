@@ -5,7 +5,7 @@ import QtQuick
 // Aliases you gave results from the Ctrl+K panel ("ov" → Overleaf). Typing an
 // alias alone puts its result first; Spotlight finds it again by searching its
 // title and picking the same key, or the same kind and title when the key
-// changed (a restarted Herdr renumbers its workspaces).
+// changed (Herdr gives a recreated pane a new terminal address).
 Scope {
     id: root
     property var entries: ({})   // alias → { key, kind, title }

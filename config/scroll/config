@@ -119,8 +119,8 @@ include hosts/$(cat /proc/sys/kernel/hostname)
 input type:keyboard {
     xkb_layout  us
     xkb_variant altgr-intl
-    repeat_delay 120
-    repeat_rate  30
+    repeat_delay 100
+    repeat_rate  50
 }
 
 input type:pointer {

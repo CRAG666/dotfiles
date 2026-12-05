@@ -31,9 +31,4 @@ as `settings.json.bak`). Edit them here and re-run `just harness`.
   `sessions/`, `projects/`
 - opencode (runtime, lives only in the real `~/.config/opencode`):
   `node_modules/`, `package*.json` (npm deps for its plugins), `plugins/`,
-  `herder-tui-session.js`, `tui.json`, `tui.jsonc`, `.claude/`
-- herdr integrations (`~/.claude/hooks/`, `~/.pi/agent/extensions/`,
-  `~/.config/opencode/plugins/` and the `hooks` block it ensures in claude's
-  `settings.json`): installed and updated by herdr itself
-  (`herdr integration install <agent>`), never tracked. `just harness`
-  re-runs the installer when herdr is present.
+  `tui.json`, `tui.jsonc`, `.claude/`

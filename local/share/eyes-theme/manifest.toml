@@ -133,9 +133,9 @@ wired = [{ file = "config/mpv/mpv.conf", pattern = 'colors\.conf' }]
 switch = [{ pointer = "config/hunk/config.toml", light = "config.eyes.toml", dark = "config.eyes-dark.toml" }]
 
 # Hand-maintained pair: accents specific to dark mode.
-[apps.herdr]
-compose = [{ target = "config/herdr/config.toml", base = "config/herdr/base.toml", light = "config/herdr/colors.eyes.toml", dark = "config/herdr/colors.eyes-dark.toml" }]
-reload = [{ process = "herdr", run = ["mise", "exec", "--", "herdr", "server", "reload-config"] }]
+[apps.herdr-app]
+# Follows the system appearance and reloads its theme files live.
+wired = [{ file = "config/herdr-app/settings.json", pattern = '"light": "eyes"' }]
 
 [apps.tridactyl]
 compose = [{ target = "config/tridactyl/themes/theme.css", base = "config/tridactyl/themes/base.css", light = "config/tridactyl/themes/colors.eyes.css", dark = "config/tridactyl/themes/colors.eyes-dark.css", generate = "hash" }]

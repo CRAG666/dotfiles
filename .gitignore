@@ -41,12 +41,24 @@ config/oama/*.auth
 config/hunk/state.json
 config/xdg-desktop-portal-termfilechooser/.last_selected
 
-# herdr — runtime state rewritten by the app
-config/herdr/.plugins.lock
-config/herdr/release-notes.json
-config/herdr/session-snapshots/
-config/herdr/session.json
-config/herdr/sessions/
+# herdr-app — the app writes its whole home here; only these are ours
+/config/herdr-app/*
+!/config/herdr-app/settings.json
+!/config/herdr-app/keys.json
+!/config/herdr-app/layouts/
+/config/herdr-app/layouts/*
+!/config/herdr-app/layouts/plain.json
+!/config/herdr-app/layouts/main-eyes.json
+!/config/herdr-app/mods/
+/config/herdr-app/mods/*
+!/config/herdr-app/mods/panel-keys/
+/config/herdr-app/mods/panel-keys/*
+!/config/herdr-app/mods/panel-keys/main.js
+!/config/herdr-app/mods/panel-keys/mod.json
+!/config/herdr-app/themes/
+/config/herdr-app/themes/*
+!/config/herdr-app/themes/eyes.json
+!/config/herdr-app/themes/eyes-dark.json
 
 # mpv — upstream assets installed by `just uosc` and `just mpv-assets`
 /config/mpv/scripts/uosc/
@@ -63,7 +75,6 @@ config/herdr/sessions/
 /home/.tmux.colors.conf
 /home/.Xresources
 /config/hunk/config.toml
-/config/herdr/config.toml
 /config/eza/theme.yml
 /config/zsh-patina/theme.toml
 /config/hypr/colors/theme.conf
