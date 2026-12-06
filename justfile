@@ -565,7 +565,17 @@ network: (install-pkgs network_pkgs)
 # Install AND (re)load the nftables firewall (avoids config drift)
 [group('network')]
 nftables:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    HOST=$(< /proc/sys/kernel/hostname)
     sudo install -m 644 "{{ src }}/etc/nftables.conf" /etc/nftables.conf
+    sudo install -d -m 755 /etc/nftables/hosts
+    sudo rm -f /etc/nftables/hosts/*.nft
+    if [ -f "{{ src }}/etc/nftables/hosts/$HOST" ]; then
+        sudo install -m 644 "{{ src }}/etc/nftables/hosts/$HOST" /etc/nftables/hosts/host.nft
+    else
+        echo "==> No host-specific nftables config for $HOST (skipping)"
+    fi
     sudo nft -f /etc/nftables.conf
     {{ systemd_enable }} nftables
 
