@@ -1,5 +1,0 @@
-# Puertos de contenedores expuestos vía Tailnet (solo P53 - servidor)
-# Caddy en 8080 maneja routing por subdominio (pdf.localhost, etc.)
-add element inet filter tailnet_services {
-    tcp . 8080 comment "Caddy reverse proxy (todos los contenedores)",
-}
