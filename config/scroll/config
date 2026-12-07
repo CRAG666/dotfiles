@@ -27,8 +27,6 @@ exec $spotlight start
 # resident and unlocked until lock.sh locks it
 exec quickshell -n -d -p ~/.config/quickshell/lock.qml
 exec ~/.scripts/cloud_mount
-exec systemctl --user start podman.socket
-exec ~/Git/selfhost/instances.sh
 exec swayidle -w
 exec $vol mic-led
 exec ~/.config/scroll/brightness.sh init

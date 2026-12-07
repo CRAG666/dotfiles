@@ -58,6 +58,11 @@ l14_firmware := "linux-firmware-amd linux-firmware-amdgpu linux-firmware-mediate
 systemd_enable := "sudo systemctl --now enable"
 systemd_enable_user := "systemctl --user --now enable"
 
+# Host for the selfhost services behind Caddy on the P53: "localhost" there (where
+# *.localhost resolves), the P53's nip.io name on the machines that reach it over
+# the tailnet. Layouts and policies write it as __SELFHOST__, replaced on deploy.
+selfhost_host := `h=$(tr A-Z a-z < /proc/sys/kernel/hostname); if [ "$h" = p53 ]; then echo localhost; else ip=$(tailscale status --json 2>/dev/null | jq -r '[.Peer[]? | select(.HostName | ascii_downcase == "p53") | .TailscaleIPs[0]][0] // empty'); echo "${ip:-localhost}.nip.io"; fi`
+
 # Install packages, routing each to pacman (repo) or paru (AUR)
 [private]
 [script]
@@ -506,13 +511,41 @@ inaoe:
 zen: (zen-layout "Default (release)" "default")
     # /etc/zen/policies replaces the package's policies.json instead of merging, so carry its policies over
     jq -s '.[0] * .[1]' /opt/zen-browser-bin/distribution/policies.json "{{ src }}/etc/zen/policies/policies.json" \
+        | sed "s/__SELFHOST__/{{ selfhost_host }}/g" \
         | sudo install -Dm 644 /dev/stdin /etc/zen/policies/policies.json
 
-# Apply zen/<layout>.json, zen/userChrome.css and its prefs to a Zen profile (Zen must be closed)
+# Apply zen/<layout>.json plus the per-host bookmarks in zen/hosts/ and the eyes userChrome.css to a Zen profile (Zen must be closed)
 [private]
+[script]
 zen-layout profile layout:
     python3 -c "import lz4" 2>/dev/null || just install-pkgs {{ zen_layout_pkgs }}
-    "{{ src }}/home/.scripts/zen_layout.py" "{{ profile }}" "{{ src }}/zen/{{ layout }}.json"
+    host=$(tr A-Z a-z < /proc/sys/kernel/hostname)
+    extra="{{ src }}/zen/hosts/${host}.json"
+    if [ -f "$extra" ]; then
+        fragment=$(cat "$extra")
+    else
+        echo "==> No zen/hosts/${host}.json, skipping the per-host bookmarks"
+        fragment='{"spaces":[]}'
+    fi
+    # Layouts and bookmarks write __SELFHOST__ where the selfhost host goes; the merge adds
+    # zen/hosts/<host>.json on top of the shared layout (same space name) and appends the
+    # spaces only that host declares. In the repo's zen/ so shortcuts.json and userChrome.css
+    # stay next to it for zen_layout.py.
+    merged=$(mktemp -p "{{ src }}/zen" .{{ layout }}-XXXXXX)
+    trap 'rm -f "$merged"' EXIT
+    jq --argjson extra "$fragment" '
+        .spaces as $existing
+        | .spaces |= (
+            map(. as $space
+                | ($extra.spaces // [] | map(select(.name == $space.name)) | .[0]) as $match
+                | .essentials += ($match.essentials // [])
+                | .pinned += ($match.pinned // []))
+            + [$extra.spaces // [] | .[]
+               | select(.name as $name | ([$existing[].name] | index($name)) == null)]
+        )
+    ' "{{ src }}/zen/{{ layout }}.json" \
+        | sed "s/__SELFHOST__/{{ selfhost_host }}/g" >"$merged"
+    "{{ src }}/home/.scripts/zen_layout.py" "{{ profile }}" "$merged"
 
 # Configure unbound (local DNS resolver) + resolv.conf
 [group('network')]

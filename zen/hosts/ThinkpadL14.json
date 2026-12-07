@@ -1,0 +1,17 @@
+{
+  "spaces": [
+    {
+      "name": "Local",
+      "icon": "🏠",
+      "container": 0,
+      "accent": "teal",
+      "essentials": [
+        "http://dashy.__SELFHOST__:8080/",
+        "http://searxng.__SELFHOST__:8080/",
+        "http://pdf.__SELFHOST__:8080/",
+        "http://chat.__SELFHOST__:8080/"
+      ],
+      "pinned": []
+    }
+  ]
+}

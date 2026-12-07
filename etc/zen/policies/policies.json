@@ -4,9 +4,9 @@
       "Add": [
         {
           "Name": "SearXNG",
-          "URLTemplate": "http://searxng.localhost:8080/search?q={searchTerms}",
+          "URLTemplate": "http://searxng.__SELFHOST__:8080/search?q={searchTerms}",
           "Method": "GET",
-          "IconURL": "http://searxng.localhost:8080/favicon.ico"
+          "IconURL": "http://searxng.__SELFHOST__:8080/favicon.ico"
         }
       ],
       "Default": "SearXNG"

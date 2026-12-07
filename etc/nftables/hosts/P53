@@ -1,0 +1,3 @@
+add element inet filter tailnet_services {
+    tcp . 8080 comment "Caddy: todos los servicios por subdominio"
+}
