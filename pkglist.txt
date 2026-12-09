@@ -1,6 +1,7 @@
 # System utilities
 ananicy-cpp
 stow
+just
 
 # Basic security
 nftables
@@ -9,6 +10,7 @@ pass
 
 # Controls
 brightnessctl
+upower
 ddcutil
 playerctl
 impala
@@ -48,6 +50,7 @@ unrar
 zip
 unzip
 jq
+go-yq
 poppler
 fd
 ripgrep
@@ -55,13 +58,15 @@ ripgrep-all
 fzf
 zoxide
 imagemagick
+imv
 rclone
-inotify-tools
+sshfs
 bc
 gnome-epub-thumbnailer
 gitleaks
 mise
-luarocks
+uv
+tuicr
 corkscrew
 jujutsu
 libqalculate
@@ -100,6 +105,17 @@ bear
 # Text edition
 tree-sitter
 tree-sitter-cli
+typst
+
+# Neovim LSP servers, linters and formatters (the rest are in config/mise/config.toml)
+lua-language-server
+markdown-oxide
+ruff
+shfmt
+stylua
+texlab
+ty
+typstyle
 
 # Viewers
 zathura
@@ -107,7 +123,6 @@ zathura-pdf-mupdf
 
 # Communication
 aerc
-w3m
 
 # Download
 nicotine+

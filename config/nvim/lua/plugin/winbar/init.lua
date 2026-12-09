@@ -156,7 +156,8 @@ local function setup(opts)
   end
 
   -- Garbage collection
-  vim.api.nvim_create_autocmd('BufDelete', {
+  -- BufWipeout also covers unlisted buffers, which never get BufDelete
+  vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
     group = groupid,
     callback = function(args)
       utils.bar.exec('del', { buf = args.buf })
@@ -171,28 +172,6 @@ local function setup(opts)
     end,
     desc = 'Remove winbar from cache on window closed.',
   })
-
-  local gc_timer = vim.uv.new_timer()
-  if gc_timer then
-    gc_timer:start(
-      configs.opts.bar.gc.interval,
-      configs.opts.bar.gc.interval,
-      vim.schedule_wrap(function()
-        for buf, _ in pairs(_G._winbar.bars) do
-          if not vim.api.nvim_buf_is_valid(buf) then
-            utils.bar.exec('del', { buf = buf })
-            goto continue
-          end
-          for win, _ in pairs(_G._winbar.bars[buf]) do
-            if not vim.api.nvim_win_is_valid(win) then
-              utils.bar.exec('del', { buf = buf, win = win })
-            end
-          end
-          ::continue::
-        end
-      end)
-    )
-  end
 
   vim.g.loaded_winbar = true
 end

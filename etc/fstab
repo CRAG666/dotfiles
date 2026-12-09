@@ -13,3 +13,9 @@
 /mnt/home/.gnupg /home/think-crag/.gnupg none bind 0 0
 /mnt/home/.ssh /home/think-crag/.ssh none bind 0 0
 /mnt/home/.themes /home/think-crag/.themes none bind 0 0
+
+# Clouds: mounted on first access, unmounted after 10 idle minutes. The mount runs as root, which rewrites
+# the config it refreshes tokens in, so it reads its own copy of the remotes (/etc/rclone/rclone.conf, root 600)
+Drive:/ /home/think-crag/Public/Drive rclone rw,noauto,nofail,_netdev,x-systemd.automount,x-systemd.idle-timeout=10min,args2env,allow_other,uid=1000,gid=1000,config=/etc/rclone/rclone.conf,cache_dir=/var/cache/rclone,vfs_cache_mode=full,vfs_cache_max_size=8G,vfs_cache_max_age=168h,buffer_size=32M,vfs_read_ahead=256M,vfs_read_chunk_size=128M,vfs_read_chunk_size_limit=off,dir_cache_time=1000h,transfers=8,checkers=16,drive_chunk_size=64M 0 0
+InaoeDrive:/ /home/think-crag/Public/InaoeDrive rclone rw,noauto,nofail,_netdev,x-systemd.automount,x-systemd.idle-timeout=10min,args2env,allow_other,uid=1000,gid=1000,config=/etc/rclone/rclone.conf,cache_dir=/var/cache/rclone,vfs_cache_mode=full,vfs_cache_max_size=8G,vfs_cache_max_age=168h,buffer_size=32M,vfs_read_ahead=256M,vfs_read_chunk_size=128M,vfs_read_chunk_size_limit=off,dir_cache_time=1000h,transfers=8,checkers=16,drive_chunk_size=64M 0 0
+InaoeOneDrive:/ /home/think-crag/Public/InaoeOneDrive rclone rw,noauto,nofail,_netdev,x-systemd.automount,x-systemd.idle-timeout=10min,args2env,allow_other,uid=1000,gid=1000,config=/etc/rclone/rclone.conf,cache_dir=/var/cache/rclone,vfs_cache_mode=full,vfs_cache_max_size=8G,vfs_cache_max_age=168h,buffer_size=32M,vfs_read_ahead=256M,vfs_read_chunk_size=128M,vfs_read_chunk_size_limit=off,dir_cache_time=1000h,transfers=8,checkers=16,onedrive_chunk_size=100M,onedrive_delta 0 0

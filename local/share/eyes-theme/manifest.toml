@@ -86,20 +86,6 @@ switch = [{ pointer = "config/zathura/eyes-activerc", light = "eyesrc", dark = "
 wired = [{ file = "config/zathura/zathurarc", pattern = "eyes-activerc" }]
 reload = [{ process = "zathura", run = ["busctl", "--user", "call", "org.pwmt.zathura.PID-{pid}", "/org/pwmt/zathura", "org.pwmt.zathura", "ExecuteCommand", "s", "source"] }]
 
-[apps.foot]
-switch = [{ pointer = "config/foot/colors.ini", light = "colors.eyes.ini", dark = "colors.eyes-dark.ini" }]
-wired = [{ file = "config/foot/foot.ini", pattern = 'colors\.ini' }]
-reload = [{ process = "foot", signal = "SIGUSR1" }]
-
-[apps.tmux]
-switch = [{ pointer = "home/.tmux.colors.conf", light = ".tmux.colors.eyes.conf", dark = ".tmux.colors.eyes-dark.conf", generate = "hash" }]
-wired = [{ file = "home/.tmux.conf", pattern = 'tmux\.colors\.conf' }]
-reload = [{ process = "tmux: server", run = ["tmux", "source-file", "{home}/.tmux.conf"] }]
-
-[apps.xresources]
-switch = [{ pointer = "home/.Xresources", light = ".Xresources.eyes", dark = ".Xresources.eyes-dark", generate = "hash" }]
-reload = [{ binary = "xrdb", env_required = "DISPLAY", run = ["xrdb", "-merge", "{home}/.Xresources"] }]
-
 [apps.shell]
 switch = [{ pointer = "config/shell/colors.env", light = "colors.eyes.env", dark = "colors.eyes-dark.env", generate = "hash", generate_replace = [['BAT_THEME="eyes"', 'BAT_THEME="eyes-dark"']], generate_after = ["bat", "cache", "--build"] }]
 wired = [{ file = "home/.zshrc", pattern = 'colors\.env' }]
@@ -131,6 +117,15 @@ wired = [{ file = "config/mpv/mpv.conf", pattern = 'colors\.conf' }]
 
 [apps.hunk]
 switch = [{ pointer = "config/hunk/config.toml", light = "config.eyes.toml", dark = "config.eyes-dark.toml" }]
+
+# Picks eyes or eyes-dark at startup from the terminal background.
+[apps.tuicr]
+wired = [{ file = "config/tuicr/config.toml", pattern = 'theme_light = "eyes"' }]
+
+# No theme files: eyes-theme rewrites the [ui.colors] table of its config.
+# Read at start, so a switch shows on the next launch.
+[apps.sonora-tui]
+toml = [{ file = "~/.config/sonora-tui/config.toml", table = "ui.colors", light = "config/sonora-tui/colors.eyes.toml", dark = "config/sonora-tui/colors.eyes-dark.toml", generate = "hash", generate_replace = [["# Eyes light", "# Eyes dark"]] }]
 
 # Hand-maintained pair: accents specific to dark mode.
 [apps.herdr-app]

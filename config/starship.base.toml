@@ -12,8 +12,13 @@ success_symbol = "[◆](fg:red)[ ◆](fg:yellow)[ ◆](fg:green)"
 vicmd_symbol = "[◇](fg:green)[ ◇](fg:yellow)[ ◇](fg:red)"
 error_symbol = "[◆](fg:red)"
 
+# The +N -M counts run a full git diff, ~48 ms per prompt in repos with large diffs
 [git_metrics]
-disabled = false
+disabled = true
+
+# Shows only inside a named network namespace, yet costs ~4 ms on every prompt
+[netns]
+disabled = true
 
 [directory.substitutions]
 "~/Escritorio" = "󰇄"

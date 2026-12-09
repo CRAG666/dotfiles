@@ -1,15 +1,8 @@
 #!/bin/bash
 
-# vol up | down | mute | mic | mic-led
+# vol up | down | mute | mic
 # Changes the volume or the microphone; the HUD (Osd.qml) follows PipeWire and
 # shows every change on its own.
-
-# mic-mute LED, writable once etc/udev/rules.d/99-micmute-led.rules is installed
-mic_led() {
-	led=/sys/class/leds/platform::micmute/brightness
-	[ -w "$led" ] && echo "$1" >"$led"
-	return 0
-}
 
 case $1 in
 up)
@@ -25,12 +18,6 @@ mute)
 	;;
 mic)
 	wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
-	if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then mic_led 1; else mic_led 0; fi
-	exit 0
-	;;
-mic-led)
-	# at login: WirePlumber restores the mute, the LED starts off
-	if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then mic_led 1; else mic_led 0; fi
 	exit 0
 	;;
 *)

@@ -96,33 +96,6 @@ gbs() {
   gb | gum filter --no-limit --height=25 --placeholder 'switch branch <choose branch>' | awk '{print $4}' | xargs -ro git switch
 }
 
-# Lazy loading
-
-lazy_load() {
-    echo "Lazy loading $1 ..."
-    local -a names
-    if [[ -n "$ZSH_VERSION" ]]; then
-        names=("${(@s: :)${1}}")
-    else
-        names=("$1")
-    fi
-    unalias "${names[@]}"
-    . "$2"
-    shift 2
-    "$@"
-}
-
-group_lazy_load() {
-    local script
-    script=$1
-    shift 1
-    for cmd in "$@"; do
-        alias "$cmd=lazy_load \"$*\" $script $cmd"
-    done
-}
-group_lazy_load node npm yarn
-unset -f group_lazy_load
-
 otun-up() {
     ss -Hltn 'sport = :11652' | grep -q . && { echo "túnel ya arriba → localhost:11652"; return; }
     setsid ssh -fN ollama-tunnel && echo "túnel arriba → localhost:11652 (sobrevive al cerrar la terminal)"; }

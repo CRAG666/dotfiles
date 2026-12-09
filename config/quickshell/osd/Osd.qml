@@ -32,7 +32,10 @@ Scope {
 
     onVolumeChanged: show("volume", volume, sinkMuted)
     onSinkMutedChanged: show("volume", volume, sinkMuted)
-    onMicMutedChanged: show("mic", 1, micMuted)
+    onMicMutedChanged: {
+        micLed.setText(micMuted ? "1" : "0");
+        show("mic", 1, micMuted);
+    }
     onPluggedChanged: if (SysInfo.batPresent) show("battery", SysInfo.batPct / 100, false)
 
     function show(newKind, newLevel, newMuted) {
@@ -66,6 +69,15 @@ Scope {
 
     PwObjectTracker {
         objects: [root.sink, root.source].filter(node => node)
+    }
+
+    // ThinkPad mic-mute LED, writable once etc/udev/rules.d/99-micmute-led.rules is installed; sysfs takes no atomic rename
+    FileView {
+        id: micLed
+        path: "/sys/class/leds/platform::micmute/brightness"
+        preload: false
+        atomicWrites: false
+        printErrors: false
     }
 
     Timer {

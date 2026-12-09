@@ -3,30 +3,25 @@ set script-interpreter := ['bash', '-euo', 'pipefail']
 
 home := home_directory()
 src := justfile_directory()
+host := trim(read("/proc/sys/kernel/hostname"))
 
-export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/bin/core_perl:" + home + "/.local/share/mise/shims:" + env("PREFIX", "/usr") + "/bin"
+export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFIX", "/usr") + "/bin:/usr/bin/core_perl:" + home + "/.local/share/mise/shims"
 
 hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils"
 
 # AUR: xdg-desktop-portal-termfilechooser-hunkyburrito-git
-wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww quickshell"
+wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
 
 # AUR: sway-scroll
 scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr"
 
-nvidia_pkgs := "linux-cachyos-nvidia-open egl-wayland nvidia-prime nvidia-settings nvidia-utils cuda nvtop libva-nvidia-driver opencl-nvidia nvidia-container-toolkit"
+nvidia_pkgs := "linux-cachyos-nvidia-open egl-wayland nvidia-prime nvidia-utils cuda nvtop libva-nvidia-driver opencl-nvidia nvidia-container-toolkit"
 
 laptop_intel_pkgs := "intel-gpu-tools intel-media-driver intel-ucode vulkan-intel"
 
 laptop_amd_pkgs := "amd-ucode vulkan-radeon"
 
-laptop_pkgs := "thermald"
-
-p53_pkgs := "throttled"
-
 greetd_pkgs := "greetd quickshell"
-
-org_bisync_pkgs := "inotify-tools"
 
 zen_layout_pkgs := "python-lz4"
 
@@ -58,10 +53,30 @@ l14_firmware := "linux-firmware-amd linux-firmware-amdgpu linux-firmware-mediate
 systemd_enable := "sudo systemctl --now enable"
 systemd_enable_user := "systemctl --user --now enable"
 
-# Host for the selfhost services behind Caddy on the P53: "localhost" there (where
-# *.localhost resolves), the P53's nip.io name on the machines that reach it over
-# the tailnet. Layouts and policies write it as __SELFHOST__, replaced on deploy.
-selfhost_host := `h=$(tr A-Z a-z < /proc/sys/kernel/hostname); if [ "$h" = p53 ]; then echo localhost; else ip=$(tailscale status --json 2>/dev/null | jq -r '[.Peer[]? | select(.HostName | ascii_downcase == "p53") | .TailscaleIPs[0]][0] // empty'); echo "${ip:-localhost}.nip.io"; fi`
+# Stow groups that link, status and rollback act on
+link_groups := "home config bin data systemd harness"
+
+# Print the host for the selfhost services behind Caddy on the P53: "localhost" there (where
+# *.localhost resolves), the P53's nip.io name on the machines that reach it over the tailnet.
+# Layouts and policies write it as __SELFHOST__, replaced on deploy.
+[private]
+[script]
+selfhost-host:
+    if [ "{{ host }}" = P53 ]; then
+        echo localhost
+        exit 0
+    fi
+    ip=$(tailscale status --json | jq -r '[.Peer[]? | select(.HostName | ascii_downcase == "p53") | .TailscaleIPs[0]][0] // empty')
+    if [ -z "$ip" ]; then
+        echo "The P53 is not on the tailnet: run just tailscale first" >&2
+        exit 1
+    fi
+    echo "$ip.nip.io"
+
+# Install each etc/<file> of the repo as /etc/<file>
+[private]
+etc +files:
+    for file in {{ files }}; do sudo install -Dm 644 "{{ src }}/etc/$file" "/etc/$file"; done
 
 # Install packages, routing each to pacman (repo) or paru (AUR)
 [private]
@@ -106,13 +121,11 @@ install-pkgs *pkgs:
 
 # Install the makepkg drop-in that builds packages for the native CPU
 [private]
-makepkg-conf:
-    sudo install -Dm 644 "{{ src }}/etc/makepkg.conf.d/zz-native.conf" /etc/makepkg.conf.d/zz-native.conf
+makepkg-conf: (etc "makepkg.conf.d/zz-native.conf")
 
 # Install the fontconfig rule that repairs the Apple fonts' family names
 [group('base')]
-fonts:
-    sudo install -Dm 644 "{{ src }}/etc/fonts/conf.d/50-apple-family-names.conf" /etc/fonts/conf.d/50-apple-family-names.conf
+fonts: (etc "fonts/conf.d/50-apple-family-names.conf")
     sudo fc-cache -fs
 
 # Ensure paru is installed and sync databases are fresh
@@ -124,45 +137,20 @@ bootstrap-paru:
     echo "==> Installing paru if necessary..."
     sudo pacman -S --needed --noconfirm paru || { echo "Error installing paru"; exit 1; }
 
-# Install official-repo packages from pkglist.txt
-[private]
-[script]
-install-repo:
-    echo "==> Installing official-repo packages from pkglist.txt..."
-    pkgs=$(grep -v '^#' "{{ src }}/pkglist.txt" | grep -v '^$' || true)
-    if [ -n "$pkgs" ]; then just install-pkgs $pkgs; fi
-
-# Install AUR packages from pkglist-aur.txt
-[private]
-[script]
-install-aur:
-    echo "==> Installing AUR packages from pkglist-aur.txt..."
-    pkgs=$(grep -v '^#' "{{ src }}/pkglist-aur.txt" | grep -v '^$' || true)
-    if [ -n "$pkgs" ]; then just install-pkgs $pkgs; fi
-
 # Apply base system configuration (keyd, sysctl, services)
 [private]
 [script]
-system-config:
+system-config: (etc "sysctl.d/99-sysctl.conf")
     echo "==> Enabling services..."
     {{ systemd_enable }} ananicy-cpp bluetooth
     echo "==> Configuring keyd..."
-    if [ -L /etc/keyd ]; then sudo rm /etc/keyd; fi
-    if [ -d /etc/keyd ] && [ ! -L /etc/keyd ]; then sudo rm -rf /etc/keyd; fi
+    sudo rm -rf /etc/keyd
     sudo cp -r "{{ src }}/etc/keyd" /etc/
-    echo "==> Configuring sysctl..."
-    sudo cp "{{ src }}/etc/sysctl.d/99-sysctl.conf" /etc/sysctl.d/
     {{ systemd_enable }} keyd
-    echo "==> Configuring bob (neovim version manager)..."
-    if command -v bob >/dev/null 2>&1; then
-        CFLAGS="-march=native" bob use nightly
-    else
-        echo "bob not installed, skipping..."
-    fi
 
-# Install Arch Linux packages and apply base system configuration
+# Install Arch Linux packages (pkglist.txt and pkglist-aur.txt) and apply base system configuration
 [group('base')]
-install: makepkg-conf bootstrap-paru install-repo install-aur fonts system-config nftables
+install: makepkg-conf bootstrap-paru (install-pkgs `grep -hvE '^\s*(#|$)' pkglist.txt pkglist-aur.txt`) fonts system-config nftables
 
 # Run Stow with ACTION on link groups: home, config, bin, data, systemd, harness, termux
 [private]
@@ -198,7 +186,7 @@ stow action +groups:
 
 # Show the links Stow would add in every link group and any conflict, without touching HOME
 [group('base')]
-status: (stow "--simulate --verbose" "home config bin data systemd harness")
+status: (stow "--simulate --verbose" link_groups)
 
 # List the deployed copies of etc/ that differ from the repo (files this machine never deployed are skipped); rerun their recipe to update them
 [group('base')]
@@ -218,7 +206,7 @@ etc-status:
 
 # Relink every group, e.g. after a git pull (Stow aborts without changes on a conflict), and reload the user units
 [group('base')]
-link: (stow "--restow" "home config bin data systemd harness")
+link: (stow "--restow" link_groups)
     systemctl --user daemon-reload
     update-mime-database "$HOME/.local/share/mime"
 
@@ -244,7 +232,7 @@ drift:
 # Remove the links Stow created for link/init
 [group('base')]
 [script]
-rollback: (stow "--delete" "home config bin data systemd harness")
+rollback: (stow "--delete" link_groups)
     systemctl --user daemon-reload || true
     dst="$HOME/.pi/agent/themes/eyes.json"
     if [ -f "$dst" ]; then rm -v "$dst"; fi
@@ -256,7 +244,7 @@ theme:
     @echo "==> Applying eyes theme (creates the gitignored active symlinks)..."
     @{{ src }}/local/bin/eyes-theme auto
 
-# Install user-level tools without AUR (cht.sh + mise tools + tridactyl native messenger + Spotlight's recent-files lister)
+# Install user-level tools without AUR (cht.sh + mise tools + neovim nightly via bob + tridactyl native messenger + Spotlight's recent-files lister)
 [group('base')]
 [script]
 user-tools:
@@ -266,6 +254,12 @@ user-tools:
     chmod +x "$HOME/.local/bin/cht.sh"
     echo "==> Installing the mise tools (config/mise/config.toml)..."
     mise install
+    echo "==> Installing neovim nightly with bob..."
+    if command -v bob >/dev/null; then
+        CFLAGS="-march=native" bob use nightly
+    else
+        echo "    bob not installed, skipping..."
+    fi
     echo "==> Installing Tridactyl native messenger (user-level, no root)..."
     # Installer pinned by commit; it fetches the latest messenger release
     curl -fsSL https://raw.githubusercontent.com/tridactyl/native_messenger/9169bc51c36d75354ba9763094506c2d9bf341f2/installers/install.sh | sh
@@ -386,18 +380,73 @@ harness: (stow "--restow" "harness")
         echo "    WARNING: set your ANTHROPIC_AUTH_TOKEN in ~/.claude/settings.local.json"
     fi
 
-# Link the user unit files (eyes-theme*) and enable timers/boot
+# Link the user unit files and enable eyes-theme (timer + boot)
 [group('base')]
 systemd-user: (stow "--restow" "systemd")
     systemctl --user daemon-reload
     {{ systemd_enable_user }} eyes-theme.service eyes-theme.timer
 
-# Two-way sync ~/Documents/Org with Google Drive seconds after either side changes; Org is not shared over Syncthing; resyncs only on first run or after a critical error
+# Two-way sync ~/Documents/Org with Google Drive; Neovim runs org-sync when a note is opened, saved or refocused
 [group('apps')]
-org-bisync: (stow "--restow" "systemd bin") (install-pkgs org_bisync_pkgs)
-    ls ~/.cache/rclone/bisync/*_Documents_Org..Drive_Org.path1.lst >/dev/null 2>&1 || rclone bisync "$HOME/Documents/Org" Drive:/Org --resync --resync-mode newer --check-access --check-filename .rclone-check --create-empty-src-dirs --disable ListR --drive-skip-gdocs --exclude ".st**" --exclude ".syncthing.*"
-    systemctl --user daemon-reload
-    {{ systemd_enable_user }} org-bisync.timer org-watch.service
+[script]
+org-bisync: (stow "--restow" "bin")
+    # The first run, and the first after a critical error (exit 7), needs --resync
+    if ! ls ~/.cache/rclone/bisync/*_Documents_Org..Drive_Org.path1.lst >/dev/null 2>&1; then
+        "$HOME/.local/bin/org-sync" --resync --resync-mode newer
+    fi
+
+# Mount the clouds of etc/fstab on demand (systemd automount); needs the remotes in `rclone config` first
+[group('apps')]
+[script]
+rclone-mounts: (install-pkgs "rclone fuse3")
+    block=$(sed -n '/^# Clouds/,$p' "{{ src }}/etc/fstab")
+    remotes=$(awk '!/^#/ && NF { sub(/:.*/, "", $1); print $1 }' <<<"$block")
+    targets=$(awk '!/^#/ && NF { print $2 }' <<<"$block")
+    echo "==> Checking the rclone remotes ($(echo $remotes))..."
+    configured=$(rclone listremotes 2>/dev/null || true)
+    missing=()
+    for r in $remotes; do
+        if ! grep -qx "$r:" <<<"$configured"; then
+            missing+=("$r – create it with: rclone config")
+        elif ! rclone about "$r:" >/dev/null 2>&1; then
+            missing+=("$r – log in again with: rclone config reconnect $r:")
+        fi
+    done
+    if (( ${#missing[@]} )); then
+        echo "  ✗ rclone is not configured yet:"
+        printf '    %s\n' "${missing[@]}"
+        echo "  Configure it first, then run: just rclone-mounts"
+        exit 1
+    fi
+    echo "==> Giving root its own copy of the remotes (/etc/rclone/rclone.conf)..."
+    sudo install -D -m 600 -o root -g root "$(rclone config file | tail -1)" /etc/rclone/rclone.conf
+    sudo install -d -m 700 /var/cache/rclone
+    echo "==> Adding the clouds block to /etc/fstab..."
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    { awk '/^# Clouds/ { skip = 1 } skip && /^#/ { next } { skip = 0 } $3 == "rclone" { next } 1' /etc/fstab; echo "$block"; } >| "$tmp"
+    if cmp -s "$tmp" /etc/fstab; then
+        echo "  already up to date"
+    else
+        findmnt --verify --tab-file "$tmp" >/dev/null
+        sudo cp /etc/fstab /etc/fstab.bak
+        sudo install -m 644 "$tmp" /etc/fstab
+        echo "  previous fstab saved as /etc/fstab.bak"
+    fi
+    echo "==> Unmounting clouds mounted outside systemd..."
+    for t in $targets; do
+        mkdir -p "$t"
+        unit=$(systemd-escape -p --suffix=automount "$t")
+        if mountpoint -q "$t" && ! systemctl is-active -q "$unit"; then
+            fusermount3 -u "$t"
+        fi
+    done
+    echo "==> Starting the automounts..."
+    sudo systemctl daemon-reload
+    sudo systemctl restart remote-fs.target
+    for t in $targets; do
+        printf '  %s: %s\n' "$t" "$(systemctl is-active "$(systemd-escape -p --suffix=automount "$t")")"
+    done
 
 # Install greetd and the Quickshell greeter from etc/greetd (applies on the next boot)
 [group('desktop')]
@@ -427,7 +476,7 @@ hypr: wayland (install-pkgs hypr_pkgs)
     sudo install -Dm 644 "{{ src }}/wayland/sessions/hyprland-crag.desktop" \
         /usr/share/wayland-sessions/hyprland-crag.desktop
 
-# Configure Scroll (Wayland)
+# Configure Scroll (Wayland) and its GTK look
 [group('desktop')]
 [script]
 scroll: wayland (install-pkgs scroll_pkgs)
@@ -436,31 +485,34 @@ scroll: wayland (install-pkgs scroll_pkgs)
     echo "==> Installing Scroll session..."
     sudo install -Dm 644 "{{ src }}/wayland/sessions/scroll-auto.desktop" \
         /usr/share/wayland-sessions/scroll-auto.desktop
+    echo "==> Setting GTK cursor, icons, theme and fonts (dconf keeps them)..."
+    gs() { gsettings set "org.gnome.desktop.$1" "$2" "$3"; }
+    gs interface cursor-theme 'Adwaita'
+    gs interface cursor-size 30
+    gs interface icon-theme 'Macjaro'
+    gs interface gtk-theme 'Adwaita'
+    gs interface font-name 'SFProText Nerd Font Propo 14'
+    gs interface document-font-name 'SFProText Nerd Font Propo 14'
+    gs interface monospace-font-name 'SFMono Nerd Font Mono 13'
+    gs wm.preferences titlebar-font 'SFProText Nerd Font Propo Bold 15'
+    gs interface font-antialiasing 'rgba'
+    gs interface font-hinting 'full'
+    gs wm.preferences button-layout ':'
 
 # Configure suspend-on-lid (skipped when docked); idle lock/DPMS via swayidle
 [group('hardware')]
 [script]
-suspend:
-    echo "==> Installing power-profile auto-switch udev rule..."
-    sudo install -Dm 644 "{{ src }}/etc/udev/rules.d/99-power-profile.rules" \
-        /etc/udev/rules.d/99-power-profile.rules
+suspend: (etc "udev/rules.d/99-power-profile.rules" "systemd/logind.conf.d/10-lid.conf")
+    echo "==> Applying the power-profile auto-switch udev rule..."
     sudo udevadm control --reload || true
     sudo udevadm trigger --subsystem-match=power_supply --action=change
-    echo "==> Configuring logind (suspend on lid, skipped when docked)..."
+    echo "==> Restarting systemd-logind to apply suspend on lid (skipped when docked)..."
     sudo rm -f /etc/systemd/logind.conf.d/10-lid-battery.conf
-    sudo install -Dm 644 "{{ src }}/etc/systemd/logind.conf.d/10-lid.conf" \
-        /etc/systemd/logind.conf.d/10-lid.conf
-    echo "==> Restarting systemd-logind to apply..."
     sudo systemctl restart systemd-logind || true
-
-# Configure laptop (power management)
-[group('hardware')]
-laptop: suspend (install-pkgs laptop_pkgs)
-    {{ systemd_enable }} thermald
 
 # Configure Intel laptop (power management + Intel GPU)
 [group('hardware')]
-laptop-intel: laptop (install-pkgs laptop_intel_pkgs)
+laptop-intel: suspend (install-pkgs laptop_intel_pkgs)
 
 # Configure AMD laptop (power management + Radeon GPU)
 [group('hardware')]
@@ -469,12 +521,8 @@ laptop-amd: suspend (install-pkgs laptop_amd_pkgs)
 # ThinkPad configuration shared by the P53 and the L14: battery charge threshold + mic-mute LED
 [group('hardware')]
 [script]
-thinkpad:
-    echo "==> Installing battery charge threshold and mic-mute LED udev rules..."
-    sudo install -Dm 644 "{{ src }}/etc/udev/rules.d/99-battery-threshold.rules" \
-        /etc/udev/rules.d/99-battery-threshold.rules
-    sudo install -Dm 644 "{{ src }}/etc/udev/rules.d/99-micmute-led.rules" \
-        /etc/udev/rules.d/99-micmute-led.rules
+thinkpad: (etc "udev/rules.d/99-battery-threshold.rules" "udev/rules.d/99-micmute-led.rules")
+    echo "==> Applying the battery charge threshold and mic-mute LED udev rules..."
     sudo udevadm control --reload || true
     sudo udevadm trigger --subsystem-match=leds --sysname-match=platform::micmute --action=add
 
@@ -504,14 +552,14 @@ inaoe:
     ln -vsfn "{{ src }}/local/applications/Inaoe.desktop" "$HOME/.local/share/applications/Inaoe.desktop"
     gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
-# Apply zen/default.json (spaces, essentials, pinned tabs) + the eyes userChrome.css to the default Zen profile,
-# and SearXNG as default search engine via policies
+# Apply zen/default.json (spaces, essentials, pinned tabs) + the eyes userChrome.css to the default Zen profile, and SearXNG as default search engine via policies
 [group('apps')]
 [script]
 zen: (zen-layout "Default (release)" "default")
+    selfhost=$(just selfhost-host)
     # /etc/zen/policies replaces the package's policies.json instead of merging, so carry its policies over
     jq -s '.[0] * .[1]' /opt/zen-browser-bin/distribution/policies.json "{{ src }}/etc/zen/policies/policies.json" \
-        | sed "s/__SELFHOST__/{{ selfhost_host }}/g" \
+        | sed "s/__SELFHOST__/$selfhost/g" \
         | sudo install -Dm 644 /dev/stdin /etc/zen/policies/policies.json
 
 # Apply zen/<layout>.json plus the per-host bookmarks in zen/hosts/ and the eyes userChrome.css to a Zen profile (Zen must be closed)
@@ -519,12 +567,12 @@ zen: (zen-layout "Default (release)" "default")
 [script]
 zen-layout profile layout:
     python3 -c "import lz4" 2>/dev/null || just install-pkgs {{ zen_layout_pkgs }}
-    host=$(tr A-Z a-z < /proc/sys/kernel/hostname)
-    extra="{{ src }}/zen/hosts/${host}.json"
+    selfhost=$(just selfhost-host)
+    extra="{{ src }}/zen/hosts/{{ host }}.json"
     if [ -f "$extra" ]; then
         fragment=$(cat "$extra")
     else
-        echo "==> No zen/hosts/${host}.json, skipping the per-host bookmarks"
+        echo "==> No zen/hosts/{{ host }}.json, skipping the per-host bookmarks"
         fragment='{"spaces":[]}'
     fi
     # Layouts and bookmarks write __SELFHOST__ where the selfhost host goes; the merge adds
@@ -544,39 +592,29 @@ zen-layout profile layout:
                | select(.name as $name | ([$existing[].name] | index($name)) == null)]
         )
     ' "{{ src }}/zen/{{ layout }}.json" \
-        | sed "s/__SELFHOST__/{{ selfhost_host }}/g" >"$merged"
+        | sed "s/__SELFHOST__/$selfhost/g" >"$merged"
     "{{ src }}/home/.scripts/zen_layout.py" "{{ profile }}" "$merged"
 
 # Configure unbound (local DNS resolver) + resolv.conf
 [group('network')]
 [script]
-unbound: (install-pkgs unbound_pkgs)
+unbound: (install-pkgs unbound_pkgs) (etc "resolv.conf" "unbound/unbound.conf")
     echo "==> Disabling systemd-resolved..."
     sudo systemctl disable --now systemd-resolved 2>/dev/null || true
-    echo "==> Configuring resolv.conf..."
-    if [ -L /etc/resolv.conf ]; then sudo rm -f /etc/resolv.conf; fi
-    sudo install -m 644 "{{ src }}/etc/resolv.conf" /etc/resolv.conf
-    echo "==> Configuring unbound.conf..."
-    sudo install -Dm 644 "{{ src }}/etc/unbound/unbound.conf" /etc/unbound/unbound.conf
     echo "==> Fixing /etc/unbound ownership (unbound must write the trust anchor)..."
     sudo chown -R unbound:unbound /etc/unbound
     {{ systemd_enable }} unbound
 
-# Configure networking: iwd (wifi + DHCP) + systemd-networkd (cable) + DNS egress probe
+network_etc := "iwd/main.conf systemd/system/iwd.service.d/wait-wlan0.conf systemd/network/20-wired.network systemd/system/wifi-off-on-wired.service systemd/system/unbound-forward.service"
+
+# Configure networking: iwd (wifi + own DHCP, leaves resolv.conf alone) + systemd-networkd (cable) + DNS egress probe
 [group('network')]
 [script]
-network: (install-pkgs network_pkgs)
-    echo "==> Configuring iwd (own DHCP, leaves resolv.conf alone)..."
-    sudo install -Dm 644 "{{ src }}/etc/iwd/main.conf" /etc/iwd/main.conf
-    sudo install -Dm 644 "{{ src }}/etc/systemd/system/iwd.service.d/wait-wlan0.conf" /etc/systemd/system/iwd.service.d/wait-wlan0.conf
-    echo "==> Configuring systemd-networkd for wired interfaces..."
-    sudo install -Dm 644 "{{ src }}/etc/systemd/network/20-wired.network" /etc/systemd/network/20-wired.network
-    sudo install -m 644 "{{ src }}/etc/systemd/system/wifi-off-on-wired.service" /etc/systemd/system/
+network: (install-pkgs network_pkgs) (etc network_etc)
     echo "==> Masking systemd-networkd-wait-online (it blocks boot without a cable)..."
     sudo systemctl mask systemd-networkd-wait-online.service
-    echo "==> Installing unbound-forward probe + service..."
+    echo "==> Installing the unbound-forward probe..."
     sudo install -Dm 755 "{{ src }}/etc/unbound/unbound-forward" /usr/local/bin/unbound-forward
-    sudo install -m 644 "{{ src }}/etc/systemd/system/unbound-forward.service" /etc/systemd/system/
     sudo install -d -o unbound -g unbound -m 755 /etc/unbound/forward.d
     sudo rm -f /etc/NetworkManager/conf.d/{dns,wifi_backend}.conf /etc/NetworkManager/dispatcher.d/90-unbound-forward
     sudo systemctl daemon-reload
@@ -597,17 +635,14 @@ network: (install-pkgs network_pkgs)
 
 # Install AND (re)load the nftables firewall (avoids config drift)
 [group('network')]
-nftables:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    HOST=$(< /proc/sys/kernel/hostname)
-    sudo install -m 644 "{{ src }}/etc/nftables.conf" /etc/nftables.conf
+[script]
+nftables: (etc "nftables.conf")
     sudo install -d -m 755 /etc/nftables/hosts
     sudo rm -f /etc/nftables/hosts/*.nft
-    if [ -f "{{ src }}/etc/nftables/hosts/$HOST" ]; then
-        sudo install -m 644 "{{ src }}/etc/nftables/hosts/$HOST" /etc/nftables/hosts/host.nft
+    if [ -f "{{ src }}/etc/nftables/hosts/{{ host }}" ]; then
+        sudo install -m 644 "{{ src }}/etc/nftables/hosts/{{ host }}" /etc/nftables/hosts/host.nft
     else
-        echo "==> No host-specific nftables config for $HOST (skipping)"
+        echo "==> No host-specific nftables config for {{ host }} (skipping)"
     fi
     sudo nft -f /etc/nftables.conf
     {{ systemd_enable }} nftables
@@ -659,15 +694,13 @@ moonlight:
         fi
     done
 
-# Configure dnscrypt-proxy (DoH/443 egress for networks that block 53)
+# Configure dnscrypt-proxy (DoH/443 egress, started by unbound-forward only on networks that block 53)
 [group('network')]
 [script]
-dnscrypt: (install-pkgs dnscrypt_pkgs)
-    echo "==> Configuring dnscrypt-proxy.toml..."
-    sudo install -Dm 644 "{{ src }}/etc/dnscrypt-proxy/dnscrypt-proxy.toml" \
-        /etc/dnscrypt-proxy/dnscrypt-proxy.toml
-    echo "==> Enabling dnscrypt-proxy (first start should be at home to cache the resolver list)..."
-    {{ systemd_enable }} dnscrypt-proxy
+dnscrypt: (install-pkgs dnscrypt_pkgs) (etc "dnscrypt-proxy/dnscrypt-proxy.toml")
+    # unbound-forward starts it only where port 53 is blocked; this first start (at home) caches the resolver list
+    sudo systemctl disable dnscrypt-proxy 2>/dev/null || true
+    sudo systemctl start dnscrypt-proxy
 
 # Configure the whole local DNS stack (unbound + dnscrypt + network); packages first, as a network that blocks port 53 has no DNS until the network step
 [group('network')]
@@ -676,15 +709,20 @@ dns: (install-pkgs dns_pkgs) unbound dnscrypt network
 # Install Tailscale + join the tailnet (base for P53 and L14)
 [group('network')]
 [script]
-tailscale: nftables (install-pkgs tailscale_pkgs)
+tailscale: nftables (install-pkgs tailscale_pkgs) (etc "default/tailscaled")
     {{ systemd_enable }} tailscaled
     echo "==> Joining the tailnet (--accept-dns=false: resolv.conf stays on the local unbound)..."
     sudo tailscale up --accept-dns=false
 
 # Install Syncthing and enable its user service (devices and folders are paired by hand)
 [group('network')]
+[script]
 syncthing: (install-pkgs syncthing_pkgs)
     {{ systemd_enable_user }} syncthing.service
+    for _ in {1..10}; do syncthing cli config options local-ann-enabled get >/dev/null 2>&1 && break; sleep 1; done
+    # Peers talk only over tailnet addresses: LAN discovery, relays, NAT mapping and STUN would just hit nftables
+    for option in local-ann-enabled relays-enabled natenabled; do syncthing cli config options "$option" set false; done
+    syncthing cli config options stun-keepalive-starts set 0
 
 # Keep only the given firmware (marked explicit) and drop the linux-firmware meta with the rest
 [private]
@@ -697,16 +735,13 @@ firmware *pkgs: (install-pkgs pkgs)
 
 # Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine)
 [group('machine')]
-p53: install init laptop-intel thinkpad nvidia dns tailscale syncthing ssh sunshine (install-pkgs p53_pkgs) (firmware p53_firmware)
-    sudo install -m 644 "{{ src }}/etc/sysctl.d/99-p53.conf" /etc/sysctl.d/
+p53: install init laptop-intel thinkpad nvidia dns tailscale syncthing ssh sunshine (firmware p53_firmware) (etc "sysctl.d/99-p53.conf")
     sudo sysctl --system
-    {{ systemd_enable }} throttled
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
 # Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale)
 [group('machine')]
 l14: install init laptop-amd thinkpad dns tailscale syncthing ssh moonlight (firmware l14_firmware)
-    sudo install -m 644 "{{ src }}/etc/sysctl.d/99-l14.conf" /etc/sysctl.d/
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/L14_Gen4.png" /etc/greetd/laptop.png
 

@@ -409,15 +409,20 @@ function M.add(specs)
     end
   end
 
-  -- `vim.pack.add()` throws error if previous confirm is denied
-  -- This happens if installation of plugins under `start` is denied
-  -- first, then plugin specs under `opt` is collected and managed
-  pcall(pack_add, specs, {
+  -- `vim.pack.add()` also throws if a previous install confirm was denied
+  -- (plugins under `start` denied first, then the `opt` specs collected), so
+  -- warn instead of aborting startup, but never hide a broken spec
+  local ok, err = pcall(pack_add, specs, {
     load = function(args)
       M.build(args.spec, args.path)
       M.lazy_load(args.spec, args.path)
     end,
   })
+  if not ok then
+    vim.schedule(function()
+      vim.notify('[pack] ' .. tostring(err), vim.log.levels.WARN)
+    end)
+  end
 end
 
 return M

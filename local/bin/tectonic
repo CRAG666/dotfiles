@@ -17,6 +17,7 @@ elif [ "${1-}" != -X ]; then
     set -- -Zsearch-path=/latex "$@"
 fi
 
+mkdir -p "$HOME/.cache/tectonic"
 exec podman run --rm -i --init \
     -v "$HOME/.cache/tectonic:/root/.cache/tectonic" \
     -v "$HOME/.local/share/tectonic:/bundles:ro" \

@@ -91,8 +91,9 @@ end
 ---NOTE: output can be out of date
 ---@param buf integer? buffer handler, defaults to the current buffer
 ---@param args string[] arguments passed to `git` command
+---@param once boolean? run once per buffer instead of again after each write
 ---@return string?
-function M.execute(buf, args)
+function M.execute(buf, args, once)
   buf = vim._resolve_bufnr(buf or 0)
   if not vim.api.nvim_buf_is_valid(buf) then
     return
@@ -100,7 +101,9 @@ function M.execute(buf, args)
 
   local key = table.concat(args, '\0')
   local entry = exec_cache[buf][key]
-  if not entry or entry.tick < (vim.b[buf].git_writetick or 1) then
+  if
+    not entry or (not once and entry.tick < (vim.b[buf].git_writetick or 1))
+  then
     local now = vim.uv.hrtime()
     entry = { tick = now, out = entry and entry.out }
     exec_cache[buf][key] = entry
@@ -125,40 +128,18 @@ function M.execute(buf, args)
   return entry.out
 end
 
----Get buffer's current work tree and git dir with fallback
+---Get buffer's current work tree and git dir, resolved once per buffer
 ---@param buf integer? buffer handler, default to current buffer
----@param fallback_args string[][] alternative git arguments to try
 ---@return string? work_tree
 ---@return string? git_dir
-function M.resolve_context(buf, fallback_args)
+function M.resolve_context(buf)
   buf = vim._resolve_bufnr(buf)
   if not vim.api.nvim_buf_is_valid(buf) then
     return
   end
 
-  local work_tree = M.execute(buf, { 'rev-parse', '--show-toplevel' })
-  for _, args in ipairs(fallback_args) do
-    if work_tree then
-      break
-    end
-    work_tree = M.execute(
-      buf,
-      vim.list_extend(vim.deepcopy(args), { 'rev-parse', '--show-toplevel' })
-    )
-  end
-
-  local git_dir = M.execute(buf, { 'rev-parse', '--git-dir' })
-  for _, args in ipairs(fallback_args) do
-    if git_dir then
-      break
-    end
-    git_dir = M.execute(
-      buf,
-      vim.list_extend(vim.deepcopy(args), { 'rev-parse', '--git-dir' })
-    )
-  end
-
-  return work_tree, git_dir
+  return M.execute(buf, { 'rev-parse', '--show-toplevel' }, true),
+    M.execute(buf, { 'rev-parse', '--git-dir' }, true)
 end
 
 return M

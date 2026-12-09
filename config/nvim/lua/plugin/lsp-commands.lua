@@ -319,23 +319,18 @@ local subcommands = {
       fn_override = function(args, tbl)
         local scope = vim[args.global and 'g' or 'b']
 
+        -- core/format.lua formats on save unless this is false (unset = on)
         if scope.lsp_autofmt_enabled == nil then
-          scope.lsp_autofmt_enabled = vim.g.lsp_autofmt_enabled
+          scope.lsp_autofmt_enabled = vim.g.lsp_autofmt_enabled ~= false
         end
 
         if tbl.bang or vim.tbl_contains(args, 'toggle') then
           scope.lsp_autofmt_enabled = not scope.lsp_autofmt_enabled
         elseif tbl.fargs[1] == '&' or vim.tbl_contains(args, 'reset') then
-          scope.lsp_autofmt_enabled = false
-          scope.lsp_autofmt_opts = { async = false, timeout_ms = 500 }
+          scope.lsp_autofmt_enabled = nil
+          scope.lsp_autofmt_opts = nil
         elseif tbl.fargs[1] == '?' or vim.tbl_contains(args, 'status') then
-          vim.notify(
-            string.format(
-              'enabled: %s',
-              scope.lsp_autofmt_enabled ~= nil and scope.lsp_autofmt_enabled
-                or vim.g.lsp_autofmt_enabled
-            )
-          )
+          vim.notify(string.format('enabled: %s', scope.lsp_autofmt_enabled))
           vim.notify(
             string.format(
               'opts: %s',
@@ -1158,27 +1153,6 @@ local function setup_commands(meta, subcommand_info_list, fn_scope)
   end
 end
 
----@return nil
-local function setup_lsp_autoformat()
-  vim.g.lsp_autofmt_opts = { async = false, timeout_ms = 500 }
-
-  -- Automatically format code on buf save and insert leave
-  vim.api.nvim_create_autocmd('BufWritePre', {
-    desc = 'LSP auto format.',
-    group = vim.api.nvim_create_augroup('lsp.auto_fmt', {}),
-    callback = function(args)
-      local b = vim.b[args.buf]
-      local g = vim.g
-      if
-        b.lsp_autofmt_enabled
-        or (b.lsp_autofmt_enabled == nil and g.lsp_autofmt_enabled)
-      then
-        vim.lsp.buf.format(b.lsp_autofmt_opts or g.lsp_autofmt_opts)
-      end
-    end,
-  })
-end
-
 ---Set up LSP and diagnostic
 ---@return nil
 local function setup()
@@ -1187,7 +1161,6 @@ local function setup()
   end
   vim.g.loaded_lsp_commands = true
 
-  setup_lsp_autoformat()
   setup_commands('Lsp', subcommands.lsp, function(name)
     return vim.lsp[name] or vim.lsp.buf[name]
   end)

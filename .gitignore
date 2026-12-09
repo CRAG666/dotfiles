@@ -28,10 +28,10 @@ config/termusic/*.db-shm
 !/config/termusic/themes/eyes.yml
 !/config/termusic/themes/eyes-dark.yml
 
-# w3m — browser session state (never commit)
-.w3m/cookie
-.w3m/history
-.w3m/w3mtmp*
+# sonora-tui — config.toml, token and scrobble accounts hold secrets; only the eyes colours are ours
+/config/sonora-tui/*
+!/config/sonora-tui/colors.eyes.toml
+!/config/sonora-tui/colors.eyes-dark.toml
 
 # aerc — accounts with private metadata
 config/aerc/accounts.conf
@@ -74,8 +74,6 @@ config/xdg-desktop-portal-termfilechooser/.last_selected
 # Gitignored symlinks repointed by local/bin/eyes-theme on each light/dark
 # switch. The two committed variants live beside them; only the pointer
 # moves, so toggling the theme never dirties the repo.
-/home/.tmux.colors.conf
-/home/.Xresources
 /config/hunk/config.toml
 /config/eza/theme.yml
 /config/zsh-patina/theme.toml
@@ -84,7 +82,6 @@ config/xdg-desktop-portal-termfilechooser/.last_selected
 /config/atuin/themes/eyes-active.toml
 /config/termusic/themes/eyes-active.yml
 /config/zathura/eyes-activerc
-/config/foot/colors.ini
 /config/shell/colors.env
 /config/scroll/colors.conf
 /config/nushell/theme.nu
@@ -99,7 +96,7 @@ config/xdg-desktop-portal-termfilechooser/.last_selected
 **/.agents
 **/.crush
 /config/nvim/nvim-pack-lock.json
-/config/nushell/mise.nu
+/config/zsh/**/*.zwc
 
 # sunshine — TLS key, web UI credentials, paired clients and logs written at runtime
 /config/sunshine/credentials/

@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import QtQuick
@@ -127,15 +128,14 @@ Scope {
     function activate(item, keys) {
         switch (item.kind) {
         case "radio":
-            Quickshell.execDetached(["sh", "-c", 'rfkill "$1" "$2" && notify-send -t 2000 -i "$3" "$4"', "sh", item.on ? "block" : "unblock", item.radio.type, item.icon, `${item.radio.title} ${item.on ? "off" : "on"}`]);
-            return true;
+            radioToggle.command = ["sh", "-c", 'rfkill "$1" "$2" && notify-send -t 2000 -i "$3" "$4"', "sh", item.on ? "block" : "unblock", item.radio.type, item.icon, `${item.radio.title} ${item.on ? "off" : "on"}`];
+            radioToggle.running = true;
+            return false;
         case "sink":
             Pipewire.preferredDefaultAudioSink = item.node;
             return true;
         case "source":
             Pipewire.preferredDefaultAudioSource = item.node;
-            // the mic-mute LED shows the new input's state once PipeWire switched
-            Quickshell.execDetached(["sh", "-c", 'sleep 0.5; "$1" mic-led', "sh", volScript]);
             return true;
         case "mute":
             Quickshell.execDetached([volScript, item.device.volArg]);
@@ -170,6 +170,12 @@ Scope {
     // volume and muted are only kept up to date for tracked nodes
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
+    }
+
+    // Spotlight stays open on a radio toggle; the item flips once rfkill is done
+    Process {
+        id: radioToggle
+        onExited: rfkill.reload()
     }
 
     Source {

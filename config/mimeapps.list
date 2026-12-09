@@ -2,7 +2,7 @@
 x-scheme-handler/http=zen.desktop
 x-scheme-handler/https=zen.desktop
 x-scheme-handler/chrome=zen.desktop
-x-scheme-handler/mailto=aerc-kitty.desktop
+x-scheme-handler/mailto=aerc.desktop
 text/html=zen.desktop
 application/x-extension-htm=zen.desktop
 application/x-extension-html=zen.desktop
@@ -49,7 +49,7 @@ text/x-norg=nvim.desktop
 x-scheme-handler/http=zen.desktop;
 x-scheme-handler/https=zen.desktop;
 x-scheme-handler/chrome=zen.desktop;
-x-scheme-handler/mailto=aerc-kitty.desktop;
+x-scheme-handler/mailto=aerc.desktop;
 text/html=zen.desktop;
 application/x-extension-htm=zen.desktop;
 application/x-extension-html=zen.desktop;

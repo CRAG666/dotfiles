@@ -1,9 +1,0 @@
-# zcfan profile: ThinkPad L14 Gen 4 (AMD Ryzen 5, integrated Radeon)
-max_temp 90
-med_temp 75
-low_temp 60
-temp_hysteresis 10
-
-max_level full-speed
-med_level 3
-low_level 0

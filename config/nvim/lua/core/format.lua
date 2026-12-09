@@ -25,6 +25,15 @@ local function setup(event)
   end
 
   local buf_format = function(e)
+    local b, g = vim.b[e.buf], vim.g
+    local enabled = b.lsp_autofmt_enabled
+    if enabled == nil then
+      enabled = g.lsp_autofmt_enabled ~= false
+    end
+    if not enabled then
+      return
+    end
+
     local formatters = vim.lsp.get_clients({
       bufnr = e.buf,
       method = 'textDocument/formatting',
@@ -42,12 +51,12 @@ local function setup(event)
         preferred = formatter
       end
     end
-    vim.lsp.buf.format({
+    vim.lsp.buf.format(vim.tbl_extend('force', {
       bufnr = e.buf,
       id = preferred and preferred.id,
       async = false,
       timeout_ms = 5000,
-    })
+    }, b.lsp_autofmt_opts or g.lsp_autofmt_opts or {}))
   end
 
   vim.api.nvim_create_autocmd('BufWritePre', {

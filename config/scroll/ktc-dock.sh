@@ -6,12 +6,20 @@ set -euo pipefail
 
 ktc='Shenzhen KTC Technology Group H32S17 0x00000001'
 lid_inhibitor=
+brightness="$(dirname "$(readlink -f "$0")")/brightness.sh"
+active_outputs=
 
 sync_dock() {
-    local ktc_connected panel panel_active
-    read -r ktc_connected panel panel_active < <(scrollmsg -t get_outputs -r | jq -r --arg ktc "$ktc" '
+    local ktc_connected panel panel_active outputs
+    read -r ktc_connected panel panel_active outputs < <(scrollmsg -t get_outputs -r | jq -r --arg ktc "$ktc" '
         (.[] | select(.name | startswith("eDP"))) as $panel
-        | "\(any(.[]; "\(.make) \(.model) \(.serial)" == $ktc)) \($panel.name) \($panel.active)"')
+        | "\(any(.[]; "\(.make) \(.model) \(.serial)" == $ktc)) \($panel.name) \($panel.active) \([.[] | select(.active) | .name] | sort | join(","))"')
+
+    # a newly active monitor may answer DDC: reapply the saved brightness (scroll's config does the first one)
+    if [[ -n $active_outputs && $outputs != "$active_outputs" ]]; then
+        "$brightness" init &
+    fi
+    active_outputs=$outputs
 
     if [[ $ktc_connected == true ]]; then
         if [[ -z $lid_inhibitor ]]; then

@@ -1,0 +1,12 @@
+# Eyes dark, written into [ui.colors] by eyes-theme; roles from config/nvim/colors/eyes.lua.
+accent = "#bfe6a1"
+text = "#e4e0cc"
+dim = "#bbc7b0"
+heading = "#9fb9a1"
+surface = "#252f25"
+selection = "#3a463a"
+quality = "#f7bc95"
+track = "#667366"
+placeholder = "#2c372c"
+border = "#3a463a"
+on_accent = "#192019"

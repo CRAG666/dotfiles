@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+
+org="$HOME/Documents/Org"
+rclone sync "$org" InaoeDrive:/Org --checksum --fast-list
+rclone sync "$org" InaoeOneDrive:/Org --checksum

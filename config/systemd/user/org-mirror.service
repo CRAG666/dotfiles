@@ -1,7 +1,0 @@
-[Unit]
-Description=Mirror ~/Documents/Org to the INAOE clouds
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/rclone sync %h/Documents/Org InaoeDrive:/Org --checksum --fast-list
-ExecStart=/usr/bin/rclone sync %h/Documents/Org InaoeOneDrive:/Org --checksum

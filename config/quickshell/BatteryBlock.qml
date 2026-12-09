@@ -9,21 +9,20 @@ Column {
     }
     property real u: 1
     property bool dark: Theme.systemDark
+    property var colors
+    readonly property var backs: [Wallpaper.behind(bat)]
     spacing: 18 * u
     visible: SysInfo.batPresent
 
     CircleStat {
+        id: bat
         anchors.horizontalCenter: parent.horizontalCenter
         u: root.u; dark: root.dark
         label: "BAT"
         value: SysInfo.batPct
         centerText: Math.round(SysInfo.batPct) + "%"
         subText: SysInfo.batTime
-        ringColor: {
-            if (SysInfo.batStatus === "Charging") return Theme.teal(root.dark);
-            if (SysInfo.batPct <= 15) return Theme.orange(root.dark);
-            return Theme.green(root.dark);
-        }
+        ringColor: SysInfo.batPct <= 15 && SysInfo.batStatus !== "Charging" ? Theme.orange(root.dark) : root.colors[0]
     }
 
     // status label

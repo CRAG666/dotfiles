@@ -21,6 +21,18 @@ load.on_events(
   end
 )
 
+-- org-sync
+load.on_events(
+  {
+    event = 'BufReadPost',
+    pattern = vim.fs.normalize('~/Documents/Org') .. '/*',
+  },
+  'plugin.org-sync',
+  function()
+    require('plugin.org-sync').setup()
+  end
+)
+
 -- lsp & diagnostic commands
 load.on_events(
   { 'Syntax', 'FileType', 'LspAttach', 'DiagnosticChanged' },

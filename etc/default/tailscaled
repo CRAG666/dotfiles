@@ -1,0 +1,11 @@
+# Set the port to listen on for incoming VPN packets.
+# Remote nodes will automatically be informed about the new port number,
+# but you might want to configure this in order to set external firewall
+# settings.
+PORT="41641"
+
+# Extra flags you might want to pass to tailscaled.
+FLAGS=""
+
+# Peers meet over DERP or direct UDP; UPnP/NAT-PMP/PCP probes would only hit nftables (output policy drop)
+TS_DISABLE_PORTMAPPER=1

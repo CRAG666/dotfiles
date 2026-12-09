@@ -6,4 +6,3 @@ home/.scripts/vpn filter=git-crypt diff=git-crypt
 home/.scripts/vpn-cookie filter=git-crypt diff=git-crypt
 home/.scripts/configure_proxy.sh filter=git-crypt diff=git-crypt
 local/bin/rsync-inaoe filter=git-crypt diff=git-crypt
-local/bin/forti-vpn filter=git-crypt diff=git-crypt

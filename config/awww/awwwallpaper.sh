@@ -47,20 +47,24 @@ Post_Process() {
 
     # Per-widget light/dark from mean Rec.709 luminance behind each widget. Crops, in stdout order:
     #   dl date block  -> North 40%x29%   pl player -> South 22% then top 55%   sl system -> West 9%x50%
-    local lums dl pl sl
-    lums=$(magick -define jpeg:size=2048x2048 "${src}[0]" -strip -resize 25% \
+    # then the gauges' background: the left 8% in 24 mean colours, top to bottom.
+    local out dl pl sl strip
+    out=$(magick -define jpeg:size=2048x2048 "${src}[0]" -strip -resize 25% \
         \( +clone -scale 40% -blur 0x3 -write "$BaseDir/wall.blur" +delete \) \
         \( +clone -gravity North -crop 40%x29%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
         \( +clone -gravity South -crop 50%x22%+0+0 +repage -gravity North -crop 100%x55%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
-        -gravity West -crop 9%x50%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]' info: 2>/dev/null)
-    { read -r dl; read -r pl; read -r sl; } <<< "$lums"
+        \( +clone -gravity West -crop 9%x50%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
+        -gravity West -crop 8%x100%+0+0 +repage -scale '1x24!' -depth 8 txt:- 2>/dev/null)
+    { read -r dl; read -r pl; read -r sl; } <<< "$out"
+    strip=$(tail -n +4 <<< "$out" | grep -o '#[0-9A-Fa-f]\{6\}' | paste -sd,)
 
     local qs_state="${HOME}/.config/quickshell/theme.state"
     mkdir -p "$(dirname "$qs_state")"
-    awk -v d="$dl" -v p="$pl" -v s="$sl" 'BEGIN{
+    awk -v d="$dl" -v p="$pl" -v s="$sl" -v strip="$strip" 'BEGIN{
         printf "date=%s\n",   (d != "" && d+0 > 0.6) ? "light" : "dark"
         printf "player=%s\n", (p != "" && p+0 > 0.6) ? "light" : "dark"
         printf "system=%s\n", (s != "" && s+0 > 0.6) ? "light" : "dark"
+        if (strip != "") printf "strip=%s\n", strip
     }' > "$qs_state"
 }
 
@@ -140,7 +144,11 @@ esac
 ## check awww daemon
 
 if ! awww query > /dev/null 2>&1; then
-    awww-daemon
+    setsid -f awww-daemon > /dev/null 2>&1
+    for _ in {1..50}; do
+        awww query > /dev/null 2>&1 && break
+        sleep 0.1
+    done
 fi
 
 ## set wallpaper

@@ -27,12 +27,14 @@ case " $flags " in
     *" aa "*)
         if printf '%s\n' "$answer" | grep -q RRSIG; then
             if [ -f "$FWD" ]; then rm -f "$FWD"; reload; fi
+            systemctl stop dnscrypt-proxy
             exit 0
         fi
         ;;
 esac
 
-# 53 blocked -> forward everything to dnscrypt (exits via 443).
+# 53 blocked -> forward everything to dnscrypt (exits via 443), which only runs while needed.
+systemctl start dnscrypt-proxy
 conf="forward-zone:
     name: \".\"
     forward-addr: $DOH"

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Write the global mise environment (tool directories + variables) where zsh and nushell
+# read it, so neither runs mise on every prompt nor goes through the shims. The shells rerun
+# it once a reshim (every install, upgrade and uninstall) or the global config is newer.
+set -euo pipefail
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/mise-shell"
+mkdir -p "$cache"
+# Outside any project, so only the global config applies
+cd /
+
+# What mise adds to a PATH holding only a placeholder: the tool directories plus the global _.path
+json=$(PATH=/placeholder "$(command -v mise)" env --json \
+    | jq '{path: (.PATH | split(":") - ["/placeholder"]), env: del(.PATH)}')
+
+# Renamed into place: a shell reading the file never sees half of it
+jq -r '"_mise_global_paths=(\(.path | map(@sh) | join(" ")))",
+    "_mise_global_env=(\(.env | to_entries | map((.key | @sh), (.value | @sh)) | join(" ")))"' \
+    <<<"$json" >"$cache/.env.zsh"
+printf '%s\n' "$json" >"$cache/.env.json"
+mv -f "$cache/.env.zsh" "$cache/env.zsh"
+mv -f "$cache/.env.json" "$cache/env.json"

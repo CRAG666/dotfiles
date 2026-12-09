@@ -6,26 +6,33 @@ import QtQuick
 // eyes palette + fonts. Each widget zone (date / player / system) gets its own
 // light/dark variant, chosen from the wallpaper brightness behind it. The awww
 // wallpaper scripts write `date=`/`player=`/`system=` (light|dark) into
-// theme.state, which FileView watches live. Colours are functions of a `dark`
-// bool so each widget can resolve its own palette.
+// theme.state, which FileView watches live, plus `strip=`: the mean colours of
+// the wallpaper's left edge, top to bottom, behind the gauges. Colours are
+// functions of a `dark` bool so each widget can resolve its own palette.
 Singleton {
     id: root
 
     property bool dateDark: true
     property bool playerDark: true
     property bool systemDark: true
+    property var strip: []
 
     FileView {
         id: stateFile
         path: Quickshell.env("HOME") + "/.config/quickshell/theme.state"
         watchChanges: true
         blockLoading: true
-        onFileChanged: reload()
+        // rewritten after each wallpaper change, so the gauges take its hues
+        onFileChanged: {
+            reload();
+            Wallpaper.refresh();
+        }
         onLoaded: root.parseState(text())
         onLoadFailed: {
             root.dateDark = true;
             root.playerDark = true;
             root.systemDark = true;
+            root.strip = [];
         }
     }
 
@@ -49,6 +56,8 @@ Singleton {
         root.dateDark = zone("date");
         root.playerDark = zone("player");
         root.systemDark = zone("system");
+        const m = t.match(/strip\s*=\s*([#0-9a-fA-F,]+)/);
+        root.strip = m ? m[1].split(",") : [];
     }
 
     // palette: each colour is a function of `d` (dark?) → eyes-dark : eyes-light

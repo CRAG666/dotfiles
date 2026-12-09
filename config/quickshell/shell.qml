@@ -63,14 +63,16 @@ ShellRoot {
                 }
 
                 Column {
+                    id: gauges
                     property real u: parent.u
+                    readonly property var colors: Wallpaper.gauges(Theme.systemDark, systemBlock.backs.concat(batteryBlock.backs))
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: 48 * parent.u
                     spacing: 22 * parent.u
 
-                    SystemBlock { u: parent.u }
-                    BatteryBlock { u: parent.u }
+                    SystemBlock { id: systemBlock; u: parent.u; colors: gauges.colors }
+                    BatteryBlock { id: batteryBlock; u: parent.u; colors: gauges.colors.slice(systemBlock.backs.length) }
                 }
             }
         }

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/org-sync.lock"
+flock 9
+
+rclone bisync "$HOME/Documents/Org" Drive:/Org \
+	--check-access --check-filename .rclone-check \
+	--resilient --recover --max-lock 2m --conflict-resolve newer \
+	--create-empty-src-dirs --disable ListR --drive-skip-gdocs \
+	--exclude ".st**" --exclude ".syncthing.*" \
+	"$@"
+"$HOME/.local/bin/org-dedupe"

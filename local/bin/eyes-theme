@@ -582,6 +582,69 @@ class IniSetting(Target):
 
 
 @dataclass(frozen=True, slots=True)
+class TomlTable(Target):
+    section: ClassVar[str] = "settings"
+    file: Path
+    table: str
+    variants: Pair[Path]
+    generation: Generation | None = None
+
+    @classmethod
+    def from_table(cls, spec: Table) -> TomlTable:
+        match spec:
+            case {"file": str(file), "table": str(table), "light": str(light), "dark": str(dark)}:
+                variants = Pair(located(light), located(dark))
+                return cls(located(file), table, variants, Generation.from_table(spec, variants))
+            case _:
+                raise ValueError(f"invalid toml: {spec}")
+
+    def current(self) -> Toml:
+        with self.file.open("rb") as stream:
+            value = tomllib.load(stream)
+        for key in self.table.split("."):
+            value = value.get(key, {}) if isinstance(value, dict) else {}
+        return value
+
+    def wanted(self, mode: Mode) -> dict[str, Toml]:
+        with self.variants[mode].open("rb") as stream:
+            return tomllib.load(stream)
+
+    def plan(self, mode: Mode) -> str:
+        return f"set [{self.table}] in {shown(self.file)} from {self.variants[mode].name}"
+
+    def apply(self, mode: Mode) -> None:
+        real = self.file.resolve()
+        if not real.is_file():
+            return
+        try:
+            if self.current() == self.wanted(mode):
+                return
+        except tomllib.TOMLDecodeError as error:
+            log.error("%s is not valid TOML; not changing [%s]: %s", shown(self.file), self.table, error)
+            return
+        text = real.read_text(encoding="utf-8")
+        block = f"[{self.table}]\n{self.variants[mode].read_text(encoding='utf-8')}"
+        section = re.compile(rf"^\[{re.escape(self.table)}\][ \t]*\n(?:(?!\[).*\n?)*", re.MULTILINE)
+        updated, found = section.subn(lambda _: f"{block}\n", text, count=1)
+        write_atomic(real, updated if found else f"{text.rstrip()}\n\n{block}")
+
+    def check(self, mode: Mode) -> Iterator[Finding]:
+        if not self.file.is_file():
+            return
+        try:
+            matches = self.current() == self.wanted(mode)
+        except tomllib.TOMLDecodeError as error:
+            yield Finding(Level.FAIL, f"{shown(self.file)} is not valid TOML: {error}")
+            return
+        variant = self.variants[mode].name
+        yield Finding.verdict(
+            matches,
+            f"{shown(self.file)}: [{self.table}] == {variant}",
+            f"{shown(self.file)} — [{self.table}] does not match {variant} (run: eyes-theme reapply)",
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Wiring:
     label: str
     path: Path
@@ -726,6 +789,7 @@ TARGET_KINDS: Mapping[str, Callable[[Table], Target]] = {
     "link": Link.from_table,
     "json": JsonSetting.from_table,
     "ini": IniSetting.from_table,
+    "toml": TomlTable.from_table,
 }
 APP_KEYS = TARGET_KINDS.keys() | {"wired", "reload"}
 

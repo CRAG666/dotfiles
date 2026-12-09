@@ -30,14 +30,6 @@ return {
           virt_text_pos = 'eol',
           delay = 100,
         },
-        worktrees = {
-          -- Make gitsigns aware of bare repo for dotfiles
-          -- https://github.com/lewis6991/gitsigns.nvim/pull/600
-          {
-            toplevel = vim.uv.os_homedir(),
-            gitdir = vim.env.DOT_DIR,
-          },
-        },
       })
 
       -- Setup keymaps

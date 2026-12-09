@@ -9,32 +9,38 @@ Column {
     }
     property real u: 1
     property bool dark: Theme.systemDark
+    property var colors
+    readonly property var backs: [Wallpaper.behind(cpu), Wallpaper.behind(ram), Wallpaper.behind(temp), Wallpaper.behind(net)]
     spacing: 22 * u
 
     CircleStat {
+        id: cpu
         anchors.horizontalCenter: parent.horizontalCenter
         u: root.u; dark: root.dark
         label: "CPU"
         value: SysInfo.cpu
-        ringColor: Theme.blue(root.dark)
+        ringColor: root.colors[0]
     }
     CircleStat {
+        id: ram
         anchors.horizontalCenter: parent.horizontalCenter
         u: root.u; dark: root.dark
         label: "RAM"
         value: SysInfo.ram
         subText: SysInfo.ramshort
-        ringColor: Theme.pink(root.dark)
+        ringColor: root.colors[1]
     }
     CircleStat {
+        id: temp
         anchors.horizontalCenter: parent.horizontalCenter
         u: root.u; dark: root.dark
         label: "TEMP"
         value: SysInfo.temp
         centerText: Math.round(SysInfo.temp) + "°"
-        ringColor: Theme.orange(root.dark)
+        ringColor: root.colors[2]
     }
     CircleStat {
+        id: net
         anchors.horizontalCenter: parent.horizontalCenter
         u: root.u; dark: root.dark
         label: "NET"
@@ -42,7 +48,7 @@ Column {
         centerText: "↓" + SysInfo.netdown      // ↓ download
         subText: "↑" + SysInfo.netup           // ↑ upload
         mono: true
-        ringColor: Theme.teal(root.dark)
+        ringColor: root.colors[3]
     }
 
     // uptime

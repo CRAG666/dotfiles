@@ -108,6 +108,134 @@ fi
 if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-${HOME}}/.zimrc ]]; then
   source ${ZIM_HOME}/zimfw.zsh init -q
 fi
+
+# mise without its per-prompt hook (~20 ms) or shims (~85 ms per call): the global tools come
+# from the cache mise-shell-env writes, which a prompt rebuilds once a reshim (every install,
+# upgrade and uninstall) or the global config is newer and reloads when another shell rebuilt
+# it, and `mise env` runs only when entering, leaving or switching projects, or under `mise shell`. Not
+# `mise hook-env`: its diff breaks with `typeset -U path`, and in projects it puts the shims
+# ahead of every tool. Before init.zsh, whose compinit needs _mise on fpath.
+if (( ${+commands[mise]} )); then
+  zmodload -F zsh/stat b:zstat
+  typeset -gU path
+  export MISE_SHELL=zsh
+  _mise_env=${XDG_CACHE_HOME:-$HOME/.cache}/mise-shell/env.zsh
+  _mise_data=${MISE_DATA_DIR:-$HOME/.local/share/mise}
+  _mise_sources=($_mise_data/shims ${MISE_CONFIG_DIR:-$HOME/.config/mise}/config.toml)
+  _mise_project=refresh
+  _mise_stamp=0
+  # What the last apply added: PATH entries, variables, and the values those replaced
+  typeset -ga _mise_paths _mise_vars _mise_global_paths
+  typeset -gA _mise_prev _mise_global_env
+
+  # Modification time in nanoseconds (0 if missing): whole seconds miss a rebuild in the same one
+  _mise_mtime() {
+    local -a m
+    zstat -F %s%9. -A m +mtime -- $1 2>/dev/null && REPLY=$m || REPLY=0
+  }
+
+  # Undo the last apply and drop mise's directories but the shims (a parent shell may have added
+  # them), then add the global tools where the shims are, or the project's environment
+  _mise_apply() {
+    setopt local_options extended_glob
+    local name out
+    local -a names before
+    path=(${${path:|_mise_paths}:#$_mise_data/^shims})
+    for name in $_mise_vars; do
+      if (( ${+_mise_prev[$name]} )); then export $name=$_mise_prev[$name]; else unset $name; fi
+    done
+    # A project mise cannot load (an untrusted config) gets the global tools
+    if [[ -n $_mise_project ]] && out=$(command mise env -s zsh); then
+      names=(${${${(M)${(f)out}:#export *}#export }%%=*})
+      names=(${names:#PATH})
+    else
+      out=
+      names=(${(k)_mise_global_env})
+    fi
+    _mise_vars=($names) _mise_prev=()
+    for name in $names; do
+      (( ${+parameters[$name]} )) && _mise_prev[$name]=${(P)name}
+    done
+    before=($path)
+    if [[ -n $out ]]; then
+      eval "$out"
+    else
+      for name in $names; do export $name=$_mise_global_env[$name]; done
+      local -i at=${path[(i)$_mise_data/shims]}
+      (( at > $#path )) && at=1
+      path[at,at-1]=($_mise_global_paths)
+    fi
+    _mise_paths=(${path:|before})
+  }
+
+  _mise_chpwd() {
+    local dir=$PWD file project=
+    while [[ -z $project && $dir != / && $dir != $HOME ]]; do
+      for file in mise.toml .mise.toml mise.local.toml .mise.local.toml .tool-versions \
+          mise/config.toml .mise/config.toml .config/mise.toml .config/mise/config.toml; do
+        [[ -e $dir/$file ]] && project=$dir && break
+      done
+      dir=${dir:h}
+    done
+    # `mise shell` overrides apply in every directory, like a project
+    [[ -n ${(k)parameters[(I)MISE_*_VERSION]} ]] && project+=:shell
+    [[ $project == $_mise_project ]] && return
+    _mise_project=$project
+    _mise_apply
+  }
+
+  # Every rebuild follows a newer source, so the cache needs a look only then (or before any load)
+  _mise_precmd() {
+    local REPLY src
+    local -i newest
+    for src in $_mise_sources; do
+      _mise_mtime $src; (( REPLY > newest )) && newest=$REPLY
+    done
+    (( newest > _mise_stamp || ! _mise_stamp )) || return
+    _mise_mtime $_mise_env
+    if (( REPLY < newest || ! REPLY )); then
+      $HOME/.local/bin/mise-shell-env || return
+      _mise_mtime $_mise_env
+    fi
+    source $_mise_env
+    _mise_stamp=$REPLY
+    _mise_project=refresh
+    _mise_chpwd
+  }
+
+  # `mise shell` prints the variables to apply, and runs only with the state `mise hook-env`
+  # leaves, which an empty one stands in for; `mise use` may create a project in this directory
+  mise() {
+    case $1 in
+      shell|sh)
+        if [[ " $* " != *" -h "* && " $* " != *" --help "* ]]; then
+          eval "$(__MISE_DIFF= command mise "$@" 2> >(command grep -v __MISE_DIFF >&2))" || return
+          _mise_project=refresh
+          _mise_chpwd
+          return
+        fi ;;
+    esac
+    command mise "$@" || return
+    case $1 in
+      use|u|unuse|rm)
+        _mise_project=refresh
+        _mise_chpwd ;;
+    esac
+  }
+
+  _mise_zfunc=${_mise_env:h}/zfunc
+  if [[ ! -s $_mise_zfunc/_mise || ${commands[mise]} -nt $_mise_zfunc/_mise ]]; then
+    mkdir -p $_mise_zfunc
+    command mise complete --shell zsh >| $_mise_zfunc/_mise
+  fi
+  fpath=($_mise_zfunc $fpath)
+  unset _mise_zfunc
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd _mise_chpwd
+  add-zsh-hook precmd _mise_precmd
+  _mise_precmd
+fi
+
 # Initialize modules.
 source ${ZIM_HOME}/init.zsh
 
@@ -143,26 +271,71 @@ zstyle ':fzf-tab:complete:git-checkout:*' fzf-preview \
 zstyle ':fzf-tab:complete:*:options' fzf-preview
 zstyle ':fzf-tab:complete:*:argument-1' fzf-preview
 zstyle ':fzf-tab:complete:-command-:*' fzf-preview \
-   '(out=$(cht.sh "$word") 2>/dev/null && echo $out) || (out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo $out) || (out=$(which "$word") && echo $out) || echo "${(P)word}"'
+   '(out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo $out) || (out=$(cht.sh "$word") 2>/dev/null && echo $out) || (out=$(which "$word") && echo $out) || echo "${(P)word}"'
 zstyle ':fzf-tab:complete:*:*' fzf-preview '~/.scripts/preview $realpath'
 
 # export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
 # zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'
 # source <(carapace _carapace)
 
-enable-fzf-tab
-
 # -< Evals >-
+# Source the init script of command $1, cached and rebuilt with "${@:3}" when $1 or the file $2
+# (if any) is newer
 _init_cache() {
   local out="${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/$1.zsh" bin="${commands[$1]}"
-  if [[ -n $bin && ( ! -s $out || $bin -nt $out ) ]]; then
-    mkdir -p "${out:h}" && "${@:2}" >| "$out" 2>/dev/null && zcompile "$out" 2>/dev/null
+  if [[ -n $bin && ( ! -s $out || $bin -nt $out || ( -n $2 && $2 -nt $out ) ) ]]; then
+    mkdir -p "${out:h}" && "${@:3}" >| "$out" 2>/dev/null && zcompile "$out" 2>/dev/null
   fi
   [[ -s $out ]] && source "$out"
 }
-_init_cache zoxide zoxide init zsh
-_init_cache atuin atuin init zsh
-_init_cache starship starship init zsh
+
+# starship's init with the continuation prompt baked in and, while starship.toml sets no
+# right_format, no right prompt: each is a starship run, ~18 ms per shell and ~7 ms per prompt
+_starship_init() {
+  local -a drop=(-e '^PROMPT2=')
+  [[ -z $(starship prompt --right) ]] && drop+=(-e '^RPROMPT=')
+  starship init zsh | command grep -v $drop
+  print -r -- "PROMPT2=${(q)$(STARSHIP_SHELL=zsh starship prompt --continuation)}"
+}
+
+# atuin's init runs `atuin uuid` (~10 ms) unless the session has an id: build the same UUIDv7
+# (32 hex digits, millisecond timestamp first) from the kernel's random one
+if [[ -z ${ATUIN_SESSION:-} || ${ATUIN_SHLVL:-} != $SHLVL ]]; then
+  zmodload zsh/datetime
+  () {
+    local r=$(</proc/sys/kernel/random/uuid)
+    local -i ms
+    (( ms = EPOCHREALTIME * 1000 ))
+    export ATUIN_SESSION=${(l:12::0:)${(L)$(( [##16] ms ))}}7${r[16,18]}${r[20,23]}${r[25,36]}
+    export ATUIN_SHLVL=$SHLVL
+  }
+fi
+
+_init_cache zoxide '' zoxide init zsh
+_init_cache atuin '' atuin init zsh
+
+# atuin's preexec waits for `atuin history start` (40-80 ms) to print the entry id: a
+# background job starts the entry instead and ends it with the exit code and duration precmd
+# writes to its pipe. Drops the OSC marks for atuin's pty proxy, which is not used here.
+_atuin_preexec() {
+  exec {_atuin_fd}> >({
+    local id=$(ATUIN_SHELL=zsh atuin history start --hook -- "$1") exit duration
+    read -r exit duration
+    [[ -n $id && -n $exit ]] && atuin history end --hook --exit $exit --duration=$duration -- $id
+  } &>/dev/null)
+  _atuin_start=$EPOCHREALTIME
+}
+_atuin_precmd() {
+  local exit=$?
+  [[ -n ${_atuin_fd-} ]] || return 0
+  # A dead job would close the pipe, and SIGPIPE kills the shell
+  setopt local_options local_traps
+  trap '' PIPE
+  printf '%s %.0f\n' $exit $(( (EPOCHREALTIME - _atuin_start) * 1e9 )) >&$_atuin_fd 2>/dev/null
+  exec {_atuin_fd}>&-
+  unset _atuin_fd
+}
+_init_cache starship ${STARSHIP_CONFIG:-$HOME/.config/starship.toml} _starship_init
 
 # -< Aliases >-
 if [[ -r ~/.config/nushell/aliases.nu ]]; then
@@ -181,7 +354,6 @@ alias grep='grep --color=auto'
 cd() { pushd $1 && ls; }
 alias rm='rm -i'
 alias du1='du -h -d 1 2>/dev/null | sort -hr'
-alias rec="wl-screenrec --dri-device $MOZ_DRM_DEVICE -f $(date +'%s_grab.mp4')"
 alias freq="watch -n1 'grep Hz /proc/cpuinfo'"
 # HACK: Jump alias
 alias Applications="cd /usr/share/applications"
@@ -220,7 +392,7 @@ h() {
 q(){ pi --model zai/glm-4.7 --tools bash,read -p "Read the man page (or --help if none exists) for the following Linux command and output ONLY a cheat.sh-style reference in plain shell-script format: a one-line comment summarizing the command at the top, then 4-8 realistic example invocations from basic to advanced, each preceded by a one-line comment starting with # explaining what it does. Every line must be either a comment starting with # or an actual runnable shell command exactly as it would appear in a .sh file - no markdown code fences, no headers, no bullet points, no bold text, no prose paragraphs. End with one comment starting with # gotcha: describing a common mistake. Keep it under 25 lines total. The command is: $*" | bat -l bash --style=plain --paging=never --color=always; }
 
 norg() {
-    local workspace="${1:-norg}"  # Workspace name (e.g. academic, personal, work)
+    local workspace="${1:-life}"  # Neorg workspace: life, work, phd or lectures
     nvim -c "Neorg workspace ${workspace}"
 }
 
@@ -233,17 +405,19 @@ DOT_DIR=${${(%):-%x}:A:h:h}
 source "$DOT_DIR/config/shell/vars.env"
 source "$DOT_DIR/config/shell/colors.env"
 set +a
-export PATH="$HOME/.config/emacs/bin:$HOME/.local/bin:$HOME/.dotnet/tools:$HOME/.local/share/bob/nvim-bin:$PATH"
+path=($HOME/.local/bin $HOME/.dotnet/tools $HOME/.local/share/bob/nvim-bin $path)
 
 export GPG_TTY=$TTY
 
+# zstat -A instead of $(zstat …): no subshell on every prompt
 zmodload -F zsh/stat b:zstat 2>/dev/null
-typeset -g _eyes_mode_mtime="$(zstat +mtime "${XDG_CONFIG_HOME:-$HOME/.config}/eyes/mode" 2>/dev/null)"
+typeset -ga _eyes_mode_mtime
+zstat -A _eyes_mode_mtime +mtime -- "${XDG_CONFIG_HOME:-$HOME/.config}/eyes/mode" 2>/dev/null
 _eyes_hotreload() {
-  local m
-  m="$(zstat +mtime "${XDG_CONFIG_HOME:-$HOME/.config}/eyes/mode" 2>/dev/null)" || return 0
-  [[ "$m" == "$_eyes_mode_mtime" ]] && return 0
-  _eyes_mode_mtime="$m"
+  local -a m
+  zstat -A m +mtime -- "${XDG_CONFIG_HOME:-$HOME/.config}/eyes/mode" 2>/dev/null || return 0
+  [[ $m == $_eyes_mode_mtime ]] && return 0
+  _eyes_mode_mtime=($m)
   set -a
   source "$DOT_DIR/config/shell/colors.env"
   set +a
@@ -263,7 +437,15 @@ bindkey '^I' custom_autocomplete
 
 source ~/.zshfunc
 # source ~/.env
-eval "$(zsh-patina activate)"
+# activate prints the same script every time and starts the daemon: cache the script and start
+# the daemon on the first line editor only (zsh -i -c and agent shells never need it)
+_init_cache zsh-patina '' zsh-patina activate
+autoload -Uz add-zle-hook-widget
+_patina_start() {
+  add-zle-hook-widget -d line-init _patina_start
+  [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/zsh-patina/daemon.sock ]] || zsh-patina start >/dev/null
+}
+add-zle-hook-widget line-init _patina_start
 
 for _f in ~/.zshrc ~/.zshfunc ${ZIM_HOME}/init.zsh; do
   [[ -s $_f && ( ! -s $_f.zwc || $_f -nt $_f.zwc ) ]] && zcompile "$_f" 2>/dev/null

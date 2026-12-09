@@ -6,7 +6,6 @@ $env.PROMPT_INDICATOR_VI_NORMAL = ""
 
 # PATH as a list (nushell): prepend custom directories.
 let zsh_paths = [
-    $"($env.HOME)/.config/emacs/bin",
     $"($env.HOME)/.local/bin",
     $"($env.HOME)/.local/share/mise/shims",
     $"($env.HOME)/.dotnet/tools",
