@@ -6,7 +6,8 @@ alias core-ls = ls
 source ~/.config/nushell/lsi.nu
 $env.config.hooks.env_change.PWD = (
     $env.config.hooks.env_change.PWD? | default [] | append {|before, after|
-        print (ls -t | table)
+        # The hook also fires at startup, with no previous directory
+        if $before != null { print (ls -t | table) }
     }
 )
 

@@ -1,4 +1,4 @@
-local file_types = { 'markdown', 'vimwiki', 'codecompanion', 'quarto' }
+local file_types = { 'markdown', 'vimwiki', 'quarto' }
 
 return {
   src = 'https://github.com/MeanderingProgrammer/render-markdown.nvim',

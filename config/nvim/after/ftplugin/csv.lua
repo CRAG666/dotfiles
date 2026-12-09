@@ -12,7 +12,7 @@ require('utils.ftplugin')({
 })
 vim.g.ts = { 'csv' }
 
-if vim.b.bigfile or vim.env.NVIM_NO3RD then
+if vim.b.bigfile then
   return
 end
 

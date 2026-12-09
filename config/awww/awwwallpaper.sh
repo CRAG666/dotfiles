@@ -36,10 +36,10 @@ Wall_Set() {
         --transition-pos "$xpos"
 }
 
-# Derived artifacts (blur + Quickshell light/dark) from ONE magick decode.
+# Quickshell light/dark per widget from ONE magick decode.
 Post_Process() {
     if ! command -v magick > /dev/null 2>&1; then
-        echo "WARNING: ImageMagick not found. Skipping blur creation."
+        echo "WARNING: ImageMagick not found. Skipping widget light/dark."
         return
     fi
 
@@ -50,7 +50,6 @@ Post_Process() {
     # then the gauges' background: the left 8% in 24 mean colours, top to bottom.
     local out dl pl sl strip
     out=$(magick -define jpeg:size=2048x2048 "${src}[0]" -strip -resize 25% \
-        \( +clone -scale 40% -blur 0x3 -write "$BaseDir/wall.blur" +delete \) \
         \( +clone -gravity North -crop 40%x29%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
         \( +clone -gravity South -crop 50%x22%+0+0 +repage -gravity North -crop 100%x55%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
         \( +clone -gravity West -crop 9%x50%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \

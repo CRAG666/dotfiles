@@ -603,7 +603,9 @@ unbound: (install-pkgs unbound_pkgs) (etc "resolv.conf" "unbound/unbound.conf")
     sudo systemctl disable --now systemd-resolved 2>/dev/null || true
     echo "==> Fixing /etc/unbound ownership (unbound must write the trust anchor)..."
     sudo chown -R unbound:unbound /etc/unbound
-    {{ systemd_enable }} unbound
+    # restart, not enable --now: a running unbound would keep the old config
+    sudo systemctl enable unbound
+    sudo systemctl restart unbound
 
 network_etc := "iwd/main.conf systemd/system/iwd.service.d/wait-wlan0.conf systemd/network/20-wired.network systemd/system/wifi-off-on-wired.service systemd/system/unbound-forward.service"
 

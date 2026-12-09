@@ -677,7 +677,7 @@ bindsym $mod+Mod1+w exec $spotlight wallpapers
 bindsym --locked XF86AudioRaiseVolume exec $vol up
 bindsym --locked XF86AudioLowerVolume exec $vol down
 bindsym --locked XF86AudioMute        exec $vol mute
-bindsym XF86AudioPreset               exec pwvucontrol
+bindsym XF86AudioPreset               exec $RUN_TUI_DIALOG --title=wiremix -e wiremix
 
 # Playback
 bindsym --locked XF86AudioPrev  exec playerctl previous
@@ -732,31 +732,16 @@ for_window [title="(?i)^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$"] floating 
 for_window [class="sdl-freerdp3"] floating disable
 for_window [class="xfreerdp"] floating disable
 
-# System tools and control panels
-for_window [app_id="pwvucontrol"] floating enable, resize set 70ppt 70ppt
-for_window [app_id="nwg-look"] floating enable
-for_window [app_id="qt5ct|qt6ct"] floating enable
-for_window [app_id="nm-connection-editor"] floating enable
-for_window [app_id="org.kde.polkit-kde-authentication-agent-1"] floating enable
-for_window [app_id="polkit-gnome-authentication-agent-1"] floating enable
-
 # Media and viewers
-for_window [app_id="vlc"] floating enable
 for_window [app_id="imv"] floating enable, resize set 80ppt 80ppt
-for_window [class="Spotify"] floating enable
 
 # Dialogs and file pickers
-for_window [app_id="yad|filechooser|hyprland-share-picker"] floating enable
+for_window [app_id="filechooser"] floating enable
 for_window [app_id="download"] floating enable, resize set 80ppt 80ppt
 for_window [title="Open File|Save File|Choose Files|Save As|Confirm to replace files"] floating enable
-for_window [app_id="libreoffice.*" title="^(Abrir|Guardar|Guardar como|Insertar|Exportar|Exportar como|Open|Save|Save As|Insert|Export).*"] floating enable, resize set 80ppt 80ppt
-for_window [title="Volume Control"] floating enable, resize set 60ppt 60ppt
 for_window [app_id="xdg-desktop-portal-gtk"] floating enable, resize set 60ppt 60ppt
 for_window [title="File Operation Progress"] floating enable
 for_window [app_id="mpv"] inhibit_idle focus
-
-# Xwayland Video Bridge
-for_window [class="xwaylandvideobridge"] opacity 0, floating enable, sticky enable
 
 # Firefox screen-sharing indicators: send to scratchpad to hide them.
 for_window [title="Firefox — Sharing Indicator"] move scratchpad

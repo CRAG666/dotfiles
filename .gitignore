@@ -7,7 +7,6 @@ config/nushell/plugin*
 config/nushell/history.*
 
 # awww / quickshell — per-machine wallpaper state
-config/awww/wall.blur
 config/awww/wall.ctl
 config/awww/wall.set
 config/quickshell/theme.state

@@ -564,18 +564,3 @@ augroup('BufferConfig', {
     command = [[let @/=""]],
   },
 })
-
-augroup('CodeCompanionConfig', {
-  'FileType',
-  {
-    pattern = 'codecompanion',
-    callback = function()
-      local wo = vim.wo[0][0]
-      wo.number = false
-      wo.relativenumber = false
-      wo.signcolumn = 'no'
-      wo.foldcolumn = '0'
-      wo.statuscolumn = ''
-    end,
-  },
-})

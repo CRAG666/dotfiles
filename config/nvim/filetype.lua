@@ -15,6 +15,6 @@ vim.filetype.add({
 -- Only load the language submodule, `vim.treesitter` pulls in the whole
 -- treesitter runtime at startup
 local ts_language = require('vim.treesitter.language')
-ts_language.register('markdown', { 'quarto', 'vimwiki', 'codecompanion' })
+ts_language.register('markdown', { 'quarto', 'vimwiki' })
 ts_language.register('latex', 'tex')
 ts_language.register('bibtex', 'bib')

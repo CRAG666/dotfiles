@@ -44,7 +44,7 @@ return {
             },
           },
         },
-        bigfile = { enabled = true },
+        bigfile = { enabled = false },
         animate = { enabled = true },
         scroll = { enabled = false },
         quickfile = { enabled = false },
