@@ -712,7 +712,9 @@ dns: (install-pkgs dns_pkgs) unbound dnscrypt network
 [group('network')]
 [script]
 tailscale: nftables (install-pkgs tailscale_pkgs) (etc "default/tailscaled")
-    {{ systemd_enable }} tailscaled
+    # restart, not enable --now: a running tailscaled would keep the old /etc/default/tailscaled
+    sudo systemctl enable tailscaled
+    sudo systemctl restart tailscaled
     echo "==> Joining the tailnet (--accept-dns=false: resolv.conf stays on the local unbound)..."
     sudo tailscale up --accept-dns=false
 
