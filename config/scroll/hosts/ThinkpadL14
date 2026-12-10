@@ -15,4 +15,4 @@ workspace 10 output 'Lenovo Group Limited 0x40A9 Unknown' "Shenzhen KTC Technolo
 # Lock as soon as the lid closes; before-sleep alone can race the suspend
 bindswitch --locked lid:on exec ~/.config/quickshell/lock.sh
 
-for_window [app_id="com.moonlight_stream.Moonlight" title="^P53 - Moonlight$"] fullscreen enable
+for_window [app_id="com.moonlight_stream.Moonlight" title="^ThinkpadP53 - Moonlight$"] fullscreen enable

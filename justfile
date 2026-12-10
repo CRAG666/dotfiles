@@ -63,7 +63,7 @@ link_groups := "home config bin data systemd harness"
 [private]
 [script]
 selfhost-host:
-    if [ "{{ host }}" = P53 ]; then
+    if [ "{{ host }}" = ThinkpadP53 ]; then
         echo localhost
         exit 0
     fi
