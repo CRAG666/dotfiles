@@ -11,7 +11,7 @@ export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFI
 hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils wl-kbptr hyprpolkitagent hyprshot pwvucontrol betterbird-bin"
 
 # AUR: xdg-desktop-portal-termfilechooser-hunkyburrito-git
-wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
+wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland rio cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
 
 # AUR: sway-scroll
 scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr"
@@ -141,15 +141,22 @@ bootstrap-paru:
 # Apply base system configuration (keyd, sysctl, services)
 [private]
 [script]
-system-config: (etc "sysctl.d/99-sysctl.conf")
+system-config: (etc "sysctl.d/99-sysctl.conf") keyd
     echo "==> Enabling services..."
     {{ systemd_enable }} ananicy-cpp bluetooth
+
+# Install /etc/keyd from the repo and load it (keyboard layers and macros)
+[group('base')]
+[script]
+keyd:
+    keyd check "{{ src }}/etc/keyd/default.conf"
     echo "==> Configuring keyd..."
     sudo rm -rf /etc/keyd.new
     sudo cp -r "{{ src }}/etc/keyd" /etc/keyd.new
     sudo rm -rf /etc/keyd
     sudo mv /etc/keyd.new /etc/keyd
     {{ systemd_enable }} keyd
+    sudo keyd reload
 
 # Install Arch Linux packages (pkglist.txt and pkglist-aur.txt) and apply base system configuration
 [group('base')]
@@ -480,7 +487,6 @@ greetd: (install-pkgs greetd_pkgs)
 wayland: greetd (install-pkgs wayland_pkgs)
     echo "==> Enabling Electron/Chromium flags for Wayland..."
     "{{ src }}/wayland/enable-electron-flags.sh"
-    {{ systemd_enable_user }} app-com.mitchellh.ghostty.service
 
 # Configure Hyprland (Wayland)
 [group('desktop')]
@@ -618,6 +624,7 @@ unbound: (install-pkgs unbound_pkgs) (etc "resolv.conf" "unbound/unbound.conf")
     echo "==> Disabling systemd-resolved..."
     sudo systemctl disable --now systemd-resolved 2>/dev/null || true
     echo "==> Fixing /etc/unbound ownership (unbound must write the trust anchor)..."
+    sudo rm -f /etc/unbound/hagezi-pro.rpz
     sudo chown -R unbound:unbound /etc/unbound
     # restart, not enable --now: a running unbound would keep the old config
     sudo systemctl enable unbound

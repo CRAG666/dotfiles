@@ -184,7 +184,7 @@ bind gp tabpush
 " ============================================================================
 " HARDCORE VIM - EXTERNAL EDITOR (Neovim)
 " ============================================================================
-set editorcmd ghostty -e nvim %f '+normal!%lGzv%c|'
+set editorcmd rio -e nvim %f '+normal!%lGzv%c|'
 
 " ============================================================================
 " HARDCORE VIM - ADVANCED HINTS

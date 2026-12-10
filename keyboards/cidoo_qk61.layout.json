@@ -10,7 +10,7 @@
     "",
     "",
     "",
-    "{KC_F16}{400}kitty --class dialog -T htop htop{200}{KC_ENT}",
+    "{KC_F16}{100}rio --app-id=rio.dialog -e btop{100}{KC_ENT}",
     "",
     "{KC_LGUI,KC_LALT,KC_W}",
     "{KC_LGUI,KC_SCLN}{10}{KC_LSFT,KC_A}",

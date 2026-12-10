@@ -70,7 +70,8 @@ refresh-cache $zoxide_cache [$pacman_db $nu.env-path] { ^zoxide init nushell --n
 # starship's init, loaded from the vendor autoload dir after config.nu, with the continuation
 # prompt baked in and, while starship.toml sets no right_format, without the right prompt: each
 # is a starship run, ~18 ms per shell and ~7 ms per prompt. The jobs module skips the atuin
-# history jobs. Rebuilt when starship or its config (rewritten by eyes-theme) is newer.
+# history jobs and the prompt the untracked-file scan (~6 ms, no `?`; `git status` still shows
+# them). Rebuilt when starship or its config (rewritten by eyes-theme) is newer.
 refresh-cache $starship_cache [$pacman_db $starship_config $nu.env-path] {
     let continuation = (STARSHIP_SHELL=nu ^starship prompt --continuation | to nuon)
     let no_right = if (^starship prompt --right | is-empty) { "\nexport-env { $env.PROMPT_COMMAND_RIGHT = '' }\n" } else { "" }
@@ -78,6 +79,7 @@ refresh-cache $starship_cache [$pacman_db $starship_config $nu.env-path] {
         ^starship init nu
         | str replace '^/usr/bin/starship prompt --continuation' $continuation
         | str replace --all '(job list | length)' '(job list | where description? != atuin | length)'
+        | str replace --all '^/usr/bin/starship prompt' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=status.showUntrackedFiles GIT_CONFIG_VALUE_0=no ^/usr/bin/starship prompt'
     ) + $no_right
 }
 

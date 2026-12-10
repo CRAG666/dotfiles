@@ -1,0 +1,34 @@
+# Looks like the old Ghostty setup: DankMono at the same grid (size 20 here = 15 pt there),
+# 4 px padding, no decorations or tabs, underline cursor, eyes colors following the system.
+confirm-before-quit = false
+copy-on-select = true
+hide-mouse-cursor-when-typing = true
+padding = [4]
+
+[adaptive-theme]
+light = "eyes-light"
+dark = "eyes-dark"
+
+[window]
+decorations = "Disabled"
+
+[fonts]
+family = "DankMono Nerd Font Mono"
+size = 20
+
+[cursor]
+shape = "underline"
+
+[navigation]
+mode = "Plain"
+unfocused-split-opacity = 1.0
+
+[shell]
+program = "/usr/bin/nu"
+args = []
+
+[notify-on-command-finish]
+when = "unfocused"
+after = 10000
+bell = false
+notify = true

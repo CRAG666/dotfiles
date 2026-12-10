@@ -1,6 +1,6 @@
 local _, state = ...
 local scroll = require("scroll")
-local TERMINAL = "com.mitchellh.ghostty"
+local TERMINAL = "rio"
 local swallowed = {}
 
 local function launcher(view)
@@ -11,7 +11,7 @@ local function launcher(view)
 	if parent == nil or scroll.view_get_app_id(parent) ~= TERMINAL then
 		return nil
 	end
-	-- single-instance ghostty: every window shares one pid, so the parent lookup returns an arbitrary one
+	-- rio windows opened from one another (Ctrl+Shift+N) share a pid, so the parent lookup returns an arbitrary one
 	local focused = scroll.focused_view()
 	if
 		focused ~= nil

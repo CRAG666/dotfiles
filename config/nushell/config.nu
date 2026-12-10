@@ -178,10 +178,6 @@ def yclean [] {
 def ci [] { ^bash -c "{ find . -xdev -printf '%h\n' | sort | uniq -c | sort -k 1 -n; } 2>/dev/null" }
 def fontl [] { ^bash -c "fc-list | cut -d ':' -f2 | sort | uniq" }
 
-def polars-open [file: path] {
-    polars open $file | polars into-nu
-}
-
 def norg [
     workspace: string = "life"  # Neorg workspace: life, work, phd or lectures
 ] {

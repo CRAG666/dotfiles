@@ -1,6 +1,6 @@
 [filechooser]
 cmd=yazi-wrapper.sh
 default_dir=$HOME
-env=TERMCMD=ghostty --class=ghostty.dialog -e
+env=TERMCMD=rio --app-id=rio.dialog -e
 open_mode = suggested
 save_mode = last

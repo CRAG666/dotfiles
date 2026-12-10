@@ -10,10 +10,10 @@ set $down  J
 set $up    K
 set $right L
 # Dunst / TUI helpers
-set $term ghostty +new-window
+set $term rio
 set $spotlight ~/.config/quickshell/spotlight/spotlight.sh
 set $vol ~/.config/quickshell/osd/vol
-set $RUN_TUI_DIALOG ghostty --class=ghostty.dialog
+set $RUN_TUI_DIALOG rio --app-id=rio.dialog
 
 ### Startup execs
 
@@ -150,15 +150,15 @@ snap_border_overlap true
 
 animations {
     style clip
-    window_open yes 300 var 3 [ 0 0 1 1 ]
-    window_move yes spring 350 0.8
-    window_size yes 300 var 3 [ -0.35 0 0 0.5 ]
-    workspace_switch yes 500 var simple [ 0.215 0.61 0.355 1 ]
-    window_fullscreen yes 500 var simple [ 0.3 0.5 0.4 1 ]
-    jump yes 500 var simple [ 0.215 0.61 0.355 1 ]
-    layer_shell yes 300 var 3 [ 0 0 1 1 ]
-    fade_in yes 300 var simple [ 0.32 0 0.67 0 ]
-    fade_out yes 300 var simple [ 0.33 1 0.68 1 ]
+    window_open yes 200 var 3 [ 0 0 1 1 ]
+    window_move yes spring 250 0.8
+    window_size yes 200 var 3 [ -0.35 0 0 0.5 ]
+    workspace_switch yes 300 var simple [ 0.215 0.61 0.355 1 ]
+    window_fullscreen yes 300 var simple [ 0.3 0.5 0.4 1 ]
+    jump yes 300 var simple [ 0.215 0.61 0.355 1 ]
+    layer_shell yes 180 var 3 [ 0 0 1 1 ]
+    fade_in yes 180 var simple [ 0.32 0 0.67 0 ]
+    fade_out yes 180 var simple [ 0.33 1 0.68 1 ]
     gesture yes spring 400 1
 }
 gesture_scroll_friction 5
@@ -308,7 +308,7 @@ gesture_scroll_friction 5
         bindsym  t jump trailmark; mode default
         bindsym  Shift+t jump trailmark all; mode default
         bindsym  j jump; mode default
-        bindsym  k jump criteria [app_id="com.mitchellh.ghostty"]; mode default
+        bindsym  k jump criteria [app_id="rio"]; mode default
         bindsym  z jump criteria [app_id="zen"]; mode default
         bindsym Escape mode "default"
     }
@@ -658,7 +658,7 @@ bindsym $mod+Shift+u exec $spotlight selection # Universal Actions: the selectio
 
 # WiFi / Bluetooth / File manager / Volume control
 bindsym XF86Launch5 exec $RUN_TUI_DIALOG --title=wiremix -e wiremix # F14 / + V
-bindsym XF86Launch8 exec $spotlight wifi # F17 / + N
+bindsym XF86Launch8 exec $spotlight wifi # F17 x + N
 bindsym XF86Launch9 exec $spotlight bluetooth # F18 / + B
 bindsym XF86Explorer exec $RUN_TUI_DIALOG --title=yazi -e yazi # / + G
 
@@ -722,7 +722,8 @@ bindgesture pinch:4:outward cycle_size h next
 bindgesture pinch:4:inward cycle_size h prev
 
 # Window rules
-for_window [app_id="ghostty.dialog"] floating enable, resize set 80ppt 80ppt
+set $dialog_size 84ppt 82ppt
+for_window [app_id="rio.dialog"] floating enable, resize set $dialog_size, move position center
 
 # Picture-in-Picture
 for_window [title="(?i)^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$"] floating enable, sticky enable, resize set 25ppt 25ppt, move position 73ppt 72ppt

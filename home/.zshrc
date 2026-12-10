@@ -327,11 +327,13 @@ _init_cache() {
 }
 
 # starship's init with the continuation prompt baked in and, while starship.toml sets no
-# right_format, no right prompt: each is a starship run, ~18 ms per shell and ~7 ms per prompt
+# right_format, no right prompt: each is a starship run, ~18 ms per shell and ~7 ms per prompt.
+# The prompt skips the untracked-file scan (~6 ms, no `?`); `git status` still shows them.
 _starship_init() {
   local -a drop=(-e '^PROMPT2=')
   [[ -z $(starship prompt --right) ]] && drop+=(-e '^RPROMPT=')
-  starship init zsh | command grep -v $drop
+  starship init zsh | command grep -v $drop \
+    | command sed "s|^PROMPT='\$(|&GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=status.showUntrackedFiles GIT_CONFIG_VALUE_0=no |"
   print -r -- "PROMPT2=${(q)$(STARSHIP_SHELL=zsh starship prompt --continuation)}"
 }
 
@@ -491,10 +493,13 @@ _defer_zle_init() {
   unset _defer_fd
   _init_cache atuin '' atuin init zsh
   _atuin_tune
+  # atuin's strategy runs `atuin search` per keystroke (35-65 ms); zsh's history answers in <1 ms
+  ZSH_AUTOSUGGEST_STRATEGY=(history)
   _init_cache zsh-patina '' zsh-patina activate
   [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/zsh-patina/daemon.sock ]] || zsh-patina start >/dev/null
   ZVM_INIT_MODE=sourcing
   source ${ZIM_HOME}/modules/zsh-vi-mode/zsh-vi-mode.zsh
+  bindkey -M viins '^R' atuin-search-viins
   source ${ZIM_HOME}/modules/zsh-autosuggestions/zsh-autosuggestions.zsh
   _zsh_autosuggest_start
 }

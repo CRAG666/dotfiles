@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Neovim
-Exec=ghostty -e sh -c "exec \\"\\$HOME/.local/share/bob/nvim-bin/nvim\\" \\"\\$@\\"" sh %F
+Exec=rio -e sh -c "exec \\"\\$HOME/.local/share/bob/nvim-bin/nvim\\" \\"\\$@\\"" sh %F
 Icon=nvim
 Terminal=false
 MimeType=text/x-norg;

@@ -18,7 +18,7 @@ Singleton {
     readonly property string helper: home + "/.config/quickshell/spotlight/helper"
     // Spotlight's window sets it from the size of the screen it opens on
     property real scale: 1
-    readonly property var terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "ghostty.dialog"]
+    readonly property var terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "rio", "rio.dialog"]
 
     // bound from the start: ToplevelManager learns the windows only once first
     // read, and a first read when pasting found none
