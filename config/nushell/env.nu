@@ -74,7 +74,7 @@ if $starship_bin != null {
         (
             ^starship init nu
             | str replace '^/usr/bin/starship prompt --continuation' $continuation
-            | str replace --all '(job list | length)' '(job list | where description != atuin | length)'
+            | str replace --all '(job list | length)' '(job list | where description? != atuin | length)'
         ) + $no_right
     }
 }
