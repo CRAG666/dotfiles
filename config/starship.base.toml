@@ -6,11 +6,13 @@ format = """$all"""
 # right_format = """$all"""
 
 [character]
-# success_symbol = "[◆](fg:red)[ ◆](fg:yellow)[ ◆](fg:cyan)"
-success_symbol = "[◆](fg:red)[ ◆](fg:yellow)[ ◆](fg:green)"
-# vicmd_symbol = "[◇](fg:cyan)[ ◇](fg:yellow)[ ◇](fg:red)"
-vicmd_symbol = "[◇](fg:green)[ ◇](fg:yellow)[ ◇](fg:red)"
-error_symbol = "[◆](fg:red)"
+# md-rhombus pair (F070B/F070C): DankMono lacks ◆ U+25C6, so rio would need a
+# fallback font for it; these exist in the Nerd Font patch and match each other.
+# success_symbol = "[󰜋](fg:red)[ 󰜋](fg:yellow)[ 󰜋](fg:cyan)"
+success_symbol = "[󰜋](fg:red)[ 󰜋](fg:yellow)[ 󰜋](fg:green)"
+# vicmd_symbol = "[󰜌](fg:cyan)[ 󰜌](fg:yellow)[ 󰜌](fg:red)"
+vicmd_symbol = "[󰜌](fg:green)[ 󰜌](fg:yellow)[ 󰜌](fg:red)"
+error_symbol = "[󰜋](fg:red)"
 
 # The +N -M counts run a full git diff, ~48 ms per prompt in repos with large diffs
 [git_metrics]
