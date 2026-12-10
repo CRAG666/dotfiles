@@ -8,9 +8,11 @@ import QtQuick
 // never drops it. It stays resident between locks, as starting it took ~300 ms
 // of the ~370 before the screen was secure; lock.sh locks it through a fifo. The
 // password is shared by every screen's surface; PAM uses /etc/pam.d/login. On
-// success the blur dissolves back to the wallpaper, then unlocks.
+// success the blur dissolves back to the wallpaper, then unlocks. No reload on
+// file changes: it would destroy the lock while locked and leave a red screen.
 ShellRoot {
     id: root
+    Component.onCompleted: Quickshell.watchFiles = false
     property string password: ""
     property string message: ""
     property bool failed: false
