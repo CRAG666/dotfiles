@@ -11,6 +11,9 @@ dark = "eyes-dark"
 
 [window]
 decorations = "Disabled"
+# floating windows: scroll's $dialog_size (1800x1000) minus its 5 px border on each side
+width = 1790
+height = 990
 
 [fonts]
 family = "DankMono Nerd Font Mono"

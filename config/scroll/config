@@ -722,7 +722,8 @@ bindgesture pinch:4:outward cycle_size h next
 bindgesture pinch:4:inward cycle_size h prev
 
 # Window rules
-set $dialog_size 84ppt 82ppt
+# rio commits its own [window] size after mapping now and then, so this must match it
+set $dialog_size 1800 px 1000 px
 for_window [app_id="rio.dialog"] floating enable, resize set $dialog_size, move position center
 
 # Picture-in-Picture
