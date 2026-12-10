@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // Open windows from Scroll's tree, each with a snapshot: grim -T captures a
 // toplevel through ext-image-copy-capture (off-screen ones too), all in
@@ -109,24 +110,42 @@ Scope {
         return found;
     }
 
+    // the windows as items, their icon looked up and the text they are found
+    // by folded once a tree, snapshot or view change, not at every keystroke
+    readonly property var windowItems: {
+        const made = [];
+        for (let index = 0; index < list.length; index++) {
+            const window = list[index];
+            made.push({ key: "window:" + window.id, kind: "window", store: root, window, title: window.title, hint: window.appId, icon: Spot.iconFor(window.appId), thumb: capturing === "all" ? shot(window) : "", text: Search.fold(window.title + " " + window.appId) });
+        }
+        return made;
+    }
+
     function items(tokens, limit) {
-        return Spot.take(list, window => Spot.matches(window.title + " " + window.appId, tokens), limit)
-            .map(window => ({ key: "window:" + window.id, kind: "window", store: root, window, title: window.title, hint: window.appId, icon: Spot.iconFor(window.appId), thumb: capturing === "all" ? shot(window) : "" }));
+        return Spot.take(windowItems, item => Spot.matchesFolded(item.text, tokens), limit);
     }
 
     // "Quit <app>" closes every window of a running app, "Quit All Apps" every
-    // window (asking twice): scroll's kill asks each politely, as closing does
-    function quitItems(tokens) {
+    // window (asking twice): scroll's kill asks each politely, as closing does.
+    // Made once a tree change, so a keystroke only matches them
+    readonly property var quitList: {
         const counts = Object.create(null);
-        for (const window of list)
-            if (window.appId)
-                counts[window.appId] = (counts[window.appId] ?? 0) + 1;
-        const apps = Object.keys(counts).map(id => {
+        for (let index = 0; index < list.length; index++) {
+            const appId = list[index].appId;
+            if (appId)
+                counts[appId] = (counts[appId] ?? 0) + 1;
+        }
+        const made = Object.keys(counts).map(id => {
             const count = counts[id];
-            return { key: "quit:" + id, kind: "quit", store: root, appId: id, title: "Quit " + (Spot.desktopEntry(id)?.name ?? id), hint: count === 1 ? "1 window" : `${count} windows`, icon: Spot.iconFor(id) };
+            const title = "Quit " + (Spot.desktopEntry(id)?.name ?? id);
+            return { key: "quit:" + id, kind: "quit", store: root, appId: id, title, hint: count === 1 ? "1 window" : `${count} windows`, icon: Spot.iconFor(id), text: Search.fold(title + " close") };
         });
-        const all = { key: "quit:all", kind: "quit", store: root, title: "Quit All Apps", hint: `${list.length} windows`, icon: "application-exit", confirm: true };
-        return [...apps, all].filter(item => Spot.matches(item.title + " close", tokens));
+        made.push({ key: "quit:all", kind: "quit", store: root, title: "Quit All Apps", hint: `${list.length} windows`, icon: "application-exit", confirm: true, text: Search.fold("Quit All Apps close") });
+        return made;
+    }
+
+    function quitItems(tokens) {
+        return Search.matching(quitList, "quit", item => item.text, tokens);
     }
 
     function describe(item) {

@@ -12,37 +12,44 @@ Item {
     readonly property real gap: Spot.px(10)
     readonly property real cell: Math.floor((width - (columns - 1) * gap) / columns)
 
-    // { section, count (on a section's first row), first, cells: [result index] };
-    // none while the list shows the results, so no keystroke builds hidden cells
-    readonly property var rows: {
-        if (!host.results.grid)
-            return [];
-        const counts = {};
-        for (let index = 0; index < host.results.length; index++)
-            counts[host.results[index].section] = (counts[host.results[index].section] ?? 0) + 1;
+    // `rows`: { section, count (on a section's first row), first, cells: [result
+    // index] }; none while the list shows the results, so no keystroke builds
+    // hidden cells. One pass over locals: each read of a QML property is a
+    // lookup of its own
+    readonly property var layout: {
+        const results = host.results;
         const built = [];
-        host.results.forEach((item, index) => {
-            const last = built[built.length - 1];
-            if (last && last.section === item.section && last.cells.length < columns) {
+        // result index → its row, so moving through the grid scans no rows
+        const at = [];
+        if (!results.grid)
+            return { rows: built, rowAt: at };
+        const width = columns;
+        const counts = Object.create(null);
+        const opening = [];
+        let last = null;
+        for (let index = 0; index < results.length; index++) {
+            const section = results[index].section;
+            counts[section] = (counts[section] ?? 0) + 1;
+            if (last && last.section === section && last.cells.length < width) {
                 last.cells.push(index);
-                return;
+            } else {
+                const opens = !last || last.section !== section;
+                last = { section, count: 0, first: index, cells: [index] };
+                built.push(last);
+                if (opens)
+                    opening.push(last);
             }
-            const opens = !last || last.section !== item.section;
-            built.push({ section: item.section, count: opens ? counts[item.section] : 0, first: index, cells: [index] });
-        });
-        return built;
+            at.push(built.length - 1);
+        }
+        for (let index = 0; index < opening.length; index++)
+            opening[index].count = counts[opening[index].section];
+        return { rows: built, rowAt: at };
     }
+    readonly property var rows: layout.rows
     onRowsChanged: list.relist()
 
-    // result index → its row, so moving through the grid scans no rows
-    readonly property var rowAt: {
-        const at = [];
-        rows.forEach((row, index) => row.cells.forEach(() => at.push(index)));
-        return at;
-    }
-
     function rowOf(index) {
-        return rowAt[index] ?? -1;
+        return layout.rowAt[index] ?? -1;
     }
 
     function reveal(index) {

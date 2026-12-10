@@ -79,12 +79,13 @@ Scope {
         return Search.matching(toolEntries, "tools", item => item.text, tokens);
     }
 
+    // made again only when the player or its state changes, with their text
+    // folded, so a keystroke only matches them
+    readonly property var mediaList: player ? [[player.isPlaying ? "Pause" : "Play", "toggle"], ["Next Track", "next"], ["Previous Track", "previous"]]
+        .map(([title, action]) => ({ key: "media:" + action, kind: "media", store: root, title, hint: player.identity, icon: "multimedia-player", action, text: Search.fold(title + " media music " + player.identity) })) : []
+
     function mediaItems(tokens) {
-        if (!player)
-            return [];
-        return [[player.isPlaying ? "Pause" : "Play", "toggle"], ["Next Track", "next"], ["Previous Track", "previous"]]
-            .filter(([title]) => Spot.matches(title + " media music " + player.identity, tokens))
-            .map(([title, action]) => ({ key: "media:" + action, kind: "media", store: root, title, hint: player.identity, icon: "multimedia-player", action }));
+        return Search.matching(mediaList, "media", item => item.text, tokens);
     }
 
     function describe(item) {

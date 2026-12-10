@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import QtQuick
+import "js/search.js" as Search
 
 // Quick system toggles: Wi-Fi and Bluetooth (rfkill), the default audio output
 // and input, muting the microphone (PipeWire, through osd/vol so the mic-mute
@@ -19,11 +20,22 @@ Scope {
         { type: "wlan", title: "Wi-Fi", words: "wifi wireless network internet", icon: "network-wireless-secure-signal-excellent" },
         { type: "bluetooth", title: "Bluetooth", words: "bt", icon: "bluetooth" }
     ]
-    readonly property var sinks: Pipewire.nodes.values.filter(node => node.isSink && !node.isStream && node.audio)
-    readonly property var sources: Pipewire.nodes.values.filter(node => !node.isSink && !node.isStream && node.audio)
+    // the audio devices, a new list only when one comes or goes: a stream
+    // starting or stopping changes Pipewire's nodes too, and a new list would
+    // make the search of everything compute again while typing
+    property var sinks: []
+    property var sources: []
+    readonly property var sinkNodes: Pipewire.nodes.values.filter(node => node.isSink && !node.isStream && node.audio)
+    readonly property var sourceNodes: Pipewire.nodes.values.filter(node => !node.isSink && !node.isStream && node.audio)
+    onSinkNodesChanged: if (!same(sinks, sinkNodes)) sinks = sinkNodes
+    onSourceNodesChanged: if (!same(sources, sourceNodes)) sources = sourceNodes
+    Component.onCompleted: {
+        sinks = sinkNodes;
+        sources = sourceNodes;
+    }
     readonly property string volScript: Spot.home + "/.config/quickshell/osd/vol"
     readonly property var levels: [
-        { name: "Brightness", words: "set brightness screen display backlight", icon: "brightnesssettings", now: () => backlight.items.length ? backlight.items[0] : "", set: level => setBrightness(level) },
+        { name: "Brightness", words: "set brightness screen display backlight", icon: "brightnesssettings", now: () => state.items.backlight.length ? state.items.backlight[0] : "", set: level => setBrightness(level) },
         { name: "Volume", words: "set volume sound audio output speakers", icon: "audio-volume-high", now: () => Pipewire.defaultAudioSink?.audio ? Math.round(Pipewire.defaultAudioSink.audio.volume * 100) + "%" : "", set: level => setVolume(level) }
     ]
 
@@ -40,46 +52,54 @@ Scope {
     ]
 
     function load() {
-        rfkill.load();
-        backlight.load();
-        nightLight.load();
+        state.load();
     }
 
+    function same(list, other) {
+        if (list.length !== other.length)
+            return false;
+        for (let index = 0; index < list.length; index++)
+            if (list[index] !== other[index])
+                return false;
+        return true;
+    }
+
+    // the toggles as items, each with the text it is found by folded once and
+    // made again only when what its title or hint shows changes, so a
+    // keystroke only matches them; the levels depend on the typed number
+    readonly property var radioList: radios
+        .filter(radio => radio.type in state.items.rfkill)
+        .map(radio => {
+            const on = state.items.rfkill[radio.type];
+            return { key: "radio:" + radio.type, kind: "radio", store: root, radio, on, title: `Turn ${radio.title} ${on ? "Off" : "On"}`, hint: on ? "On" : "Off", icon: radio.icon, text: Search.fold(`toggle turn ${radio.title} ${radio.words}`) };
+        })
+    readonly property var sinkList: sinks.map(node => ({ key: "sink:" + node.name, kind: "sink", store: root, node, title: "Audio Output: " + (node.nickname || node.description), hint: node === Pipewire.defaultAudioSink ? "Current" : "", icon: "audio-speakers", text: Search.fold(`audio output sound speakers headphones ${node.description}`) }))
+    readonly property var sourceList: sources.map(node => ({ key: "source:" + node.name, kind: "source", store: root, node, title: "Audio Input: " + (node.nickname || node.description), hint: node === Pipewire.defaultAudioSource ? "Current" : "", icon: "audio-input-microphone", text: Search.fold(`audio input microphone mic ${node.description}`) }))
+    readonly property var muteList: [
+        { node: Pipewire.defaultAudioSink, name: "Audio Output", words: "mute unmute sound audio output volume speakers", volArg: "mute", icons: ["audio-volume-muted", "audio-volume-high"] },
+        { node: Pipewire.defaultAudioSource, name: "Microphone", words: "mute unmute microphone mic", volArg: "mic", icons: ["mic-off", "audio-input-microphone"] }
+    ]
+        .filter(device => device.node?.audio)
+        .map(device => {
+            const muted = device.node.audio.muted;
+            return { key: "mute:" + device.volArg, kind: "mute", store: root, device, title: `${muted ? "Unmute" : "Mute"} ${device.name}`, hint: muted ? "Muted" : "On", icon: device.icons[muted ? 0 : 1], text: Search.fold(device.words) };
+        })
+    readonly property var profileList: profiles
+        .filter(entry => entry.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+        .map(entry => ({ key: "profile:" + entry.title, kind: "profile", store: root, entry, title: "Power Profile: " + entry.title, hint: entry.profile === PowerProfiles.profile ? "Current" : "", icon: entry.icon, text: Search.fold(`power profile mode energy battery ${entry.title}`) }))
+    readonly property var nightList: nightModes.map(entry => ({ key: "night:" + entry.mode, kind: "night", store: root, entry, title: "Night Light: " + entry.title, hint: entry.mode === state.items.nightLight ? "Current" : "", icon: entry.mode === "off" ? "redshift-status-off" : "redshift-status-on", text: Search.fold(`night light shift warm screen color temperature blue ${entry.title}`) }))
+
     function items(tokens) {
-        const radioItems = radios
-            .filter(radio => radio.type in rfkill.items && Spot.matches(`toggle turn ${radio.title} ${radio.words}`, tokens))
-            .map(radio => {
-                const on = rfkill.items[radio.type];
-                return { key: "radio:" + radio.type, kind: "radio", store: root, radio, on, title: `Turn ${radio.title} ${on ? "Off" : "On"}`, hint: on ? "On" : "Off", icon: radio.icon };
-            });
-        const sinkItems = sinks
-            .filter(node => Spot.matches(`audio output sound speakers headphones ${node.description}`, tokens))
-            .map(node => ({ key: "sink:" + node.name, kind: "sink", store: root, node, title: "Audio Output: " + (node.nickname || node.description), hint: node === Pipewire.defaultAudioSink ? "Current" : "", icon: "audio-speakers" }));
-        const sourceItems = sources
-            .filter(node => Spot.matches(`audio input microphone mic ${node.description}`, tokens))
-            .map(node => ({ key: "source:" + node.name, kind: "source", store: root, node, title: "Audio Input: " + (node.nickname || node.description), hint: node === Pipewire.defaultAudioSource ? "Current" : "", icon: "audio-input-microphone" }));
-        const muteItems = [
-            { node: Pipewire.defaultAudioSink, name: "Audio Output", words: "mute unmute sound audio output volume speakers", volArg: "mute", icons: ["audio-volume-muted", "audio-volume-high"] },
-            { node: Pipewire.defaultAudioSource, name: "Microphone", words: "mute unmute microphone mic", volArg: "mic", icons: ["mic-off", "audio-input-microphone"] }
-        ]
-            .filter(device => device.node?.audio && Spot.matches(device.words, tokens))
-            .map(device => {
-                const muted = device.node.audio.muted;
-                return { key: "mute:" + device.volArg, kind: "mute", store: root, device, title: `${muted ? "Unmute" : "Mute"} ${device.name}`, hint: muted ? "Muted" : "On", icon: device.icons[muted ? 0 : 1] };
-            });
-        return radioItems.concat(muteItems, sinkItems, sourceItems, levelItems(tokens), profileItems(tokens), nightItems(tokens));
+        const matching = (list, name) => Search.matching(list, name, item => item.text, tokens);
+        return matching(radioList, "radios").concat(matching(muteList, "mute"), matching(sinkList, "sinks"), matching(sourceList, "sources"), levelItems(tokens), profileItems(tokens), nightItems(tokens));
     }
 
     function profileItems(tokens) {
-        return profiles
-            .filter(entry => (entry.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile) && Spot.matches(`power profile mode energy battery ${entry.title}`, tokens))
-            .map(entry => ({ key: "profile:" + entry.title, kind: "profile", store: root, entry, title: "Power Profile: " + entry.title, hint: entry.profile === PowerProfiles.profile ? "Current" : "", icon: entry.icon }));
+        return Search.matching(profileList, "profiles", item => item.text, tokens);
     }
 
     function nightItems(tokens) {
-        return nightModes
-            .filter(entry => Spot.matches(`night light shift warm screen color temperature blue ${entry.title}`, tokens))
-            .map(entry => ({ key: "night:" + entry.mode, kind: "night", store: root, entry, title: "Night Light: " + entry.title, hint: entry.mode === nightLight.items ? "Current" : "", icon: entry.mode === "off" ? "redshift-status-off" : "redshift-status-on" }));
+        return Search.matching(nightList, "night", item => item.text, tokens);
     }
 
     function levelItems(tokens) {
@@ -175,33 +195,20 @@ Scope {
     // Spotlight stays open on a radio toggle; the item flips once rfkill is done
     Process {
         id: radioToggle
-        onExited: rfkill.reload()
+        onExited: state.reload()
     }
 
+    // from the resident helper (helper/system_state.py), which reads them in
+    // /sys and /proc instead of starting rfkill, pgrep and brightnessctl:
+    // `rfkill` type → whether a radio of it is on, `nightLight` "on", "auto"
+    // or "off" from the running wlsunset's arguments, `backlight` the first
+    // screen's level ("40%"), or none; all unknown until it answers
     Source {
-        id: rfkill
+        id: state
+        readonly property var unknown: ({ rfkill: {}, nightLight: "", backlight: [] })
         maxAge: 1000
-        command: ["rfkill", "-J", "-o", "TYPE,SOFT,HARD"]
-        parse: output => {
-            const state = {};
-            for (const device of output.trim() ? JSON.parse(output).rfkilldevices : [])
-                state[device.type] = !!state[device.type] || device.soft === "unblocked" && device.hard === "unblocked";
-            return state;
-        }
-    }
-
-    // "on", "auto" or "off", from the running wlsunset's arguments
-    Source {
-        id: nightLight
-        maxAge: 1000
-        command: ["sh", "-c", "pgrep -ax wlsunset || true"]
-        parse: output => output.trim() === "" ? "off" : output.includes("-T 5501") ? "on" : "auto"
-    }
-
-    Source {
-        id: backlight
-        maxAge: 1000
-        command: ["brightnessctl", "-m", "-c", "backlight"]
-        parse: output => output.trim() ? [output.split(",")[3]] : []
+        request: ["system-state"]
+        items: unknown
+        parse: output => output.trim() ? JSON.parse(output) : unknown
     }
 }

@@ -9,7 +9,9 @@ config/nushell/history.*
 # awww / quickshell — per-machine wallpaper state
 config/awww/wall.ctl
 config/awww/wall.set
+config/awww/wall.thumb.png*
 config/quickshell/theme.state
+config/quickshell/theme.state.tmp
 
 # spotlight — sqlite scratch files next to the git-crypt'd databases
 local/share/spotlight/*-journal

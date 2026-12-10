@@ -97,23 +97,40 @@ def parent_pid(pid: int) -> int:
     return int(re.search(r"^PPid:\s*(\d+)", status, re.MULTILINE)[1])
 
 
+# the profile folder each browser pid locks, with the process's start time,
+# which tells a reused pid apart: finding it reads all of the browser's ~270
+# descriptors, and a process keeps its profile for life
+locks: dict[int, tuple[str, Path]] = {}
+
+
 def zen_profile(browser: int) -> str:
     profiles = {folder: name for name, folder in zen_profiles()}
+    # field 22 of stat, counted from the parenthesized name, which may hold spaces
+    start = Path(f"/proc/{browser}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    if browser not in locks or locks[browser][0] != start:
+        locks[browser] = (start, locked_profile(browser))
+    return profiles[locks[browser][1]]
+
+
+def locked_profile(browser: int) -> Path:
     for descriptor in Path(f"/proc/{browser}/fd").iterdir():
         try:
             target = Path(os.readlink(descriptor))
         except FileNotFoundError:
             continue
         if target.name == ".parentlock":
-            return profiles[target.parent]
+            return target.parent
     raise RuntimeError(f"Zen process {browser} holds no profile lock")
 
 
 def zen_tabs() -> list[dict]:
     buses = json.loads(
-        subprocess.check_output(["busctl", "--user", "list", "--json=short"], text=True)
+        subprocess.check_output(
+            ["busctl", "--user", "list", "--acquired", "--json=short"], text=True
+        )
     )
-    # tabctl's mediator, spawned by the browser once per profile, owns dev.slastra.TabCtl.<Browser><n>; its lowercase name prefixes the tab ids
+    # tabctl's mediator, spawned by the browser once per profile, owns dev.slastra.TabCtl.<Browser><n>; its lowercase name prefixes the tab ids.
+    # --acquired skips the unique names and a credentials lookup for each
     browsers = {
         bus["name"].removeprefix(TABCTL_BUS).lower(): parent_pid(bus["pid"])
         for bus in buses

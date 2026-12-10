@@ -24,12 +24,16 @@ Scope {
 
     // "10m tea", "1h30m", "2 hours 30 min", "90s", "10" (minutes) → { seconds, name }
     readonly property string unitPattern: "(h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)(?![a-z])"
+    // compiled once, not at every keystroke
+    readonly property var specPattern: new RegExp(`^((?:\\d+\\s*${unitPattern}\\s*)+|\\d+(?![a-z]))(.*)$`, "i")
+    readonly property var partPattern: new RegExp(`(\\d+)\\s*(?:${unitPattern})?`, "gi")
 
     function parse(text) {
-        const match = text.match(new RegExp(`^((?:\\d+\\s*${unitPattern}\\s*)+|\\d+(?![a-z]))(.*)$`, "i"));
+        const match = text.match(specPattern);
         if (!match)
             return null;
-        const pattern = new RegExp(`(\\d+)\\s*(?:${unitPattern})?`, "gi");
+        const pattern = partPattern;
+        pattern.lastIndex = 0;
         let seconds = 0;
         for (let part = pattern.exec(match[1]); part; part = pattern.exec(match[1]))
             seconds += Number(part[1]) * ({ h: 3600, m: 60, s: 1 }[(part[2] ?? "m")[0].toLowerCase()]);

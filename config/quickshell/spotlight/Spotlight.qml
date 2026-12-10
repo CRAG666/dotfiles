@@ -72,12 +72,12 @@ Scope {
             { mode: "spaces", tone: "teal", title: "Scroll Spaces", placeholder: "Search spaces or type a new name", icon: "view-grid", open: () => spaces.load(), sections: (tokens, raw) => [["Spaces", spaces.items(tokens, raw)]] },
             { mode: "share", tone: "violet", title: "Share Screen", placeholder: "Search monitors and windows", icon: "video-display", open: () => windows.load(), sections: tokens => sharing.sections(tokens) },
             { mode: "herdr", tone: "teal", title: "Herdr", placeholder: "Search Herdr agents, spaces, tabs and panes", icon: "utilities-terminal", open: () => { herdr.load(); windows.load(); files.loadFrequent(); }, sections: tokens => [["Agents", herdr.agentItems(tokens)], ["Spaces", herdr.workspaceItems(tokens)], ["Tabs", herdr.tabItems(tokens)], ["Panes", herdr.paneItems(tokens)], ["Herdr", herdr.commandItems(tokens)]] },
-            { mode: "agenda", tone: "pink", title: "Agenda", placeholder: "Search events and deadlines", icon: "office-calendar", open: () => agenda.load(), sections: tokens => [...agenda.sections(tokens), ["Commands", agenda.commandItems(tokens)]] },
+            { mode: "agenda", tone: "pink", title: "Agenda", placeholder: "Search events and deadlines", icon: "office-calendar", open: () => agenda.load(), sections: tokens => agenda.sections(tokens).concat([["Commands", agenda.commandItems(tokens)]]) },
             { mode: "tasks", tone: "orange1", title: "Tasks", placeholder: "Search open tasks", icon: "task-due", open: () => tasks.load(), sections: tokens => tasks.sections(tokens) },
             { mode: "wallpapers", tone: "aqua", title: "Wallpapers", placeholder: "Search Wallpapers", icon: "preferences-desktop-wallpaper", open: () => wallpapers.load(), sections: tokens => [["Wallpapers", wallpapers.items(tokens)]] },
             { mode: "tools", tone: "green2", preview: false, title: "Tools", placeholder: "Search Tools", icon: "applications-utilities", sections: tokens => [["Tools", ranked(commands.toolItems(tokens), tokens)]] },
-            { mode: "wifi", tone: "teal", preview: false, title: "Wi-Fi", placeholder: "Search Wi-Fi networks", icon: "network-wireless", open: () => { wifi.load(); system.load(); }, sections: tokens => [["Networks", wifi.items(tokens)], ["Wi-Fi", [...wifi.commandItems(tokens), ...system.items([...tokens, "wifi"])]]] },
-            { mode: "bluetooth", tone: "blue1", preview: false, title: "Bluetooth", placeholder: "Search Bluetooth devices", icon: "bluetooth", open: () => system.load(), sections: tokens => [["Devices", bluetooth.items(tokens)], ["Bluetooth", system.items([...tokens, "bluetooth"])]] },
+            { mode: "wifi", tone: "teal", preview: false, title: "Wi-Fi", placeholder: "Search Wi-Fi networks", icon: "network-wireless", open: () => { wifi.load(); system.load(); }, sections: tokens => [["Networks", wifi.items(tokens)], ["Wi-Fi", wifi.commandItems(tokens).concat(system.items(tokens.concat("wifi")))]] },
+            { mode: "bluetooth", tone: "blue1", preview: false, title: "Bluetooth", placeholder: "Search Bluetooth devices", icon: "bluetooth", open: () => system.load(), sections: tokens => [["Devices", bluetooth.items(tokens)], ["Bluetooth", system.items(tokens.concat("bluetooth"))]] },
             { mode: "disks", tone: "aqua", preview: false, title: "Disks", placeholder: "Search external drives", icon: "drive-removable-media", open: () => disks.load(), sections: tokens => [["Volumes", disks.items(tokens)]] },
             { mode: "selection", tone: "violet", preview: "answers", title: "Universal Actions", placeholder: "Search actions for the selection", icon: "edit-select-all", sections: tokens => universal.sections(tokens) },
             { mode: "help", tone: "aqua", title: "Spotlight Help", placeholder: "Search shortcuts and features", icon: "help-about", sections: tokens => [["Help", help.items(tokens)]] }
@@ -189,7 +189,7 @@ Scope {
         readonly property var selection: current >= 0 && current < results.length ? results[current] : null
         // one thumbnail makes every row of the list as tall as a thumbnail row,
         // except in the clipboard, where text entries stay compact among images
-        readonly property bool thumbs: mode !== "clipboard" && results.some(item => item.thumb)
+        readonly property bool thumbs: mode !== "clipboard" && results.thumbs === true
         property bool keepSelection: false
         property string armed: ""
         property string notice: ""
@@ -569,16 +569,18 @@ Scope {
 
         // the 16 emoji picked most
         function pickedEmoji() {
-            const picked = Object.keys(frecency.picks).filter(key => key.startsWith("emoji:")).map((key, index) => ({ key, index, weight: frecency.weight(key) }));
-            return Spot.firstSorted(picked, (a, b) => b.weight - a.weight || a.index - b.index, 16).map(entry => entry.key.slice(6));
+            const weight = frecency.weigher();
+            const picked = Object.keys(frecency.picks).filter(key => key.startsWith("emoji:")).map((key, index) => ({ key, index, weight: weight(key) }));
+            return Spot.firstSortedInPlace(picked, (a, b) => b.weight - a.weight || a.index - b.index, 16).map(entry => entry.key.slice(6));
         }
 
         // the bookmarks view's tab: all, the picked ones most picked first, or the categories
         function bookmarkSection(tokens) {
             switch (library.filter) {
             case "frequent": {
-                const picked = library.bookmarkItems(tokens).map((item, index) => ({ item, index, weight: frecency.weight(item.key) })).filter(entry => entry.weight > 0);
-                const best = Spot.firstSorted(picked, (a, b) => b.weight - a.weight || a.index - b.index, depth);
+                const weight = frecency.weigher();
+                const picked = library.bookmarkItems(tokens).map((item, index) => ({ item, index, weight: weight(item.key) })).filter(entry => entry.weight > 0);
+                const best = Spot.firstSortedInPlace(picked, (a, b) => b.weight - a.weight || a.index - b.index, depth);
                 const list = best.map(entry => entry.item);
                 list.more = best.length < picked.length;
                 return ["Frequent", list];
@@ -599,8 +601,9 @@ Scope {
         function ranked(items, tokens, limit = Infinity) {
             if (!tokens.length)
                 return items;
-            const scored = items.map((item, index) => ({ item, index, score: (Search.score(Search.fold(item.title), tokens) || 0.4) + (item.lead ? 1 : 0) + Search.boost(item.uses ?? frecency.weight(item.key)) }));
-            const best = Spot.firstSorted(scored, (a, b) => b.score - a.score || (b.item.tie ?? 0) - (a.item.tie ?? 0) || a.index - b.index, Math.min(limit, depth));
+            const weight = frecency.weigher();
+            const scored = items.map((item, index) => ({ item, index, score: (Search.score(Search.fold(item.title), tokens) || 0.4) + (item.lead ? 1 : 0) + Search.boost(item.uses ?? weight(item.key)) }));
+            const best = Spot.firstSortedInPlace(scored, (a, b) => b.score - a.score || (b.item.tie ?? 0) - (a.item.tie ?? 0) || a.index - b.index, Math.min(limit, depth));
             const sorted = best.map(({ item }) => item);
             sorted.best = best.length ? best[0].score : 0;
             sorted.more = limit > depth && best.length < scored.length;
@@ -613,9 +616,10 @@ Scope {
         function everything(tokens, raw, resolving = false) {
             if (!tokens.length)
                 return [["Up Next", agenda.soonItems()]];
-            const aliased = resolving ? null : aliases.get(raw) && resolveAlias(aliases.get(raw));
+            const entry = resolving ? null : aliases.get(raw);
+            const aliased = entry && resolveAlias(entry);
             if (aliased)
-                return [["Alias", [aliased]], ...everything(tokens, raw, true).map(([section, list]) => [section, list.filter(item => item.key !== aliased.key)])];
+                return [["Alias", [aliased]]].concat(everything(tokens, raw, true).map(([section, list]) => [section, list.filter(item => item.key !== aliased.key)]));
             const view = viewByAlias[raw.toLowerCase()];
             // one more than each section shows, as the Top Hit may leave its list
             const found = {
@@ -649,7 +653,7 @@ Scope {
                 ["Quicklinks", rest(found.quicklinks).filter(item => !item.lead).slice(0, 3)],
                 ["Applications", rest(found.apps).slice(0, 5)],
                 ["Windows", windows.items(tokens, 4)],
-                ["Herdr", [...herdr.agentItems(tokens).slice(0, 3), ...herdr.workspaceItems(tokens).slice(0, 2)]],
+                ["Herdr", herdr.agentItems(tokens).slice(0, 3).concat(herdr.workspaceItems(tokens).slice(0, 2))],
                 ["Agenda", events],
                 ["Tasks", tasks.searchItems(tokens, events)],
                 ["Commands", rest(found.commands).slice(0, 5)],
@@ -687,13 +691,20 @@ Scope {
                 sections = currentView ? currentView.sections(tokens, raw) : everything(tokens, raw);
             // indexed: V4's for…of goes through an iterator for every item
             const items = [];
+            const make = rowOf;
+            let thumbs = false;
             for (let at = 0; at < sections.length; at++) {
                 const [section, list] = sections[at];
-                for (let index = 0; index < list.length; index++)
-                    items.push(rowOf(list[index], section));
+                for (let index = 0; index < list.length; index++) {
+                    const row = make(list[index], section);
+                    if (row.thumb)
+                        thumbs = true;
+                    items.push(row);
+                }
                 if (list.more)
                     items.more = true;
             }
+            items.thumbs = thumbs;
             items.grid = !!currentView?.grid;
             items.view = mode;
             return items;
@@ -998,7 +1009,6 @@ Scope {
                     win.readPending = false;
                     clipboardNow.running = true;
                     selectionNow.running = true;
-                    Wallpaper.refresh();
                 }
             }
         }

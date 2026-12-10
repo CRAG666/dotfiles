@@ -222,7 +222,7 @@ Item {
             visible: card.alert
 
             Repeater {
-                model: [...card.buttons.map(action => ({ text: action.text, action })), { text: "Close", action: null }]
+                model: card.buttons.map(action => ({ text: action.text, action })).concat([{ text: "Close", action: null }])
 
                 Rectangle {
                     id: button

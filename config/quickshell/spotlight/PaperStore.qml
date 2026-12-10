@@ -95,8 +95,11 @@ Scope {
             Spot.call(["paper", target], (output, error) => {
                 if (error)
                     root.failure = { target, reason: error };
-                else if (output.trim())
-                    root.papers = Object.assign({}, root.papers, { [target]: JSON.parse(output) });
+                else if (output.trim()) {
+                    // in place, not copied: the map grows with every paper looked up
+                    root.papers[target] = JSON.parse(output);
+                    root.papersChanged();
+                }
             });
         }
     }

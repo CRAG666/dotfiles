@@ -72,7 +72,7 @@ ShellRoot {
                     spacing: 22 * parent.u
 
                     SystemBlock { id: systemBlock; u: parent.u; colors: gauges.colors }
-                    BatteryBlock { id: batteryBlock; u: parent.u; colors: gauges.colors.slice(systemBlock.backs.length) }
+                    BatteryBlock { id: batteryBlock; anchors.horizontalCenter: parent.horizontalCenter; u: parent.u; colors: gauges.colors.slice(systemBlock.backs.length) }
                 }
             }
         }

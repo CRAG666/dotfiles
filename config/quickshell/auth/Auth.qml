@@ -27,7 +27,6 @@ Scope {
     readonly property bool echo: !pin && (flow?.responseVisible ?? false)
 
     function open(failed: bool) {
-        Wallpaper.refresh();
         field.text = "";
         wrong = false;
         if (failed)

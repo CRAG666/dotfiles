@@ -28,7 +28,7 @@ Scope {
     function typed() {
         switch (type) {
         case "URL":
-            return [...web.urlItems(subject), own("bookmark", "Save as Bookmark", "user-bookmarks")];
+            return web.urlItems(subject).concat([own("bookmark", "Save as Bookmark", "user-bookmarks")]);
         case "Path":
             return [files.fileItem(files.expand(subject).replace(/\/$/, ""), subject.endsWith("/"), "")];
         case "DOI":

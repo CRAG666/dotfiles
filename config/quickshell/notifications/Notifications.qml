@@ -20,6 +20,9 @@ Scope {
     readonly property var shown: server.trackedNotifications.values
     property bool dnd: false
     property var history: []
+    // the shown banners' stack tags by id, taken as they arrive: each read of
+    // `hints` converts the whole map, image data included
+    property var tags: Object.create(null)
 
     function stackTag(notification) {
         return notification.hints["x-dunst-stack-tag"] ?? notification.hints["x-canonical-private-synchronous"] ?? "";
@@ -32,28 +35,42 @@ Scope {
     function receive(notification) {
         const critical = notification.urgency === NotificationUrgency.Critical;
         const tag = stackTag(notification);
-        if (tag)
-            for (const other of shown.filter(other => stackTag(other) === tag))
-                other.dismiss();
+        // the tags of the banners that stay, so closed ones drop out
+        const kept = Object.create(null);
+        const replaced = [];
+        for (let i = 0; i < shown.length; i++) {
+            const other = shown[i];
+            const otherTag = other.id in tags ? tags[other.id] : stackTag(other);
+            if (tag && otherTag === tag)
+                replaced.push(other);
+            else
+                kept[other.id] = otherTag;
+        }
+        tags = kept;
+        for (let i = 0; i < replaced.length; i++)
+            replaced[i].dismiss();
         if (!notification.lastGeneration && !notification.transient)
-            remember(notification);
+            remember(notification, tag);
         // left untracked, it is discarded without a banner
         if (dnd && !critical)
             return;
         notification.tracked = true;
+        tags[notification.id] = tag;
         // mapped again if the compositor closed it (see FocusedPanel)
         win.follow();
-        Wallpaper.refresh();
         if (!notification.lastGeneration)
             Quickshell.execDetached(["pw-play", `${sounds}/${critical ? "critical" : "normal"}.wav`]);
     }
 
-    function remember(notification) {
+    function remember(notification, tag) {
         const icon = notification.appIcon && !notification.appIcon.includes("/") ? notification.appIcon : notification.desktopEntry;
-        const tag = stackTag(notification);
         const entry = { id: `${Date.now()}-${notification.id}`, time: Date.now(), app: notification.appName, icon, tag, summary: notification.summary, body: plain(notification.body), critical: notification.urgency === NotificationUrgency.Critical };
         // like the banner, a tagged notification replaces the last one with its tag
-        history = [entry, ...history.filter(other => !tag || other.tag !== tag)].slice(0, 50);
+        const kept = [entry];
+        for (let i = 0; i < history.length && kept.length < 50; i++)
+            if (!tag || history[i].tag !== tag)
+                kept.push(history[i]);
+        history = kept;
         save();
     }
 

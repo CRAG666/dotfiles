@@ -24,9 +24,20 @@ Column {
     }
 
     // refresh the position readout once per second, but only while something
-    // is actually playing — otherwise the shell stays fully idle
+    // is actually playing — otherwise the shell stays fully idle. Every other
+    // tick comes with SysInfo's 2 s sample and the one between from a timer it
+    // restarts, so the desktop draws once a second instead of on two clocks
     property int tick: 0
-    Timer { interval: 1000; running: root.playing; repeat: true; onTriggered: root.tick++ }
+    Timer { id: between; interval: 1000; onTriggered: root.tick++ }
+    Connections {
+        target: SysInfo
+        enabled: root.playing
+        function onSampled() {
+            root.tick++;
+            between.restart();
+        }
+    }
+    onPlayingChanged: if (playing) between.restart()
 
     property real len: player ? player.length : 0
     property real pos: (root.tick, player ? player.position : 0)

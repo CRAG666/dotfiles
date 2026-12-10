@@ -14,10 +14,15 @@ FocusedPanel {
     // the screen's height: hidden, the window is 1×1
     readonly property real u: screen.height / 1440
     // the best `depth` apps, ordered: the pages in sight and more, grown as the
-    // selection or the scrolling nears their end
+    // selection or the scrolling nears their end. Growing re-sorts what the
+    // query found without matching it again, and another query starts again
+    // from a page
     readonly property int page: 64
-    property real depth: page
-    readonly property var apps: Apps.search(search.text, depth)
+    property real grown: page
+    property string grownFor: ""
+    readonly property real depth: grownFor === search.text ? grown : page
+    readonly property var found: Apps.matching(search.text)
+    readonly property var apps: Apps.first(found, depth)
     // the apps appModel holds, and the query they answer
     property var shownApps: []
     property string listedQuery: ""
@@ -33,13 +38,18 @@ FocusedPanel {
     // a page more once `index` nears the end of the apps ordered so far
     function reach(index) {
         if (apps.more && index >= apps.length - 2 * grid.columns)
-            depth = Math.max(depth, index + page);
+            grow(Math.max(depth, index + page));
+    }
+
+    function grow(to) {
+        grown = to;
+        grownFor = search.text;
     }
 
     // keys that wrap from the first app to the last order them all first
     function orderAll() {
         if (apps.more)
-            depth = Infinity;
+            grow(Infinity);
     }
     onAppsChanged: relist()
     Component.onCompleted: relist()
@@ -57,7 +67,6 @@ FocusedPanel {
         follow();
         shown = true;
         search.forceActiveFocus();
-        Wallpaper.refresh();
     }
 
     function close() {
@@ -213,7 +222,6 @@ FocusedPanel {
                 font.pixelSize: win.px(26)
                 renderType: Text.NativeRendering
                 onAccepted: if (grid.count) win.launch(win.apps[grid.currentIndex])
-                onTextChanged: win.depth = win.page
 
                 Keys.onPressed: event => {
                     const page = grid.columns * grid.rows;

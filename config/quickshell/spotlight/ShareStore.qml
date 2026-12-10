@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // The chooser of xdg-desktop-portal-wlr: when an app asks to share the screen,
 // share-picker hands over the monitors and windows it may share, one per line
@@ -17,8 +18,8 @@ Scope {
     property var offered: []
     // monitor name → the url of its snapshot
     property var shots: ({})
-    // the offered lines as items, made once a request (and as snapshots land),
-    // so a keystroke only filters them
+    // the offered lines as items, with the text they are found by folded: made
+    // once a request (and as snapshots land), so a keystroke only filters them
     readonly property var sources: {
         const byIdent = Object.create(null);
         for (let index = 0; index < windows.list.length; index++)
@@ -53,15 +54,21 @@ Scope {
     function parse(line, byIdent) {
         const monitor = line.match(/^Monitor: (\S+) ?(.*)$/);
         if (monitor)
-            return { key: "share:" + line, kind: "shareMonitor", store: root, line, title: monitor[1], hint: monitor[2], icon: "video-display", thumb: shots[monitor[1]] ?? "" };
+            return { key: "share:" + line, kind: "shareMonitor", store: root, line, title: monitor[1], hint: monitor[2], icon: "video-display", thumb: shots[monitor[1]] ?? "", text: Search.fold(monitor[1] + " " + monitor[2]) };
         const match = line.match(/^Window: (.*) \((\S+)\)$/);
         const window = match ? byIdent[match[2]] ?? null : null;
-        return { key: "share:" + line, kind: "shareWindow", store: root, line, title: match ? match[1] : line, hint: window?.appId ?? "", icon: Spot.iconFor(window?.appId ?? ""), window, thumb: window ? windows.shot(window) : "" };
+        const title = match ? match[1] : line;
+        const hint = window?.appId ?? "";
+        return { key: "share:" + line, kind: "shareWindow", store: root, line, title, hint, icon: Spot.iconFor(hint), window, thumb: window ? windows.shot(window) : "", text: Search.fold(title + " " + hint) };
     }
 
     function sections(tokens) {
-        const sources = root.sources.filter(source => Spot.matches(source.title + " " + source.hint, tokens));
-        return [["Monitors", sources.filter(source => source.kind === "shareMonitor")], ["Windows", sources.filter(source => source.kind === "shareWindow")]];
+        const sources = Search.matching(root.sources, "share", source => source.text, tokens);
+        const monitors = [];
+        const windowSources = [];
+        for (let index = 0; index < sources.length; index++)
+            (sources[index].kind === "shareMonitor" ? monitors : windowSources).push(sources[index]);
+        return [["Monitors", monitors], ["Windows", windowSources]];
     }
 
     function describe(item) {

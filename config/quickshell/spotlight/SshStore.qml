@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // SSH hosts: ~/.ssh/config (git-only hosts skipped) merged with your Tailscale
 // peers, with their online state. Enter connects with ssh in the terminal.
@@ -16,13 +17,16 @@ Scope {
     function parseConfig(text) {
         const found = [];
         let block = [];
-        for (const line of text.split("\n")) {
-            const [keyword, ...rest] = line.trim().split(/\s+/);
+        const lines = text.split("\n");
+        for (let index = 0; index < lines.length; index++) {
+            const words = lines[index].trim().split(/\s+/);
+            const rest = words.slice(1);
             const value = rest.join(" ");
-            switch (keyword.toLowerCase()) {
+            switch (words[0].toLowerCase()) {
             case "host":
                 block = rest.filter(name => !/[*?!]/.test(name)).map(name => ({ name, hostName: "", user: "" }));
-                found.push(...block);
+                for (let at = 0; at < block.length; at++)
+                    found.push(block[at]);
                 break;
             case "match":
                 block = [];
@@ -38,8 +42,9 @@ Scope {
         return found;
     }
 
-    // the hosts joined to the tailnet's peers, then the peers no host names:
-    // made once a load, so a keystroke only filters them
+    // the hosts joined to the tailnet's peers, then the peers no host names,
+    // each with the text it is found by folded: made once a load, so a
+    // keystroke only filters them
     readonly property var merged: {
         const peers = tailnet.items;
         // the first peer with an address or a name, by its index, so joining hosts
@@ -47,9 +52,10 @@ Scope {
         const byAddress = Object.create(null);
         const byName = Object.create(null);
         peers.forEach((peer, index) => {
-            for (const address of [peer.ip, peer.dns])
-                if (!(address in byAddress))
-                    byAddress[address] = index;
+            if (!(peer.ip in byAddress))
+                byAddress[peer.ip] = index;
+            if (!(peer.dns in byAddress))
+                byAddress[peer.dns] = index;
             if (!(peer.name.toLowerCase() in byName))
                 byName[peer.name.toLowerCase()] = index;
         });
@@ -59,23 +65,24 @@ Scope {
             const index = Math.min(byAddress[host.hostName] ?? Infinity, byName[host.name.toLowerCase()] ?? Infinity);
             if (index < peers.length)
                 joined[index] = true;
+            const address = (host.user ? host.user + "@" : "") + (host.hostName || host.name);
             return {
                 name: host.name,
                 target: host.name,
-                address: (host.user ? host.user + "@" : "") + (host.hostName || host.name),
-                peer: peers[index]
+                address,
+                peer: peers[index],
+                text: Search.fold("ssh " + host.name + " " + address)
             };
         });
         peers.forEach((peer, index) => {
             if (!(index in joined))
-                list.push({ name: peer.name, target: peer.dns, address: peer.dns, peer });
+                list.push({ name: peer.name, target: peer.dns, address: peer.dns, peer, text: Search.fold("ssh " + peer.name + " " + peer.dns) });
         });
         return list;
     }
 
     function items(tokens) {
-        return merged
-            .filter(host => Spot.matches("ssh " + host.name + " " + host.address, tokens))
+        return Search.matching(merged, "ssh", host => host.text, tokens)
             .map(host => ({ key: "ssh:" + host.name, kind: "ssh", store: root, host, title: host.name, hint: host.peer ? (host.peer.online ? "online" : "offline") : host.address, icon: "utilities-terminal", value: host.target }));
     }
 

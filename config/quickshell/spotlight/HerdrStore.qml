@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import "js/search.js" as Search
 
 // Herdr (the desktop app for terminals and coding agents) through the helper,
 // which asks herdr-app for its spaces, tabs and panes and the core (hc) for
@@ -31,34 +32,46 @@ Scope {
         snapshotSource.load();
     }
 
-    // one pass over the snapshot: every tab and pane with its space, each
-    // space's most urgent agent, and the lines the tab and space previews list
+    // one pass over the snapshot: every agent, space, tab and pane as an item,
+    // with the text it is found by folded once, so a keystroke only matches
+    // them; each space's most urgent agent, and the lines the tab and space
+    // previews list. Agents come most urgent first, a counting sort on their
+    // status that keeps the snapshot's order within one (V4's sort would not)
     readonly property var model: flatten(snapshot)
 
     function flatten(found) {
+        const ranked = [[], [], [], [], []];
+        const spaces = [];
         const tabs = [];
         const panes = [];
         const tabLines = Object.create(null);
         const spaceLines = Object.create(null);
         const spaceStatus = Object.create(null);
-        for (const space of found?.spaces ?? []) {
+        const listed = found?.spaces ?? [];
+        for (let at = 0; at < listed.length; at++) {
+            const space = listed[at];
             spaceLines[space.id] = [];
-            for (const tab of space.tabs) {
-                tabs.push({ tab, space });
+            for (let tabAt = 0; tabAt < space.tabs.length; tabAt++) {
+                const tab = space.tabs[tabAt];
+                tabs.push({ key: "herdr-tab:" + tab.id, kind: "herdrTab", store: root, tab, space, title: `${tabName(tab)} · ${spaceName(space)}`, hint: plural(tab.terminals.length, "pane"), icon: "tab-new", text: Search.fold(`herdr tab ${tabName(tab)} ${spaceName(space)}`) });
                 tabLines[tab.id] = [];
-                for (const entry of tab.terminals) {
+                for (let paneAt = 0; paneAt < tab.terminals.length; paneAt++) {
+                    const entry = tab.terminals[paneAt];
                     const place = { entry, info: found.terminals[entry.terminal] ?? {}, tab, space };
-                    panes.push(place);
                     tabLines[tab.id].push(paneName(place));
-                    if (!entry.status)
+                    if (!entry.status) {
+                        panes.push({ key: "herdr-pane:" + entry.terminal, kind: "herdrPane", store: root, place, terminal: entry.terminal, title: paneName(place), hint: `${spaceName(space)} › ${tabName(tab)}`, icon: "utilities-terminal", text: Search.fold(`herdr pane ${paneName(place)} ${place.info.cwd ?? ""} ${spaceName(space)} ${tabName(tab)}`) });
                         continue;
+                    }
+                    ranked[statusRank[entry.status] ?? 4].push({ key: "herdr-agent:" + entry.terminal, kind: "herdrAgent", store: root, place, terminal: entry.terminal, title: `${programName(place)} · ${spaceName(space)}`, hint: statusLabels[entry.status] ?? entry.status, swatch: statusColors[entry.status], text: Search.fold(`herdr agent ${programName(place)} ${statusLabels[entry.status] ?? ""} ${spaceName(space)} ${tabName(tab)} ${place.info.cwd ?? ""}`) });
                     spaceLines[space.id].push(`${programName(place)} — ${statusLabels[entry.status] ?? entry.status}`);
                     if ((statusRank[entry.status] ?? 9) < (statusRank[spaceStatus[space.id]] ?? 9))
                         spaceStatus[space.id] = entry.status;
                 }
             }
+            spaces.push({ key: "herdr-space:" + space.id, kind: "herdrWorkspace", store: root, space, title: spaceName(space), hint: statusLabels[spaceStatus[space.id]] ?? plural(space.tabs.length, "tab"), icon: "utilities-terminal", text: Search.fold(`herdr space ${spaceName(space)}`) });
         }
-        return { tabs, panes, tabLines, spaceLines, spaceStatus };
+        return { agents: ranked[0].concat(ranked[1], ranked[2], ranked[3], ranked[4]), spaces, tabs, panes, tabLines, spaceLines };
     }
 
     function spaceName(space) {
@@ -82,46 +95,29 @@ Scope {
     }
 
     function agentItems(tokens) {
-        if (!open)
-            return [];
-        return model.panes
-            .filter(place => place.entry.status && Spot.matches(`herdr agent ${programName(place)} ${statusLabels[place.entry.status] ?? ""} ${spaceName(place.space)} ${tabName(place.tab)} ${place.info.cwd ?? ""}`, tokens))
-            .sort((a, b) => (statusRank[a.entry.status] ?? 9) - (statusRank[b.entry.status] ?? 9))
-            .map(place => ({ key: "herdr-agent:" + place.entry.terminal, kind: "herdrAgent", store: root, place, terminal: place.entry.terminal, title: `${programName(place)} · ${spaceName(place.space)}`, hint: statusLabels[place.entry.status] ?? place.entry.status, swatch: statusColors[place.entry.status] }));
+        return open ? Search.matching(model.agents, "agents", item => item.text, tokens) : [];
     }
 
     function workspaceItems(tokens) {
-        if (!open)
-            return [];
-        return snapshot.spaces
-            .filter(space => Spot.matches(`herdr space ${spaceName(space)}`, tokens))
-            .map(space => ({ key: "herdr-space:" + space.id, kind: "herdrWorkspace", store: root, space, title: spaceName(space), hint: statusLabels[model.spaceStatus[space.id]] ?? plural(space.tabs.length, "tab"), icon: "utilities-terminal" }));
+        return open ? Search.matching(model.spaces, "spaces", item => item.text, tokens) : [];
     }
 
     function tabItems(tokens) {
-        if (!open)
-            return [];
-        return model.tabs
-            .filter(({ tab, space }) => Spot.matches(`herdr tab ${tabName(tab)} ${spaceName(space)}`, tokens))
-            .map(({ tab, space }) => ({ key: "herdr-tab:" + tab.id, kind: "herdrTab", store: root, tab, space, title: `${tabName(tab)} · ${spaceName(space)}`, hint: plural(tab.terminals.length, "pane"), icon: "tab-new" }));
+        return open ? Search.matching(model.tabs, "tabs", item => item.text, tokens) : [];
     }
 
     function paneItems(tokens) {
-        if (!open)
-            return [];
-        return model.panes
-            .filter(place => !place.entry.status && Spot.matches(`herdr pane ${paneName(place)} ${place.info.cwd ?? ""} ${spaceName(place.space)} ${tabName(place.tab)}`, tokens))
-            .map(place => ({ key: "herdr-pane:" + place.entry.terminal, kind: "herdrPane", store: root, place, terminal: place.entry.terminal, title: paneName(place), hint: `${spaceName(place.space)} › ${tabName(place.tab)}`, icon: "utilities-terminal" }));
+        return open ? Search.matching(model.panes, "panes", item => item.text, tokens) : [];
     }
 
+    readonly property var commandList: [
+        { action: "open", title: "Open Herdr", icon: "utilities-terminal" },
+        { action: "new-space", title: "New Herdr Space", icon: "folder-new" },
+        { action: "new-agent", title: "New Herdr Agent", icon: "utilities-terminal" }
+    ].map(command => Object.assign({ key: "herdr:" + command.action, kind: "herdrCommand", store: root, text: Search.fold(command.title) }, command))
+
     function commandItems(tokens) {
-        return [
-            { action: "open", title: "Open Herdr", icon: "utilities-terminal" },
-            { action: "new-space", title: "New Herdr Space", icon: "folder-new" },
-            { action: "new-agent", title: "New Herdr Agent", icon: "utilities-terminal" }
-        ]
-            .filter(command => Spot.matches(command.title, tokens))
-            .map(command => Object.assign({ key: "herdr:" + command.action, kind: "herdrCommand", store: root }, command));
+        return Search.matching(commandList, "commands", item => item.text, tokens);
     }
 
     function describe(item) {

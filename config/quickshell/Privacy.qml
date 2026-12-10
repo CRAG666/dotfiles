@@ -11,7 +11,26 @@ import QtQuick
 Scope {
     id: root
     readonly property var nodes: Pipewire.nodes.values
-    readonly property var recorders: nodes.filter(node => node.type === PwNodeType.AudioInStream)
+    // replaced only when the recording streams change: every pw-play (a volume
+    // key, a notification) adds and removes a node, and a new list would bind
+    // the tracker again and rebuild the pill
+    property var recorders: []
+    property string recorderIds: ""
+    function recount() {
+        const found = [];
+        let ids = "";
+        for (let i = 0; i < nodes.length; i++)
+            if (nodes[i].type === PwNodeType.AudioInStream) {
+                found.push(nodes[i]);
+                ids += nodes[i].id + ",";
+            }
+        if (ids !== recorderIds) {
+            recorderIds = ids;
+            recorders = found;
+        }
+    }
+    onNodesChanged: recount()
+    Component.onCompleted: recount()
     readonly property bool sharing: nodes.some(node => node.type === PwNodeType.VideoSource && node.name.startsWith("xdpw-stream-"))
     readonly property var uses: recorders.map(node => ({
                 tone: Theme.eyes.orange0,

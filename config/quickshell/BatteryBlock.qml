@@ -13,6 +13,15 @@ Column {
     readonly property var backs: [Wallpaper.behind(bat)]
     spacing: 18 * u
     visible: SysInfo.batPresent
+    // as wide as its widest status, so a new one never resizes the layer and
+    // its halo or shifts the gauge
+    width: Math.max(implicitWidth, widestStatus.advanceWidth)
+
+    TextMetrics {
+        id: widestStatus
+        font: status.font
+        text: "NOT CHARGING"
+    }
 
     CircleStat {
         id: bat
@@ -27,6 +36,7 @@ Column {
 
     // status label
     WText {
+        id: status
         anchors.horizontalCenter: parent.horizontalCenter
         dark: root.dark
         text: SysInfo.batStatus.toUpperCase()

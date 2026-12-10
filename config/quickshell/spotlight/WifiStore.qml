@@ -1,6 +1,7 @@
 import Quickshell
 import QtQuick
 import qs
+import "js/search.js" as Search
 
 // Wi-Fi networks in range, through iwd (the helper's wifi): the connected one
 // first, then the strongest. Opening the view scans; Enter connects (asking
@@ -27,11 +28,14 @@ Scope {
             .map(network => ({ key: "wifi:" + network.name, kind: "wifi", store: root, network, title: network.name.trim(), hint: network.connected ? "Connected" : `${network.known ? "Saved" : network.security} · ${network.signal}%`, icon: "network-wireless" }));
     }
 
+    // with the text each is found by folded once, so a keystroke only matches them
+    readonly property var commandList: [
+        { key: "wifi-scan", kind: "wifiScan", store: root, title: "Scan for Networks", icon: "view-refresh", text: Search.fold("scan wifi networks refresh") },
+        { key: "wifi-hidden", kind: "wifiHidden", store: root, title: "Connect to a Hidden Network", icon: "network-wireless", text: Search.fold("connect hidden wifi network ssid") }
+    ]
+
     function commandItems(tokens) {
-        return [
-            ...(Spot.matches("scan wifi networks refresh", tokens) ? [{ key: "wifi-scan", kind: "wifiScan", store: root, title: "Scan for Networks", icon: "view-refresh" }] : []),
-            ...(Spot.matches("connect hidden wifi network ssid", tokens) ? [{ key: "wifi-hidden", kind: "wifiHidden", store: root, title: "Connect to a Hidden Network", icon: "network-wireless" }] : [])
-        ];
+        return Search.matching(commandList, "commands", item => item.text, tokens);
     }
 
     function describe(item) {
@@ -118,7 +122,11 @@ Scope {
     Source {
         id: networks
         request: ["wifi"]
-        // the connected one first, once a scan; the rest stay strongest first
-        parse: output => output.trim() ? JSON.parse(output).sort((a, b) => b.connected - a.connected) : []
+        // the connected one first, once a scan; the rest stay strongest first, as
+        // iwd lists them: a stable partition, where V4's sort would shuffle them
+        parse: output => {
+            const networks = output.trim() ? JSON.parse(output) : [];
+            return networks.filter(network => network.connected).concat(networks.filter(network => !network.connected));
+        }
     }
 }

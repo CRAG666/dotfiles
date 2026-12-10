@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // Scroll marks (auto_marks.lua sets some per app): Enter jumps to the marked
 // window, typing a name that isn't a mark yet offers to add it to the focused
@@ -22,14 +23,18 @@ Scope {
         return `[con_mark="^${literal}$"]`;
     }
 
-    // every mark with its window, the focused window's first and then by name,
-    // and the marks taken: made once a tree, so a keystroke only filters them
+    // every mark with its window, its window's icon and the text it is found by
+    // folded, the focused window's first and then by name, the marks taken and
+    // the focused window: made once a tree, so a keystroke only filters them
     readonly property var marked: {
         const list = [];
         for (let index = 0; index < windows.list.length; index++) {
             const window = windows.list[index];
+            if (!window.marks.length)
+                continue;
+            const icon = Spot.iconFor(window.appId);
             for (let at = 0; at < window.marks.length; at++)
-                list.push({ mark: window.marks[at], window });
+                list.push({ mark: window.marks[at], window, icon, text: Search.fold(`${window.marks[at]} ${window.appId} ${window.title}`) });
         }
         return list.sort((a, b) => b.window.focused - a.window.focused || a.mark.localeCompare(b.mark));
     }
@@ -39,16 +44,22 @@ Scope {
             names[marked[index].mark] = true;
         return names;
     }
+    readonly property var focusedWindow: {
+        for (let index = 0; index < windows.list.length; index++)
+            if (windows.list[index].focused)
+                return windows.list[index];
+        return undefined;
+    }
 
     function items(tokens, raw) {
-        const focused = windows.list.find(window => window.focused);
+        const focused = focusedWindow;
         const list = [];
         if (raw && !/\s/.test(raw) && focused && !(raw in taken))
             list.push({ key: "mark:add", kind: "markAdd", store: root, section: "Add", title: `Add mark “${raw}”`, hint: focused.appId, icon: Spot.iconFor(focused.appId), mark: raw, window: focused });
-        const matching = marked.filter(entry => Spot.matches(`${entry.mark} ${entry.window.appId} ${entry.window.title}`, tokens));
+        const matching = Search.matching(marked, "marks", entry => entry.text, tokens);
         for (let index = 0; index < matching.length; index++) {
             const entry = matching[index];
-            list.push({ key: "mark:" + entry.mark, kind: "mark", store: root, section: entry.window.focused ? "This window" : "Marks", title: entry.mark, hint: entry.window.appId, icon: Spot.iconFor(entry.window.appId), mark: entry.mark, window: entry.window, thumb: windows.shot(entry.window) });
+            list.push({ key: "mark:" + entry.mark, kind: "mark", store: root, section: entry.window.focused ? "This window" : "Marks", title: entry.mark, hint: entry.window.appId, icon: entry.icon, mark: entry.mark, window: entry.window, thumb: windows.shot(entry.window) });
         }
         if (!tokens.length && focused?.marks.length > 1)
             list.push({ key: "mark:clear", kind: "markClear", store: root, section: "This window", title: "Remove all marks of this window", icon: "edit-clear", window: focused });

@@ -14,19 +14,37 @@ Scope {
         emoji.load();
     }
 
-    function expand(text) {
+    // a function filling the placeholders as of now, for the snippets of one call
+    function filler() {
         const now = new Date();
-        return text
-            .replace(/\{date\}/g, Qt.formatDate(now, "yyyy-MM-dd"))
-            .replace(/\{time\}/g, Qt.formatTime(now, "HH:mm"))
-            .replace(/\{weekday\}/g, now.toLocaleDateString(Qt.locale(), "dddd"))
+        const date = Qt.formatDate(now, "yyyy-MM-dd");
+        const time = Qt.formatTime(now, "HH:mm");
+        const weekday = now.toLocaleDateString(Qt.locale(), "dddd");
+        return text => text
+            .replace(/\{date\}/g, date)
+            .replace(/\{time\}/g, time)
+            .replace(/\{weekday\}/g, weekday)
             .replace(/\{clipboard\}/g, () => host.clipboardText);
     }
 
+    function expand(text) {
+        return filler()(text);
+    }
+
+    // each snippet with the text it is found by folded, once a config
+    readonly property var snippetList: host.userConfig.snippets.map(snippet => ({ snippet, text: Search.fold(snippet.name + " " + snippet.keyword + " " + snippet.text) }))
+
     function snippetItems(tokens) {
-        return host.userConfig.snippets
-            .filter(snippet => Spot.matches(snippet.name + " " + snippet.keyword + " " + snippet.text, tokens))
-            .map(snippet => ({ key: "snippet:" + snippet.name, kind: "snippet", store: root, snippet, title: snippet.name, hint: snippet.keyword, icon: "edit-paste", value: expand(snippet.text) }));
+        const found = [];
+        let fill = null;
+        for (let index = 0; index < snippetList.length; index++) {
+            const snippet = snippetList[index].snippet;
+            if (!Spot.matchesFolded(snippetList[index].text, tokens))
+                continue;
+            fill = fill || filler();
+            found.push({ key: "snippet:" + snippet.name, kind: "snippet", store: root, snippet, title: snippet.name, hint: snippet.keyword, icon: "edit-paste", value: fill(snippet.text) });
+        }
+        return found;
     }
 
     // one item an emoji, made once a load, not for every match at every keystroke

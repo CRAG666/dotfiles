@@ -15,16 +15,30 @@ Scope {
         return pick ? pick[0] * Math.pow(0.5, (Date.now() - pick[1]) / halfLife) : 0;
     }
 
+    // weight() for a loop over many keys: the picks, the time and the half-life
+    // are read once, where each read of a QML property is a lookup of its own
+    function weigher() {
+        const known = picks;
+        const now = Date.now();
+        const life = halfLife;
+        return key => {
+            const pick = known[key];
+            return pick ? pick[0] * Math.pow(0.5, (now - pick[1]) / life) : 0;
+        };
+    }
+
     // at most one key over 500 after a pick, so dropping the lightest is one pass
     function bump(key) {
         picks[key] = [(picks[key]?.[0] ?? 0) + 1, Date.now()];
         const kept = Object.assign({}, picks);
         const names = Object.keys(kept);
         if (names.length > 500) {
+            const weightOf = weigher();
             let lightest = names[0];
-            let least = weight(lightest);
-            for (const name of names) {
-                const current = weight(name);
+            let least = weightOf(lightest);
+            for (let index = 1; index < names.length; index++) {
+                const name = names[index];
+                const current = weightOf(name);
                 if (current < least) {
                     lightest = name;
                     least = current;

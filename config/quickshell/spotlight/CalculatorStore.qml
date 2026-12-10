@@ -12,10 +12,24 @@ Scope {
     property var answer: null   // { query, value, detail }
 
 
-    // arithmetic only: the input is whitelisted to numbers, operators and the
-    // Math names below before it is evaluated
+    readonly property var names: ({ sqrt: "Math.sqrt", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", log: "Math.log10", ln: "Math.log", abs: "Math.abs", round: "Math.round", floor: "Math.floor", ceil: "Math.ceil", pi: "Math.PI", e: "Math.E" })
+    // the last text calculated and its value: a keystroke calculates twice
+    // (items and the lookup's command), and each compiled a Function. Fields of
+    // a plain object, not properties, so a binding that calculates (the
+    // selection's type) does not depend on them
+    readonly property var last: ({ text: null, value: null })
+
     function calculate(text) {
-        const names = { sqrt: "Math.sqrt", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", log: "Math.log10", ln: "Math.log", abs: "Math.abs", round: "Math.round", floor: "Math.floor", ceil: "Math.ceil", pi: "Math.PI", e: "Math.E" };
+        if (text !== last.text) {
+            last.value = evaluate(text);
+            last.text = text;
+        }
+        return last.value;
+    }
+
+    // arithmetic only: the input is whitelisted to numbers, operators and the
+    // Math names above before it is evaluated
+    function evaluate(text) {
         const expression = text.replace(/^=/, "").trim();
         const words = expression.match(/[a-z]+/gi) ?? [];
         if (!/\d/.test(expression) || !/^[\d\sa-z.+\-*/%^()]+$/i.test(expression) || !/[+\-*/%^(]/.test(expression))

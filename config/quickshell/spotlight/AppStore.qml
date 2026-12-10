@@ -23,16 +23,29 @@ Scope {
     // all it finds, in no order, for a caller that ranks them itself; `tie`
     // (Apps' score) breaks its ties as Apps' order would
     function matches(query) {
-        return Apps.matching(query).map(entry => Object.assign(itemOf(entry.app), { tie: entry.score }));
+        const found = Apps.matching(query);
+        const list = [];
+        for (let index = 0; index < found.length; index++) {
+            const item = itemOf(found[index].app);
+            item.tie = found[index].score;
+            list.push(item);
+        }
+        return list;
     }
 
     // every app's actions, their text folded once per list of apps, so a
     // keystroke only matches them (and the same query again, nothing)
     readonly property var actions: {
         const list = [];
-        for (const { app } of Apps.indexed)
-            for (const action of app.actions)
+        const indexed = Apps.indexed;
+        for (let index = 0; index < indexed.length; index++) {
+            const app = indexed[index].app;
+            const actions = app.actions;
+            for (let at = 0; at < actions.length; at++) {
+                const action = actions[at];
                 list.push({ key: "act:" + app.id + ":" + action.id, kind: "appAction", store: root, action, app, title: action.name, hint: app.name, icon: action.icon || app.icon, text: Search.fold(action.name + " " + app.name) });
+            }
+        }
         return list;
     }
 

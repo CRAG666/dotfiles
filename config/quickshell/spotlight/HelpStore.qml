@@ -11,12 +11,11 @@ import "js/search.js" as Search
 Scope {
     id: root
     property var host
-    readonly property var topics: [
-        ...Help.topics,
-        ...host.views.filter(view => view.alias).map(view => ({ section: "Aliases", keys: view.alias + "␣", title: view.title, text: `Type “${view.alias}” and a space to open ${view.title}.`, mode: view.mode })),
-        ...host.userConfig.quicklinks.filter(link => link.keyword).map(link => ({ section: "Quicklinks", keys: link.keyword, title: link.name, text: quicklinkText(link), insert: link.keyword + " " })),
-        ...host.userConfig.snippets.filter(snippet => snippet.keyword).map(snippet => ({ section: "Snippets", keys: snippet.keyword, title: snippet.name, text: snippet.text, insert: snippet.keyword }))
-    ]
+    readonly property var topics: Help.topics.concat(
+        host.views.filter(view => view.alias).map(view => ({ section: "Aliases", keys: view.alias + "␣", title: view.title, text: `Type “${view.alias}” and a space to open ${view.title}.`, mode: view.mode })),
+        host.userConfig.quicklinks.filter(link => link.keyword).map(link => ({ section: "Quicklinks", keys: link.keyword, title: link.name, text: quicklinkText(link), insert: link.keyword + " " })),
+        host.userConfig.snippets.filter(snippet => snippet.keyword).map(snippet => ({ section: "Snippets", keys: snippet.keyword, title: snippet.name, text: snippet.text, insert: snippet.keyword }))
+    )
 
     function quicklinkText(link) {
         if (link.urls)

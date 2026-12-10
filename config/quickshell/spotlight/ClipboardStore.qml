@@ -32,18 +32,48 @@ Scope {
         return /^https?:\/\/\S+$/.test(text.trim()) ? "link" : "text";
     }
 
-    // matching stops at the 200 history entries shown
+    // the entries of the last cliphist list by line (deleted ones drop out at
+    // the next), held in a plain object so a parse changes no property
+    readonly property var parsed: ({ lines: Object.create(null) })
+
+    function entryOf(line) {
+        const tab = line.indexOf("\t");
+        const preview = line.slice(tab + 1);
+        const type = typeOf(preview);
+        const image = type === "image" ? preview.match(/binary data (.+?) (\w+) (\d+x\d+)/) : null;
+        const title = image ? `Image ${image[3]}` : preview;
+        const hint = image ? `${image[2]} · ${image[1]}` : type === "link" ? "Link" : "";
+        return { id: line.slice(0, tab), line, preview, type, image: !!image, title, hint, haystack: Search.fold(title + " " + hint) };
+    }
+
     // the pinned rows, made once a load
     readonly property var pinList: pins.items.map(pin => {
         const type = pin.image ? "image" : typeOf(pin.text);
         return { key: "pin:" + pin.name, kind: "pin", store: root, section: "Pinned", pin, type, title: pin.image ? "Pinned image" : pin.text.split("\n")[0], hint: "Pinned", icon: pin.image ? "image-x-generic" : "edit-paste", thumb: pin.image ? "file://" + pin.path : "" };
     })
 
+    // one row per history entry, made again when the history or its thumbs
+    // change, so a keystroke hands the list the same rows
+    readonly property var made: {
+        void history.items;
+        void thumbsReady;
+        return Object.create(null);
+    }
+
+    // at most the 200 newest matches, of which the rows in sight and more
+    // (host.depth, grown as the list scrolls), as the apps view lists them
     function items(tokens) {
         const shown = entry => (filter === "all" || entry.type === filter) && Spot.matches(entry.title + " " + (entry.hint ?? ""), tokens, false);
-        const recent = Spot.take(Search.matching(history.items, "clipboard", entry => entry.haystack, tokens, false), entry => filter === "all" || entry.type === filter, 200)
-            .map(entry => ({ key: "clip:" + entry.id, kind: "clip", store: root, section: "History", entry, type: entry.type, title: entry.title, hint: entry.hint, icon: entry.type === "image" ? "image-x-generic" : entry.type === "link" ? "web-browser" : "edit-paste", thumb: entry.image && thumbsReady ? `file://${thumbDir}/${entry.id}` : "" }));
-        return pinList.filter(shown).concat(recent);
+        const limit = Math.min(200, host.depth);
+        const recent = Spot.take(Search.matching(history.items, "clipboard", entry => entry.haystack, tokens, false), entry => filter === "all" || entry.type === filter, limit + 1);
+        const rows = [];
+        for (let index = 0; index < recent.length && index < limit; index++) {
+            const entry = recent[index];
+            rows.push(made[entry.id] ?? (made[entry.id] = { key: "clip:" + entry.id, kind: "clip", store: root, section: "History", entry, type: entry.type, title: entry.title, hint: entry.hint, icon: entry.type === "image" ? "image-x-generic" : entry.type === "link" ? "web-browser" : "edit-paste", thumb: entry.image && thumbsReady ? `file://${thumbDir}/${entry.id}` : "" }));
+        }
+        const list = pinList.filter(shown).concat(rows);
+        list.more = limit < 200 && recent.length > limit;
+        return list;
     }
 
     function describe(item) {
@@ -108,15 +138,24 @@ Scope {
         id: history
         maxAge: 0
         command: ["cliphist", "list"]
-        parse: output => output.split("\n").filter(line => line.includes("\t")).map(line => {
-            const tab = line.indexOf("\t");
-            const preview = line.slice(tab + 1);
-            const type = root.typeOf(preview);
-            const image = type === "image" ? preview.match(/binary data (.+?) (\w+) (\d+x\d+)/) : null;
-            const title = image ? `Image ${image[3]}` : preview;
-            const hint = image ? `${image[2]} · ${image[1]}` : type === "link" ? "Link" : "";
-            return { id: line.slice(0, tab), line, preview, type, image: !!image, title, hint, haystack: Search.fold(title + " " + hint) };
-        })
+        // a line never changes (cliphist's ids only grow), so the entries of the
+        // last list are kept by line and only what was copied since is parsed
+        parse: output => {
+            const known = root.parsed.lines;
+            const kept = Object.create(null);
+            const entries = [];
+            const lines = output.split("\n");
+            for (let index = 0; index < lines.length; index++) {
+                const line = lines[index];
+                if (!line.includes("\t"))
+                    continue;
+                const entry = known[line] ?? root.entryOf(line);
+                kept[line] = entry;
+                entries.push(entry);
+            }
+            root.parsed.lines = kept;
+            return entries;
+        }
         // not for the empty list it starts with: that would delete every thumb
         onItemsChanged: if (loadedAt) thumbs.refresh()
     }

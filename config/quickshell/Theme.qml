@@ -7,15 +7,22 @@ import QtQuick
 // light/dark variant, chosen from the wallpaper brightness behind it. The awww
 // wallpaper scripts write `date=`/`player=`/`system=` (light|dark) into
 // theme.state, which FileView watches live, plus `strip=`: the mean colours of
-// the wallpaper's left edge, top to bottom, behind the gauges. Colours are
-// functions of a `dark` bool so each widget can resolve its own palette.
+// the wallpaper's left edge, top to bottom, behind the gauges, `wall=`: the
+// image wall.set points to, and `thumb=`: a small copy of it (see Wallpaper).
+// Colours are functions of a `dark` bool so each widget can resolve its own
+// palette.
 Singleton {
     id: root
 
-    property bool dateDark: true
-    property bool playerDark: true
-    property bool systemDark: true
-    property var strip: []
+    // a binding on the file's text, which blocks until loaded, so the first
+    // read already has it; a missing file reads as "", all dark
+    readonly property var parsed: parseState(stateFile.text())
+    readonly property bool dateDark: parsed.dateDark
+    readonly property bool playerDark: parsed.playerDark
+    readonly property bool systemDark: parsed.systemDark
+    readonly property var strip: parsed.strip
+    readonly property string wall: parsed.wall
+    readonly property string thumb: parsed.thumb
 
     FileView {
         id: stateFile
@@ -23,17 +30,7 @@ Singleton {
         watchChanges: true
         blockLoading: true
         // rewritten after each wallpaper change, so the gauges take its hues
-        onFileChanged: {
-            reload();
-            Wallpaper.refresh();
-        }
-        onLoaded: root.parseState(text())
-        onLoadFailed: {
-            root.dateDark = true;
-            root.playerDark = true;
-            root.systemDark = true;
-            root.strip = [];
-        }
+        onFileChanged: reload()
     }
 
     // global light/dark mode chosen by eyes-theme (drives the rofi-style menus)
@@ -53,11 +50,19 @@ Singleton {
             const m = t.match(new RegExp(key + "\\s*=\\s*(\\w+)"));
             return m ? (m[1].toLowerCase() !== "light") : true;
         }
-        root.dateDark = zone("date");
-        root.playerDark = zone("player");
-        root.systemDark = zone("system");
+        function path(key) {
+            const m = t.match(new RegExp("^" + key + "=(.+)$", "m"));
+            return m ? m[1] : "";
+        }
         const m = t.match(/strip\s*=\s*([#0-9a-fA-F,]+)/);
-        root.strip = m ? m[1].split(",") : [];
+        return {
+            dateDark: zone("date"),
+            playerDark: zone("player"),
+            systemDark: zone("system"),
+            strip: m ? m[1].split(",") : [],
+            wall: path("wall"),
+            thumb: path("thumb")
+        };
     }
 
     // palette: each colour is a function of `d` (dark?) → eyes-dark : eyes-light

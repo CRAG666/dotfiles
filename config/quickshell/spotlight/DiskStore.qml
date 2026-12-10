@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import qs
 
@@ -40,7 +41,6 @@ Scope {
     function items(tokens) {
         return volumes.items
             .filter(volume => Spot.matches(`${volume.label} ${volume.drive} ${volume.device}`, tokens))
-            .sort((a, b) => rank(a) - rank(b))
             .map(volume => ({ key: "disk:" + volume.device, kind: "disk", store: root, volume, title: volume.label || volume.drive || Spot.basename(volume.device), hint: `${status(volume)} · ${filesystem(volume)}`, icon: icon(volume) }));
     }
 
@@ -101,12 +101,31 @@ Scope {
     Source {
         id: volumes
         request: ["disks"]
+        // ordered by rank once a load, each rank in the helper's order: a
+        // stable counting sort, where V4's sort would shuffle equal ranks
+        parse: output => {
+            const found = output.trim() ? JSON.parse(output) : [];
+            const ranks = [[], [], []];
+            for (let index = 0; index < found.length; index++)
+                ranks[root.rank(found[index])].push(found[index]);
+            return ranks[0].concat(ranks[1], ranks[2]);
+        }
+    }
+
+    // udisks tells of every drive plugged or unplugged and every volume
+    // mounted, unlocked or gone while the view is open; a burst of its lines
+    // loads the list once, when it settles
+    Process {
+        running: root.host.shown && root.host.mode === "disks"
+        command: ["udisksctl", "monitor"]
+        stdout: SplitParser {
+            onRead: settle.restart()
+        }
     }
 
     Timer {
-        running: root.host.shown && root.host.mode === "disks"
-        interval: 2000
-        repeat: true
+        id: settle
+        interval: 300
         onTriggered: volumes.reload()
     }
 }

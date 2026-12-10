@@ -41,8 +41,6 @@ Scope {
     function show(newKind, newLevel, newMuted) {
         if (!armed)
             return;
-        if (!shown)
-            Wallpaper.refresh();
         kind = newKind;
         level = Math.max(0, Math.min(1, newLevel));
         muted = newMuted;

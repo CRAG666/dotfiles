@@ -1,38 +1,21 @@
 pragma Singleton
 import Quickshell
-import Quickshell.Io
 import QtQuick
 
 // The current awww wallpaper (wall.set symlink) and a pastel tint lifted from
 // its most saturated colour, so the lock and launchers match any wallpaper,
 // and the desktop gauges' colours from its hues and the colour behind each.
-// The url never changes when wall.set is repointed, so a resident window calls
-// refresh() as it opens, and Theme when theme.state is rewritten: the revision
-// bumps, and the image reloads, only when the link now points elsewhere.
+// The link's url never changes when wall.set is repointed, so the image is
+// loaded from the link's target, which awwwallpaper.sh writes into theme.state
+// after each change (the link itself until it has): it reloads only when the
+// link points elsewhere, and the image cache never holds one image under
+// another's url. The colours come from the small copy it writes there too,
+// instead of two more decodes of the image.
 Singleton {
     id: root
     readonly property string link: Quickshell.env("HOME") + "/.config/awww/wall.set"
-    property int revision: 0
-    readonly property string source: "file://" + link + (revision ? "?" + revision : "")
-
-    function refresh() {
-        target.running = true;
-    }
-
-    Process {
-        id: target
-        property string path: ""
-        running: true
-        command: ["readlink", "-f", root.link]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const path = text.trim();
-                if (target.path && path !== target.path)
-                    root.revision++;
-                target.path = path;
-            }
-        }
-    }
+    readonly property string source: "file://" + (Theme.wall ? Theme.wall.split("/").map(encodeURIComponent).join("/") : link)
+    readonly property string colorSource: Theme.thumb ? "file://" + Theme.thumb + "?" + encodeURIComponent(Theme.wall) : source
 
     readonly property color vivid: {
         let best = Qt.hsla(0, 0, 0.8, 1);
@@ -174,14 +157,14 @@ Singleton {
 
     ColorQuantizer {
         id: palette
-        source: root.source
+        source: root.colorSource
         depth: 3
         rescaleSize: 64
     }
 
     ColorQuantizer {
         id: huePalette
-        source: root.source
+        source: root.colorSource
         depth: 5
         rescaleSize: 64
     }

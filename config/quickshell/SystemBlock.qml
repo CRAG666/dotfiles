@@ -12,6 +12,15 @@ Column {
     property var colors
     readonly property var backs: [Wallpaper.behind(cpu), Wallpaper.behind(ram), Wallpaper.behind(temp), Wallpaper.behind(net)]
     spacing: 22 * u
+    // as wide as the widest uptime it shows in practice, so its text changing
+    // width neither resizes the layer and its halo nor shifts the gauges
+    width: Math.max(implicitWidth, uptimeGlyph.implicitWidth + uptime.spacing + widestUptime.advanceWidth)
+
+    TextMetrics {
+        id: widestUptime
+        font: uptimeText.font
+        text: "9 days, 20 hours, 49 minutes"
+    }
 
     CircleStat {
         id: cpu
@@ -53,9 +62,10 @@ Column {
 
     // uptime
     Row {
+        id: uptime
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8 * u
-        WText { anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: ""; font.family: Theme.mono; font.pixelSize: 16 * root.u; color: Theme.yellow(root.dark) }
-        WText { anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: SysInfo.uptime; font.pixelSize: 14 * root.u }
+        WText { id: uptimeGlyph; anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: ""; font.family: Theme.mono; font.pixelSize: 16 * root.u; color: Theme.yellow(root.dark) }
+        WText { id: uptimeText; anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: SysInfo.uptime; font.pixelSize: 14 * root.u }
     }
 }

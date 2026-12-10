@@ -25,13 +25,17 @@ Scope {
         notes.load();
     }
 
+    // the bookmarks' are categoryList's titles, sorted once a load already
     function categories(source) {
+        if (source === bookmarks)
+            return categoryList.map(item => item.title);
         return Spot.unique(source.items.map(entry => entry.category)).sort((a, b) => a.localeCompare(b));
     }
 
-    // made once a load, not for every match at every keystroke
-    readonly property var bookmarkList: bookmarks.items.map(entry => ({ key: "bookmark:" + entry.id, kind: "bookmark", store: root, entry, title: entry.title, hint: entry.category + " · " + entry.body.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), icon: "web-browser" }))
-    readonly property var noteList: notes.items.map(entry => ({ key: "note:" + entry.id, kind: "note", store: root, entry, title: entry.title, hint: entry.category, icon: "accessories-text-editor" }))
+    // made once a load, not for every match at every keystroke; `order` is the
+    // place in the list, by which matching() merges its two halves
+    readonly property var bookmarkList: bookmarks.items.map((entry, order) => ({ key: "bookmark:" + entry.id, kind: "bookmark", store: root, entry, order, title: entry.title, hint: entry.category + " · " + entry.body.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), icon: "web-browser" }))
+    readonly property var noteList: notes.items.map((entry, order) => ({ key: "note:" + entry.id, kind: "note", store: root, entry, order, title: entry.title, hint: entry.category, icon: "accessories-text-editor" }))
 
     // grouped in one pass over the bookmarks, not one per category
     readonly property var categoryList: {
@@ -60,7 +64,8 @@ Scope {
 
     // the items whose title and category match loosely or whose URL or note
     // text match exactly, in their order; each half keeps its answers (Search.matching).
-    // Both halves follow the items' order, so one walk merges them
+    // Both halves follow the items' order, so their `order` merges them in
+    // one walk over the matches alone
     function matching(items, tokens) {
         const named = Search.matching(items, "name", item => item.entry.name, tokens);
         const written = Search.matching(items, "haystack", item => item.entry.haystack, tokens, false);
@@ -68,28 +73,31 @@ Scope {
             return named.length ? named : written;
         const merged = [];
         let fromNamed = 0, fromWritten = 0;
-        for (let index = 0; index < items.length && (fromNamed < named.length || fromWritten < written.length); index++) {
-            const item = items[index];
-            const isNamed = named[fromNamed] === item, isWritten = written[fromWritten] === item;
-            if (isNamed)
+        while (fromNamed < named.length || fromWritten < written.length) {
+            const next = named[fromNamed], other = written[fromWritten];
+            if (!other || next && next.order < other.order) {
+                merged.push(next);
                 fromNamed++;
-            if (isWritten)
+            } else {
+                merged.push(other);
+                if (next === other)
+                    fromNamed++;
                 fromWritten++;
-            if (isNamed || isWritten)
-                merged.push(item);
+            }
         }
         return merged;
     }
 
+    // with the text each is found by folded once, so a keystroke only matches them
+    readonly property var commandList: [
+        { action: "add-bookmark", title: "Add Bookmark", icon: "bookmark-new" },
+        { action: "create-note", title: "Create Note", icon: "document-new" },
+        { action: "rename-bookmarks", title: "Rename Bookmark Category", icon: "folder" },
+        { action: "rename-notes", title: "Rename Note Category", icon: "folder" }
+    ].map(command => Object.assign({ key: "library:" + command.action, kind: "libraryCommand", store: root, text: Search.fold(command.title) }, command))
+
     function commandItems(tokens) {
-        return [
-            { action: "add-bookmark", title: "Add Bookmark", icon: "bookmark-new" },
-            { action: "create-note", title: "Create Note", icon: "document-new" },
-            { action: "rename-bookmarks", title: "Rename Bookmark Category", icon: "folder" },
-            { action: "rename-notes", title: "Rename Note Category", icon: "folder" }
-        ]
-            .filter(command => Spot.matches(command.title, tokens))
-            .map(command => Object.assign({ key: "library:" + command.action, kind: "libraryCommand", store: root }, command));
+        return Search.matching(commandList, "commands", item => item.text, tokens);
     }
 
     function describe(item) {

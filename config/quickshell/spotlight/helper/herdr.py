@@ -19,15 +19,33 @@ def output(*argv: str) -> str:
 
 
 # the window's spaces, tabs and panes, and each live terminal's program and
-# folder by address; empty while the window is closed
+# folder by address; empty while the window is closed. Both lists are asked for
+# at once, as the view polls them every 2 s
 def herdr_snapshot() -> dict:
-    app = subprocess.run([APP, "ls"], check=False, capture_output=True, text=True)
+    # a missing core matters only while the window is open, as before
+    try:
+        core = subprocess.Popen(
+            [CORE, "ls", "--json"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+    except FileNotFoundError:
+        core = None
+    try:
+        app = subprocess.run([APP, "ls"], check=False, capture_output=True, text=True)
+    finally:
+        listed, problem = core.communicate() if core else ("", f"{CORE} not found")
     if app.returncode:
         return {"spaces": [], "terminals": {}, "open": False}
-    terminals = json.loads(output(CORE, "ls", "--json"))["terminals"]
+    if core is None or core.returncode:
+        sys.exit(problem.strip() or listed.strip() or f"{CORE} failed")
     return {
         "spaces": json.loads(app.stdout)["spaces"],
-        "terminals": {terminal["address"]: terminal for terminal in terminals},
+        "terminals": {
+            terminal["address"]: terminal
+            for terminal in json.loads(listed)["terminals"]
+        },
         "open": True,
     }
 

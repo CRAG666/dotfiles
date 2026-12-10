@@ -11,9 +11,11 @@ Scope {
     property var entries: ({})   // alias → { key, kind, title }
     readonly property var aliasesByKey: {
         const index = Object.create(null);
-        for (const alias of Object.keys(entries))
-            if (!(entries[alias].key in index))
-                index[entries[alias].key] = alias;
+        const known = entries;
+        const names = Object.keys(known);
+        for (let at = 0; at < names.length; at++)
+            if (!(known[names[at]].key in index))
+                index[known[names[at]].key] = names[at];
         return index;
     }
 
@@ -39,8 +41,11 @@ Scope {
     // Qt's JavaScript has no Object.fromEntries
     function without(key) {
         const kept = {};
-        for (const alias of Object.keys(entries).filter(alias => entries[alias].key !== key))
-            kept[alias] = entries[alias];
+        const known = entries;
+        const names = Object.keys(known);
+        for (let at = 0; at < names.length; at++)
+            if (known[names[at]].key !== key)
+                kept[names[at]] = known[names[at]];
         return kept;
     }
 

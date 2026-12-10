@@ -60,7 +60,17 @@ Scope {
         return Search.matching(source.items, "agenda", event => event.text, tokens);
     }
 
+    // each day's label, worked out once a day rather than at every keystroke
+    readonly property var labels: {
+        void today;
+        return Object.create(null);
+    }
+
     function dayLabel(day) {
+        return labels[day] ?? (labels[day] = labelOf(day));
+    }
+
+    function labelOf(day) {
         const date = new Date(day + "T00:00:00");
         const offset = Math.round((date.getTime() - new Date(today + "T00:00:00").getTime()) / 86400000);
         return offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : Qt.formatDate(date, "dddd d MMM");
@@ -71,13 +81,18 @@ Scope {
     function sections(tokens) {
         const events = matching(tokens).filter(event => tokens.length || !finished(event));
         const byDay = Object.create(null);
-        for (const event of events) {
+        for (let index = 0; index < events.length; index++) {
+            const event = events[index];
             if (!(event.date in byDay))
                 byDay[event.date] = [];
             byDay[event.date].push(event);
         }
         const days = [["Overdue", events.filter(overdue).map(item)]];
-        for (const day of Object.keys(byDay).filter(day => day >= today)) {
+        const dates = Object.keys(byDay);
+        for (let index = 0; index < dates.length; index++) {
+            const day = dates[index];
+            if (day < today)
+                continue;
             const label = dayLabel(day);
             const shown = byDay[day].filter(event => tokens.length || !event.recurring || label === "Today" || label === "Tomorrow");
             days.push([label, shown.map(item)]);
@@ -100,8 +115,11 @@ Scope {
             .map(item);
     }
 
+    // with the text it is found by folded once, so a keystroke only matches it
+    readonly property var commandList: [{ key: "agenda:new", kind: "agendaNew", store: root, title: "New Agenda Event", icon: "appointment-new", text: Search.fold("New Agenda Event") }]
+
     function commandItems(tokens) {
-        return Spot.matches("New Agenda Event", tokens) ? [{ key: "agenda:new", kind: "agendaNew", store: root, title: "New Agenda Event", icon: "appointment-new" }] : [];
+        return Search.matching(commandList, "commands", item => item.text, tokens);
     }
 
     function describe(item) {

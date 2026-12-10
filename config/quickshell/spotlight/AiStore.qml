@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // pi with the model and thinking level of spotlight.json's `ai`: "Ask pi"
 // answers any search in place, and the AI commands from spotlight.json rewrite
@@ -41,10 +42,12 @@ Scope {
         return turns.map(turn => `\n\n---\n\n**${turn.question}**\n\n${turn.answer}`).join("");
     }
 
+    // made again only when the commands or the selection change, each with the
+    // text it is found by folded, so a keystroke only matches them
+    readonly property var commandList: (host.userConfig.aiCommands ?? []).map(command => ({ key: "aicmd:" + command.name, kind: "aiCommand", store: root, command, title: command.name, hint: host.selectedText ? "on selection" : "nothing selected", glyph: "✦", text: Search.fold(command.name) }))
+
     function commandItems(tokens) {
-        return (host.userConfig.aiCommands ?? [])
-            .filter(command => Spot.matches(command.name, tokens))
-            .map(command => ({ key: "aicmd:" + command.name, kind: "aiCommand", store: root, command, title: command.name, hint: host.selectedText ? "on selection" : "nothing selected", glyph: "✦" }));
+        return Search.matching(commandList, "commands", item => item.text, tokens);
     }
 
     function describe(item) {

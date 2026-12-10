@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // The notification history kept by the shell's server (notifications/), newest
 // first. Enter opens the notification's link or copies its text, Ctrl+X forgets
@@ -20,8 +21,7 @@ Scope {
     }
 
     function items(tokens) {
-        return saved.items
-            .filter(entry => Spot.matches(`${entry.app} ${entry.summary} ${entry.body}`, tokens, false))
+        return Search.matching(saved.items, "notifications", entry => entry.text, tokens, false)
             .map(entry => ({ key: "notification:" + entry.id, kind: "notification", store: root, entry, title: entry.summary || entry.app, hint: Spot.ago(entry.time), icon: entry.icon || "dialog-information" }));
     }
 
@@ -70,6 +70,14 @@ Scope {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.saved = JSON.parse(text())
+        // the text an entry is found by, folded once as it loads
+        onLoaded: {
+            const saved = JSON.parse(text());
+            for (let index = 0; index < saved.items.length; index++) {
+                const entry = saved.items[index];
+                entry.text = Search.fold(`${entry.app} ${entry.summary} ${entry.body}`);
+            }
+            root.saved = saved;
+        }
     }
 }

@@ -91,29 +91,53 @@ function queryShape(queryTokens) {
 
 const shapes = generations(10000);
 
-// the compact form, words and initials of a text, kept between keystrokes
+// the compact form and letters of a text, kept between keystrokes
 function shape(text) {
     return shapes.young[text] || cached(shapes, text, shapeOf);
 }
 
 function shapeOf(text) {
-    const words = text.split(/[^a-z0-9]+/).filter(word => word).slice(0, 40);
-    return { compact: text.replace(/[^a-z0-9]+/g, ""), words, wordMasks: words.map(charMask), initials: words.length <= 12 ? words.map(word => word[0]).join("") : "", mask: charMask(text) };
+    return { compact: text.replace(/[^a-z0-9]+/g, ""), mask: charMask(text) };
+}
+
+const wordShapes = generations(10000);
+
+// the first 40 words of a text and their initials, kept apart: only loose
+// matching reads them, and a long text (a note's body) need not be split whole
+function wordShape(text) {
+    return wordShapes.young[text] || cached(wordShapes, text, wordShapeOf);
+}
+
+function wordShapeOf(text) {
+    const words = [];
+    const pattern = /[a-z0-9]+/g;
+    let found;
+    while (words.length < 40 && (found = pattern.exec(text)) !== null)
+        words.push(found[0]);
+    return { words, wordMasks: words.map(charMask), initials: words.length <= 12 ? words.map(word => word[0]).join("") : "" };
 }
 
 const tokenShapes = generations(1000);
 
 // `positions`: for each of the token's letters, a bit at each place it holds,
-// for the bit-parallel edit distance
+// for the bit-parallel edit distance; indexed by character code, which makes
+// no one-letter string per letter, with `extra` for codes past ASCII (folded
+// text keeps ß, ł, CJK…)
 function tokenShape(token) {
     return tokenShapes.young[token] || cached(tokenShapes, token, tokenShapeOf);
 }
 
 function tokenShapeOf(token) {
-    const positions = Object.create(null);
-    for (let index = 0; index < Math.min(token.length, 32); index++)
-        positions[token[index]] = (positions[token[index]] | 0) | 1 << index;
-    return { compact: token.replace(/[^a-z0-9]+/g, ""), mask: charMask(token), positions };
+    const positions = new Array(128).fill(0);
+    const extra = Object.create(null);
+    for (let index = 0; index < Math.min(token.length, 32); index++) {
+        const code = token.charCodeAt(index);
+        if (code < 128)
+            positions[code] |= 1 << index;
+        else
+            extra[code] = (extra[code] | 0) | 1 << index;
+    }
+    return { compact: token.replace(/[^a-z0-9]+/g, ""), mask: charMask(token), positions, extra };
 }
 
 // a bit for each letter and digit a text holds (the digits share six bits):
@@ -160,7 +184,7 @@ function tokenScore(text, token, loose) {
         return 0;
     if (!missing && wanted.compact && found.compact.includes(wanted.compact))
         return 0.7;
-    return loose ? looseScore(found, token, wanted.mask, missing) : 0;
+    return loose ? looseScore(wordShape(text), token, wanted.mask, missing) : 0;
 }
 
 // with letters `missing` from the text, only a typo can match
@@ -214,12 +238,13 @@ function within(token, word, limit, length = word.length) {
 // `closest`: the least distance to any start of `word` instead, the least
 // value the bottom row of the table takes
 function distance(token, word, length = word.length, closest = false) {
-    const positions = tokenShape(token).positions;
+    const { positions, extra } = tokenShape(token);
     const last = 1 << token.length - 1;
     let vertical = ~0, verticalDown = 0, diagonal = 0, previousMatches = 0, score = token.length;
     let least = score;
     for (let index = 0; index < length; index++) {
-        const matches = positions[word[index]] | 0;
+        const code = word.charCodeAt(index);
+        const matches = code < 128 ? positions[code] : extra[code] | 0;
         const swapped = (~diagonal & matches) << 1 & previousMatches;
         diagonal = ((matches & vertical) + vertical ^ vertical) | matches | verticalDown | swapped;
         let horizontal = verticalDown | ~(diagonal | vertical);
@@ -306,7 +331,7 @@ function matching(items, name, textOf, queryTokens, loose = true) {
     for (let index = 0; index < candidates.length; index++) {
         const text = textOf(candidates[index]);
         if (narrowing) {
-            if (!queryTokens.every(token => possible(text, token)))
+            if (!possibleAll(text, queryTokens))
                 continue;
             kept.push(candidates[index]);
         }
@@ -329,8 +354,10 @@ function possible(text, token) {
     if (token.length <= 2 || token.length > 32 || text.indexOf(token) >= 0)
         return true;
     const wanted = tokenShape(token);
-    const found = shape(text);
-    if (wanted.compact && found.compact.includes(wanted.compact) || found.initials.includes(token))
+    if (wanted.compact && shape(text).compact.includes(wanted.compact))
+        return true;
+    const found = wordShape(text);
+    if (found.initials.includes(token))
         return true;
     const first = token.charCodeAt(0);
     for (let index = 0; index < found.words.length; index++) {
@@ -341,6 +368,15 @@ function possible(text, token) {
             return true;
     }
     return false;
+}
+
+// queryTokens.every(token => possible(text, token)), with no closure made for
+// every candidate
+function possibleAll(text, queryTokens) {
+    for (let index = 0; index < queryTokens.length; index++)
+        if (!possible(text, queryTokens[index]))
+            return false;
+    return true;
 }
 
 function answersOf(items, name) {

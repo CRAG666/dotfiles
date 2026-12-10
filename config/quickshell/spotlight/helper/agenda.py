@@ -7,7 +7,7 @@ import sys
 import unicodedata
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
-from functools import wraps
+from functools import lru_cache, wraps
 from pathlib import Path
 
 from paths import HOME
@@ -176,30 +176,45 @@ def norg_workspaces() -> dict[str, Path]:
     }
 
 
+# each .norg file under a folder by path, with its (mtime_ns, size)
+Stamps = dict[str, tuple[int, int]]
+
+
+# what folder.rglob("*.norg") finds, with each file's stamp: os.scandir tells
+# folders apart by the listing alone, where rglob and Path.stat took ~2 ms more
+def norg_files(folder: str, found: Stamps) -> Stamps:
+    try:
+        entries = os.scandir(folder)
+    except OSError:
+        return found  # as for rglob, a folder that cannot be read holds nothing
+    with entries:
+        for entry in entries:
+            if entry.name.endswith(".norg"):
+                stat = entry.stat()
+                found[entry.path] = (stat.st_mtime_ns, stat.st_size)
+            if entry.is_dir(follow_symlinks=False):
+                norg_files(entry.path, found)
+    return found
+
+
 # `read`'s last answer per arguments while the day, the workspaces and each
 # .norg file's mtime and size stay the same: Spotlight asks for the agenda and
-# the tasks at every opening, and reading ~100 files cost ~60 ms of it
+# the tasks at every opening, and reading ~100 files cost ~60 ms of it. `read`
+# gets the day and each workspace's name and files, walked once for both
 def norg_cached(read: Callable[..., list[dict]]) -> Callable[..., list[dict]]:
     answers: dict[tuple, tuple[tuple, list[dict]]] = {}
 
     @wraps(read)
     def cached(*args: str) -> list[dict]:
-        workspaces = norg_workspaces()
         signature = (
             datetime.now().astimezone().date(),
-            tuple(sorted((name, str(folder)) for name, folder in workspaces.items())),
-            tuple(
-                sorted(
-                    (str(path), stat.st_mtime_ns, stat.st_size)
-                    for folder in workspaces.values()
-                    if folder.is_dir()
-                    for path in folder.rglob("*.norg")
-                    for stat in (path.stat(),)
-                )
-            ),
+            [
+                (name, norg_files(str(folder), {}))
+                for name, folder in norg_workspaces().items()
+            ],
         )
         if args not in answers or answers[args][0] != signature:
-            answers[args] = (signature, read(*args))
+            answers[args] = (signature, read(*signature, *args))
         return answers[args][1]
 
     return cached
@@ -228,12 +243,27 @@ def is_schedule(lines: list[str]) -> bool:
 #   `- ( |@ Sat, 17 Oct 2026 16:00) Call` happens then, `( |> …)` starts then
 #   and `( |< …)` is due then (and overdue while not done)
 @norg_cached
-def agenda(days: str = "14") -> list[dict]:
-    today = datetime.now().astimezone().date()
+def agenda(
+    today: date, workspaces: list[tuple[str, Stamps]], days: str = "14"
+) -> list[dict]:
     until = today + timedelta(days=int(days))
+    files = [(path, stamp) for _, found in workspaces for path, stamp in found.items()]
+    events = []
+    # in path order, which breaks the final sort's ties
+    for path, stamp in sorted(files, key=lambda file: Path(file[0])):
+        events += agenda_events(path, stamp, today, until)
+    return sorted(events, key=lambda event: (event["date"], event["start"] or "~"))
+
+
+# a file's part of the agenda; the stamp keys the cache, so after an edit only
+# the files it changed are parsed again
+@lru_cache(maxsize=1024)
+def agenda_events(
+    path: str, stamp: tuple[int, int], today: date, until: date
+) -> list[dict]:
     events = []
 
-    def add(day, text, kind, path, number, recurring=False):
+    def add(day, text, kind, number, recurring=False):
         start = end = ""
         if span := NORG_SPAN.match(text):
             start, end, text = (
@@ -251,13 +281,13 @@ def agenda(days: str = "14") -> list[dict]:
                 "kind": kind,
                 "recurring": recurring,
                 "link": link,
-                "file": str(path),
+                "file": path,
                 "line": number,
             }
         )
 
     # whether the task has a date, adding those within the window
-    def dated(task, path, number):
+    def dated(task, number):
         _, details, title = task
         found = False
         for detail in details:
@@ -267,95 +297,99 @@ def agenda(days: str = "14") -> list[dict]:
             found = True
             day, time = when
             if today <= day < until or (kind == "due" and day < today):
-                add(day, f"/{time}/ {title}" if time else title, kind, path, number)
+                add(day, f"/{time}/ {title}" if time else title, kind, number)
         return found
 
-    folders = [folder for folder in norg_workspaces().values() if folder.is_dir()]
-    for path in sorted(path for folder in folders for path in folder.rglob("*.norg")):
-        lines = path.read_text(errors="replace").splitlines()
-        schedule = is_schedule(lines)
-        context = None  # (heading level, weekday index or date)
-        for number, line in enumerate(lines, 1):
-            # outside a schedule only dated tasks count, and their date follows a "|"
-            if not schedule and "|" not in line:
+    lines = Path(path).read_text(errors="replace").splitlines()
+    schedule = is_schedule(lines)
+    context = None  # (heading level, weekday index or date)
+    for number, line in enumerate(lines, 1):
+        # outside a schedule only dated tasks count, and their date follows a "|"
+        if not schedule and "|" not in line:
+            continue
+        heading = NORG_HEADING.match(line)
+        if heading:
+            level, text = len(heading[1]), heading["text"]
+            if schedule and (weekday := fold(text)) in WEEKDAYS:
+                context = (level, WEEKDAYS[weekday])
+            elif schedule and (when := norg_when(text, today)):
+                context = (level, when[0])
+            elif context and level <= context[0]:
+                context = None
+        elif not (item := NORG_ITEM.match(line)):
+            continue
+        text = (heading or item)["text"]
+        if task := norg_task(text):
+            if task[0] in "x_" or dated(task, number):
                 continue
-            heading = NORG_HEADING.match(line)
-            if heading:
-                level, text = len(heading[1]), heading["text"]
-                if schedule and fold(text) in WEEKDAYS:
-                    context = (level, WEEKDAYS[fold(text)])
-                elif schedule and (when := norg_when(text, today)):
-                    context = (level, when[0])
-                elif context and level <= context[0]:
-                    context = None
-            elif not (item := NORG_ITEM.match(line)):
-                continue
-            text = (heading or item)["text"]
-            if task := norg_task(text):
-                if task[0] in "x_" or dated(task, path, number):
-                    continue
-                text = task[2]
-            # a heading is never an entry of the schedule
-            if heading or not context:
-                continue
-            if isinstance(context[1], date):
-                if today <= context[1] < until:
-                    add(context[1], text, "event", path, number)
-            else:
-                # the window's days on that weekday: the first, then every 7th
-                first = today + timedelta(days=(context[1] - today.weekday()) % 7)
-                for offset in range(0, (until - first).days, 7):
-                    add(
-                        first + timedelta(days=offset),
-                        text,
-                        "schedule",
-                        path,
-                        number,
-                        recurring=True,
-                    )
-    return sorted(events, key=lambda event: (event["date"], event["start"] or "~"))
+            text = task[2]
+        # a heading is never an entry of the schedule
+        if heading or not context:
+            continue
+        if isinstance(context[1], date):
+            if today <= context[1] < until:
+                add(context[1], text, "event", number)
+        else:
+            # the window's days on that weekday: the first, then every 7th
+            first = today + timedelta(days=(context[1] - today.weekday()) % 7)
+            for offset in range(0, (until - first).days, 7):
+                add(
+                    first + timedelta(days=offset),
+                    text,
+                    "schedule",
+                    number,
+                    recurring=True,
+                )
+    return events
 
 
 # The open tasks of every workspace, as Morg's task list: by status (urgent, in
 # progress, to do, needs input, on hold, recurring), then soonest due
 @norg_cached
-def tasks() -> list[dict]:
-    today = datetime.now().astimezone().date()
+def tasks(today: date, workspaces: list[tuple[str, Stamps]]) -> list[dict]:
+    found = []
+    for name, files in workspaces:
+        for path in sorted(files, key=Path):
+            found += workspace_tasks(name, path, files[path], today)
+    return sorted(
+        found, key=lambda task: (STATUSES.index(task["status"]), task["due"] or "~")
+    )
+
+
+# a file's open tasks, cached as agenda_events
+@lru_cache(maxsize=1024)
+def workspace_tasks(
+    name: str, path: str, stamp: tuple[int, int], today: date
+) -> list[dict]:
     found = []
 
     def day(details, marker):
         when = norg_when(norg_detail(details, marker) or "", today)
         return when[0].isoformat() if when else ""
 
-    for name, folder in norg_workspaces().items():
-        if not folder.is_dir():
+    lines = Path(path).read_text(errors="replace").splitlines()
+    for number, line in enumerate(lines, 1):
+        if "(" not in line:
             continue
-        for path in sorted(folder.rglob("*.norg")):
-            lines = path.read_text(errors="replace").splitlines()
-            for number, line in enumerate(lines, 1):
-                if "(" not in line:
-                    continue
-                match = NORG_HEADING.match(line) or NORG_ITEM.match(line)
-                if not match or not (task := norg_task(match["text"])):
-                    continue
-                status, details, text = task
-                if status in "x_":
-                    continue
-                found.append(
-                    {
-                        "title": norg_text(text)[0],
-                        "status": status,
-                        "due": day(details, "<"),
-                        "start": day(details, ">"),
-                        "priority": norg_detail(details, "#") or "",
-                        "workspace": name,
-                        "file": str(path),
-                        "line": number,
-                    }
-                )
-    return sorted(
-        found, key=lambda task: (STATUSES.index(task["status"]), task["due"] or "~")
-    )
+        match = NORG_HEADING.match(line) or NORG_ITEM.match(line)
+        if not match or not (task := norg_task(match["text"])):
+            continue
+        status, details, text = task
+        if status in "x_":
+            continue
+        found.append(
+            {
+                "title": norg_text(text)[0],
+                "status": status,
+                "due": day(details, "<"),
+                "start": day(details, ">"),
+                "priority": norg_detail(details, "#") or "",
+                "workspace": name,
+                "file": path,
+                "line": number,
+            }
+        )
+    return found
 
 
 def agenda_day(text: str) -> date:

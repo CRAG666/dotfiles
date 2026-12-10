@@ -15,7 +15,7 @@ Scope {
     }
 
     function items(tokens) {
-        return [...pickItem(tokens), ...colors.filter(hex => Spot.matches(hex, tokens)).map(hex => ({ key: "color:" + hex, kind: "color", store: root, title: hex, hint: rgb(hex), swatch: hex }))];
+        return pickItem(tokens).concat(colors.filter(hex => Spot.matches(hex, tokens)).map(hex => ({ key: "color:" + hex, kind: "color", store: root, title: hex, hint: rgb(hex), swatch: hex })));
     }
 
     function rgb(hex) {

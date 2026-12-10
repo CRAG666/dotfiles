@@ -92,16 +92,32 @@ Scope {
 
     // the folder of a typed path, filtered by what follows its last "/" (hidden
     // entries only for a filter starting with "."), folders first; the listing
-    // is sorted once as it arrives, so each keystroke only filters it
+    // is sorted once as it arrives, so each keystroke only filters it. The rows
+    // in sight and more are listed (host.depth, grown as the list scrolls), as
+    // the apps view lists them, each made once a listing
     function browseSections(raw) {
         const filter = raw.slice(raw.lastIndexOf("/") + 1);
         const tokens = Search.tokens(filter);
         const dir = expand(raw.slice(0, raw.lastIndexOf("/") + 1));
         const entries = listing.dir === dir ? listing.entries : [];
-        const shown = Search.matching(entries, "browse", entry => entry.folded, tokens)
-            .filter(entry => filter.startsWith(".") || !entry.name.startsWith("."))
-            .map(entry => fileItem(entry.path, entry.isDir, ""));
+        const hidden = filter.startsWith(".");
+        const limit = host.depth;
+        const kept = Spot.take(Search.matching(entries, "browse", entry => entry.folded, tokens), entry => hidden || !entry.hidden, limit + 1);
+        const shown = [];
+        for (let index = 0; index < kept.length && index < limit; index++) {
+            const entry = kept[index];
+            shown.push(browseMade[entry.path] ?? (browseMade[entry.path] = fileItem(entry.path, entry.isDir, "")));
+        }
+        shown.more = kept.length > limit;
         return [["Buffer", bufferItems(tokens)], [Spot.tilde(dir), shown]];
+    }
+
+    // the browsed folder's rows by path, made again with each listing and
+    // buffer change (a buffered file's hint says so)
+    readonly property var browseMade: {
+        void listing;
+        void buffered;
+        return Object.create(null);
     }
 
     // ← at the end of a browsed path: its parent folder
@@ -179,8 +195,12 @@ Scope {
     // made once an answer, so the keystrokes before the next one remake no rows
     readonly property var contentList: contentHits.map(hit => Object.assign(fileItem(hit.path, false, hit.page ? "p. " + hit.page : ""), { key: "content:" + hit.path, page: hit.page, snippet: hit.snippet }))
 
+    // the rows in sight and more (host.depth, grown as the list scrolls), as
+    // the apps view lists them
     function contentItems() {
-        return contentList;
+        const list = contentList.slice(0, host.depth);
+        list.more = list.length < contentList.length;
+        return list;
     }
 
     function recentItems(tokens, limit) {
@@ -226,20 +246,41 @@ Scope {
         return [...token].map(letter => (variants[letter] ? `[${variants[letter]}]` : letter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) + "\\p{M}*").join("");
     }
 
+    // fd's matching lines, names starting with the first word first, then
+    // names holding it, then the rest, each shortest path first: an item is
+    // made only for a match, and the order is a counting sort on (rank,
+    // length), so equal ones keep fd's order (V4's sort would shuffle them)
     function rank(output, query) {
         const tokens = Search.tokens(query);
         const first = tokens[0] ?? "";
-        return output.split("\n")
-            .filter(line => line)
-            .map(line => {
-                const isDir = line.endsWith("/");
-                const path = isDir ? line.slice(0, -1) : line;
-                const name = Search.fold(Spot.basename(path));
-                const rank = name.startsWith(first) ? 0 : name.includes(first) ? 1 : 2;
-                return Object.assign(fileItem(path, isDir, ""), { folded: Search.fold(path), rank });
-            })
-            .filter(file => Spot.matchesFolded(file.folded, tokens, false))
-            .sort((a, b) => a.rank - b.rank || a.path.length - b.path.length);
+        const lines = output.split("\n");
+        const files = [];
+        let longest = 0;
+        for (let index = 0; index < lines.length; index++) {
+            const line = lines[index];
+            if (!line)
+                continue;
+            const isDir = line.endsWith("/");
+            const path = isDir ? line.slice(0, -1) : line;
+            const folded = Search.fold(path);
+            if (!Spot.matchesFolded(folded, tokens, false))
+                continue;
+            const name = Search.fold(Spot.basename(path));
+            const rank = name.startsWith(first) ? 0 : name.includes(first) ? 1 : 2;
+            files.push(Object.assign(fileItem(path, isDir, ""), { folded, rank }));
+            longest = Math.max(longest, path.length);
+        }
+        const buckets = [];
+        for (let index = 0; index < files.length; index++) {
+            const at = files[index].rank * (longest + 1) + files[index].path.length;
+            (buckets[at] ?? (buckets[at] = [])).push(files[index]);
+        }
+        const ranked = [];
+        for (let at = 0; at < buckets.length; at++)
+            if (buckets[at])
+                for (let index = 0; index < buckets[at].length; index++)
+                    ranked.push(buckets[at][index]);
+        return ranked;
     }
 
     function describe(item) {
@@ -271,7 +312,8 @@ Scope {
             if (error || peekKey !== item.key)
                 return;
             const peeked = JSON.parse(output);
-            const entries = peeked.content.split("\n").filter(line => line).length;
+            // a folder's content is its first entries, counted
+            const entries = item.isDir ? peeked.content.split("\n").filter(line => line).length : 0;
             const size = item.isDir ? `${entries}${entries === 40 ? "+" : ""} ${entries === 1 ? "item" : "items"}` : Spot.formatSize(peeked.bytes);
             const facts = peeked.facts.map(([label, value]) => [label, label === "Duration" && value ? duration(Number(value)) : value]);
             peekFacts = [[item.isDir ? "Contents" : "Size", size], ["Modified", Spot.dateTime(peeked.modified * 1000)]].concat(facts);
@@ -382,15 +424,13 @@ notify-send -t 3000 -i folder "$verb to \${dest##*/}" "$moved of $# files"`, "sh
         parse: output => JSON.parse(output).map(entry => Object.assign(entry, { folded: Search.fold(entry.path) }))
     }
 
-    // the newest finished download: browsers' partial files are left out
+    // the newest finished download, { modified (ms), path } or null, from the
+    // resident helper (helper/system_state.py); browsers' partial files are
+    // left out
     Source {
         id: latestDownload
         maxAge: 5000
-        command: ["sh", "-c", 'find "$1" -maxdepth 1 -type f -not -name "*.part" -not -name "*.crdownload" -not -name ".*" -printf "%T@ %p\\n" | sort -nr | head -n 1', "sh", Spot.home + "/Downloads"]
-        parse: output => {
-            const line = output.trim();
-            return line ? { modified: Number(line.slice(0, line.indexOf(" "))) * 1000, path: line.slice(line.indexOf(" ") + 1) } : null;
-        }
+        request: ["latest-download"]
     }
 
     Lookup {
@@ -412,7 +452,7 @@ notify-send -t 3000 -i folder "$verb to \${dest##*/}" "$moved of $# files"`, "sh
         command: dir => dir ? ["find", dir, "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\t%p\n"] : null
         onDone: output => root.listing = { dir: root.browseDir, entries: output.split("\n").filter(line => line).map(line => {
             const name = Spot.basename(line.slice(2));
-            return { isDir: line[0] === "d", path: line.slice(2), name, folded: Search.fold(name) };
+            return { isDir: line[0] === "d", path: line.slice(2), name, folded: Search.fold(name), hidden: name.startsWith(".") };
         }).sort((a, b) => b.isDir - a.isDir || a.name.localeCompare(b.name)) }
     }
 

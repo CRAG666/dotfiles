@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // Script Commands, Raycast's format: executables in ~/.config/spotlight/scripts whose
 // comment header names them (`# @raycast.title`, or `@spotlight.`), listed
@@ -23,14 +24,17 @@ Scope {
         return script.icon && !/[\/.]/.test(script.icon) ? script.icon : "";
     }
 
+    // made once a load, each with the text it is found by folded, so a
+    // keystroke only matches them
+    readonly property var scriptList: source.items.map(script => ({ key: "script:" + script.path, kind: "script", store: root, script, title: script.title, hint: script.error ? "Broken header" : script.package, icon: "system-run", glyph: glyph(script), confirm: script.confirm, text: Search.fold(`${script.title} ${script.package} ${script.description} script`) }))
+    readonly property var commandList: [{ key: "script:new", kind: "scriptNew", store: root, title: "New Script Command", icon: "document-new", text: Search.fold("New Script Command") }]
+
     function items(tokens) {
-        return source.items
-            .filter(script => Spot.matches(`${script.title} ${script.package} ${script.description} script`, tokens))
-            .map(script => ({ key: "script:" + script.path, kind: "script", store: root, script, title: script.title, hint: script.error ? "Broken header" : script.package, icon: "system-run", glyph: glyph(script), confirm: script.confirm }));
+        return Search.matching(scriptList, "scripts", item => item.text, tokens);
     }
 
     function commandItems(tokens) {
-        return Spot.matches("New Script Command", tokens) ? [{ key: "script:new", kind: "scriptNew", store: root, title: "New Script Command", icon: "document-new" }] : [];
+        return Search.matching(commandList, "commands", item => item.text, tokens);
     }
 
     function describe(item) {

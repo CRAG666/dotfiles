@@ -14,9 +14,6 @@ Scope {
     readonly property var adapter: Bluetooth.defaultAdapter
     property var pairing: null   // the device being paired, connected once paired
 
-    function rank(device) {
-        return device.connected ? 0 : device.paired ? 1 : 2;
-    }
 
     function status(device) {
         if (device.pairing)
@@ -30,12 +27,20 @@ Scope {
         return device.paired ? "Paired" : "Available";
     }
 
-    // unnamed devices in range only show their address
+    // unnamed devices in range only show their address. Connected, paired and
+    // other devices go to their own bucket, which keeps bluez's order (V4's
+    // sort is not stable)
     function items(tokens) {
-        return Bluetooth.devices.values
-            .filter(device => device.deviceName && Spot.matches(device.name, tokens))
-            .sort((a, b) => rank(a) - rank(b))
-            .map(device => ({ key: "bluetooth:" + device.address, kind: "bluetoothDevice", store: root, device, title: device.name, hint: status(device), icon: device.icon || "bluetooth" }));
+        const devices = Bluetooth.devices.values;
+        const connected = [];
+        const paired = [];
+        const other = [];
+        for (let index = 0; index < devices.length; index++) {
+            const device = devices[index];
+            if (device.deviceName && Spot.matches(device.name, tokens))
+                (device.connected ? connected : device.paired ? paired : other).push({ key: "bluetooth:" + device.address, kind: "bluetoothDevice", store: root, device, title: device.name, hint: status(device), icon: device.icon || "bluetooth" });
+        }
+        return connected.concat(paired, other);
     }
 
     function describe(item) {

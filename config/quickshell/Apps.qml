@@ -36,12 +36,20 @@ Singleton {
 
     FileView {
         id: history
+        // set by launch(): setText already changed the text, so the change it
+        // causes on disk needs no reload, which would redo every search
+        property bool written: false
         path: Spot.stateDir + "/launches"
         blockLoading: true
         blockWrites: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        onFileChanged: {
+            if (written)
+                written = false;
+            else
+                reload();
+        }
     }
 
     // the apps `query` finds, as { app, order, score }, in no order
@@ -59,7 +67,11 @@ Singleton {
 
     // the best `limit` apps `query` finds, best first, and whether there are more
     function search(query, limit = Infinity) {
-        const found = matching(query);
+        return first(matching(query), limit);
+    }
+
+    // the best `limit` of what matching() found, as search() returns them
+    function first(found, limit) {
         const best = Spot.firstSorted(found, (a, b) => b.score - a.score || a.order - b.order, limit);
         const apps = best.map(entry => entry.app);
         apps.more = best.length < found.length;
@@ -69,6 +81,7 @@ Singleton {
     function launch(app) {
         const counts = Object.assign({}, launches);
         counts[app.id + ".desktop"] = (counts[app.id + ".desktop"] ?? 0) + 1;
+        history.written = true;
         history.setText(Object.entries(counts).map(([id, count]) => count + " " + id + "\n").join(""));
 
         if (app.runInTerminal)

@@ -13,8 +13,12 @@ Scope {
         list.reload();
     }
 
-    // made once a listing, with the text they are found by folded
-    readonly property var entries: list.items.map(process => ({ key: "process:" + process.pid, kind: "process", store: root, process, title: process.name, hint: `${process.cpu}% · ${Spot.formatSize(process.memory)}`, icon: Spot.iconFor(process.name), confirm: true, text: Search.fold(process.args) }))
+    // made once a listing, with the text they are found by folded, and the icon
+    // looked up once per name (zsh, python… repeat)
+    readonly property var entries: {
+        const icons = Object.create(null);
+        return list.items.map(process => ({ key: "process:" + process.pid, kind: "process", store: root, process, title: process.name, hint: `${process.cpu}% · ${Spot.formatSize(process.memory)}`, icon: icons[process.name] ?? (icons[process.name] = Spot.iconFor(process.name)), confirm: true, text: Search.fold(process.args) }));
+    }
 
     function items(tokens) {
         return Search.matching(entries, "processes", item => item.text, tokens, false).slice(0, 150);
@@ -39,11 +43,18 @@ Scope {
         // the first line is the pid ps runs as, so the listing leaves itself out
         command: ["sh", "-c", 'echo $$; exec ps -u "$(id -u)" -o pid=,pcpu=,rss=,args= --sort=-pcpu']
         parse: output => {
-            const [self, ...lines] = output.split("\n");
-            return lines.filter(line => line.trim()).map(line => {
-                const [pid, cpu, rss, ...args] = line.trim().split(/\s+/);
-                return { pid, cpu, memory: Number(rss) * 1024, args: args.join(" "), name: args[0].split("/").pop() };
-            }).filter(process => process.pid !== self.trim());
+            const lines = output.split("\n");
+            const self = lines[0].trim();
+            const found = [];
+            for (let index = 1; index < lines.length; index++) {
+                const line = lines[index].trim();
+                if (!line)
+                    continue;
+                const fields = line.split(/\s+/);
+                if (fields[0] !== self)
+                    found.push({ pid: fields[0], cpu: fields[1], memory: Number(fields[2]) * 1024, args: fields.slice(3).join(" "), name: fields[3].split("/").pop() });
+            }
+            return found;
         }
     }
 

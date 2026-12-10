@@ -51,6 +51,7 @@ tinymist = "latest"
 "pipx:huggingface_hub" = "latest"
 "cargo:https://github.com/ColinTenaguillo/sonora-tui" = "branch:main"
 "pipx:tiddl" = "latest"
+"github:cvsvensson/typst-redline" = "latest"
 
 [settings]
 minimum_release_age = "0"

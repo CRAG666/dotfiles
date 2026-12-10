@@ -32,6 +32,8 @@ READERS = {
     "disks": ("disks", "disks"),
     "disk-mount": ("disks", "disk_mount"),
     "disk-unlock": ("disks", "disk_unlock"),
+    "system-state": ("system_state", "system_state"),
+    "latest-download": ("system_state", "latest_download"),
 }
 WRITERS = {
     "bookmark-save": ("library", "bookmark_save"),

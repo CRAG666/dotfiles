@@ -235,10 +235,21 @@ Singleton {
         return index;
     }
 
+    // heuristicLookup's answers by name, none included: each scans every desktop
+    // entry. Made anew with the app list, so a change to an entry that is no app
+    // (NoDisplay) shows only once the app list changes
+    readonly property var lookedUp: ({ apps: applications, names: Object.create(null) })
+
     // the desktop entry of an app id or window class; reads the (asynchronously
     // loaded) app list, so callers refresh once it arrives
     function desktopEntry(name) {
-        return entriesByName[name.toLowerCase()] ?? DesktopEntries.heuristicLookup(name);
+        const app = entriesByName[name.toLowerCase()];
+        if (app !== undefined)
+            return app;
+        const known = lookedUp.names;
+        if (!(name in known))
+            known[name] = DesktopEntries.heuristicLookup(name);
+        return known[name];
     }
 
     // distinct values in first-seen order: V4's Set looks values up one by one
@@ -261,7 +272,11 @@ Singleton {
     // the best `limit` are popped, log n each. A list ordered lazily asks for
     // the rows in sight and more as it scrolls, so a keystroke costs O(n + k log n)
     function firstSorted(entries, order, limit) {
-        const heap = entries.slice();
+        return firstSortedInPlace(entries.slice(), order, limit);
+    }
+
+    // the same, reordering `heap` itself: for an array made for the call alone
+    function firstSortedInPlace(heap, order, limit) {
         const sift = (from, size) => {
             const entry = heap[from];
             let at = from;
@@ -323,8 +338,10 @@ Singleton {
         }
         model.values = next;
         // a row it moves keeps its old object, so a changed hint or thumbnail
-        // would stay stale: the same rows again, all in place, take the new ones
-        model.values = next;
+        // would stay stale: the same rows again, all in place, take the new ones.
+        // Rows kept in order (or cut and appended) were all in place already
+        if (moved > 0 && lookups <= diffBudget)
+            model.values = next;
     }
 
     function iconFor(name) {

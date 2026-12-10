@@ -3,32 +3,45 @@
 # Assuan on stdin/stdout and asks Quickshell's auth sheet (Auth.qml) for the
 # passphrase, which comes back through a private fifo, never argv. Without a
 # running shell (a tty, ssh) it hands over to the stock pinentry.
-qs ipc show 2>/dev/null | grep -q '^target pinentry' || exec /usr/bin/pinentry "$@"
+# The shell is found as spotlight.sh finds it, with builtins only: Spotlight's
+# fifo is read by the same process that hosts the sheet. It runs `quickshell
+# ipc`, not `qs`, which ananicy renices to 10 (see spotlight/spotlight.sh).
+shell_fifo=${XDG_RUNTIME_DIR:-/tmp}/spotlight.fifo
+read -r pid 2>/dev/null <"$shell_fifo.pid" && read -r name 2>/dev/null <"/proc/$pid/comm" &&
+    [[ $name == quickshell && -p $shell_fifo ]] || exec /usr/bin/pinentry "$@"
 
 dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/pinentry.XXXXXX") || exit 1
 fifo=$dir/reply
 mkfifo -m 600 "$fifo" || exit 1
-trap 'qs ipc call pinentry close "$fifo" >/dev/null 2>&1; rm -rf "$dir"' EXIT
+# the sheet drops an ask itself once it replies, so only one left unanswered
+# (gpg-agent cancelled it) needs closing
+asking=
+trap '[[ $asking ]] && quickshell ipc call pinentry close "$fifo" >/dev/null 2>&1; rm -rf "$dir"' EXIT
 trap 'exit 1' INT TERM
 
 cancelled="ERR 83886179 Operation cancelled <Pinentry>"
 
+# into $arg without a subshell, trailing newlines dropped as $(...) did
 decode() {
     local value=${1//\\/\\\\}
-    printf '%b' "${value//%/\\x}"
+    printf -v arg '%b' "${value//%/\\x}"
+    while [[ $arg == *$'\n' ]]; do
+        arg=${arg%$'\n'}
+    done
 }
 
+# into $encoded, likewise
 encode() {
-    local value=${1//%/%25}
-    value=${value//$'\r'/%0D}
-    printf '%s' "${value//$'\n'/%0A}"
+    encoded=${1//%/%25}
+    encoded=${encoded//$'\r'/%0D}
+    encoded=${encoded//$'\n'/%0A}
 }
 
 title='' desc='' prompt='' error=''
 echo "OK Pleased to meet you"
 while IFS= read -r line; do
     arg=
-    [[ $line == *" "* ]] && arg=$(decode "${line#* }")
+    [[ $line == *" "* ]] && decode "${line#* }"
     case ${line%% *} in
         SETTITLE) title=$arg ;;
         SETDESC) desc=$arg ;;
@@ -36,17 +49,20 @@ while IFS= read -r line; do
         SETERROR) error=$arg ;;
         GETINFO) [[ $arg == pid ]] && echo "D $$" ;;
         GETPIN)
-            if ! qs ipc call pinentry ask "$fifo" "$title" "$desc" "$prompt" "$error" >/dev/null 2>&1; then
+            if ! quickshell ipc call pinentry ask "$fifo" "$title" "$desc" "$prompt" "$error" >/dev/null 2>&1; then
                 echo "$cancelled"
                 continue
             fi
+            asking=1
             error=
             IFS= read -r reply <"$fifo"
+            asking=
             if [[ $reply != +* ]]; then
                 echo "$cancelled"
                 continue
             fi
-            echo "D $(encode "${reply#+}")"
+            encode "${reply#+}"
+            echo "D $encoded"
             ;;
         CONFIRM)
             echo "$cancelled"

@@ -23,18 +23,32 @@ Scope {
         return url ? [{ key: "url", kind: "url", store: root, title: url, icon: "web-browser", urls: [url] }] : [];
     }
 
+    // each quicklink, whether it searches, and the text it is found by folded:
+    // made once a config, so a keystroke only filters them
+    readonly property var quicklinks: host.userConfig.quicklinks.map(link => ({ link, searchable: (link.url ?? "").includes("{query}"), text: Search.fold(link.name + " " + link.keyword) }))
+    // keyword → the first quicklink with it that searches
+    readonly property var searchByKeyword: {
+        const found = Object.create(null);
+        for (let index = 0; index < quicklinks.length; index++)
+            if (quicklinks[index].searchable && !(quicklinks[index].link.keyword in found))
+                found[quicklinks[index].link.keyword] = quicklinks[index].link;
+        return found;
+    }
+
     // a keyword and text fill the link's {query}; a name match opens the link,
     // its home page, or every page of a group
     function quicklinkItems(tokens, raw) {
-        const [keyword, ...words] = raw.split(/\s+/);
-        const rest = words.join(" ");
+        const words = raw.split(/\s+/);
+        const keyword = words[0].toLowerCase();
+        const rest = words.slice(1).join(" ");
         const hits = [];
-        for (const link of host.userConfig.quicklinks) {
+        for (let index = 0; index < quicklinks.length; index++) {
+            const link = quicklinks[index].link;
             const opener = link.open ?? host.userConfig.browser;
-            const searchable = (link.url ?? "").includes("{query}");
-            if (rest && searchable && link.keyword === keyword.toLowerCase())
+            const searchable = quicklinks[index].searchable;
+            if (rest && searchable && link.keyword === keyword)
                 hits.unshift({ key: "link:" + link.name, kind: "quicklink", store: root, lead: true, title: `${link.name}: “${rest}”`, hint: link.keyword, icon: "web-browser", urls: [link.url.replace("{query}", encodeURIComponent(rest))], opener });
-            else if (Spot.matches(link.name + " " + link.keyword, tokens))
+            else if (Spot.matchesFolded(quicklinks[index].text, tokens))
                 hits.push({ key: "link:" + link.name, kind: "quicklink", store: root, title: link.name, hint: link.urls ? `${link.urls.length} links` : link.keyword, icon: "web-browser", urls: link.urls ?? [searchable ? link.home ?? link.url.replace("{query}", "") : link.url], opener });
         }
         return hits;
@@ -47,15 +61,25 @@ Scope {
         return Search.matching(repoList, "repos", item => item.repo.text, tokens);
     }
 
-    // a fallback that searches the quicklink with this keyword
-    function fallbackItems(keyword, text) {
-        const link = host.userConfig.quicklinks.find(link => link.keyword === keyword && (link.url ?? "").includes("{query}"));
-        return link ? [{ key: "fallback:" + keyword, kind: "quicklink", store: root, title: `Search ${link.name} for “${text}”`, hint: keyword, icon: "web-browser", urls: [link.url.replace("{query}", encodeURIComponent(text))], opener: link.open ?? host.userConfig.browser }] : [];
+    // a search of `text` with a quicklink that searches
+    function searchWith(link, text) {
+        return { key: "fallback:" + link.keyword, kind: "quicklink", store: root, title: `Search ${link.name} for “${text}”`, hint: link.keyword, icon: "web-browser", urls: [link.url.replace("{query}", encodeURIComponent(text))], opener: link.open ?? host.userConfig.browser };
     }
 
-    // a search of every quicklink that searches, for a text
+    // a fallback that searches the quicklink with this keyword
+    function fallbackItems(keyword, text) {
+        const link = searchByKeyword[keyword];
+        return link ? [searchWith(link, text)] : [];
+    }
+
+    // a search of every quicklink that searches, for a text; a keyword two of
+    // them share searches the first, as fallbackItems does
     function queryItems(text) {
-        return host.userConfig.quicklinks.filter(link => (link.url ?? "").includes("{query}")).map(link => fallbackItems(link.keyword, text)[0]);
+        const found = [];
+        for (let index = 0; index < quicklinks.length; index++)
+            if (quicklinks[index].searchable)
+                found.push(searchWith(searchByKeyword[quicklinks[index].link.keyword], text));
+        return found;
     }
 
     function searchItems(text) {

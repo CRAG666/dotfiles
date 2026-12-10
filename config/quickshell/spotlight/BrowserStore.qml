@@ -29,7 +29,9 @@ Scope {
 
     function tabSections(tokens) {
         const byProfile = Object.create(null);
-        for (const tab of tabs.items.filter(tab => Spot.matches(tab.title + " " + tab.url, tokens))) {
+        const found = Search.matching(tabs.items, "tabs", tab => tab.folded, tokens);
+        for (let index = 0; index < found.length; index++) {
+            const tab = found[index];
             if (!(tab.profile in byProfile))
                 byProfile[tab.profile] = [];
             byProfile[tab.profile].push({ key: `tab:${tab.id}`, kind: "tab", store: root, page: tab, title: tab.title, hint: domain(tab.url), icon: "web-browser" });
@@ -68,5 +70,6 @@ Scope {
     Source {
         id: tabs
         request: ["zen-tabs"]
+        parse: output => output.trim() ? JSON.parse(output).map(tab => Object.assign(tab, { folded: Search.fold(tab.title + " " + tab.url) })) : []
     }
 }

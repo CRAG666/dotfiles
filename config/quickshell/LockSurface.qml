@@ -144,14 +144,19 @@ Item {
                     NumberAnimation { to: 1; duration: 450; easing.type: Easing.InOutSine }
                 }
 
+                // all 18 made once and shown as the password grows: a new count
+                // as the model would make every dot again, each popping in anew
                 Repeater {
-                    model: Math.min(root.password.length, 18)
+                    model: 18
                     Rectangle {
+                        required property int index
+                        visible: index < root.password.length
+                        onVisibleChanged: if (visible) pop.restart()
                         width: 14 * root.u
                         height: width
                         radius: width / 2
                         color: Wallpaper.tint
-                        NumberAnimation on scale { from: 0; to: 1; duration: 180; easing.type: Easing.OutBack }
+                        NumberAnimation on scale { id: pop; running: false; from: 0; to: 1; duration: 180; easing.type: Easing.OutBack }
                     }
                 }
             }

@@ -24,11 +24,19 @@ Scope {
         listing.reload();
     }
 
-    // path → md5 of it, the thumb's name, hashed once per listing, not per keystroke
+    // each wallpaper with the md5 of its path, the thumb's name: hashed once a
+    // listing, for the rows, the thumbs made and thumbNames alike
+    readonly property var hashed: {
+        const list = [];
+        for (let index = 0; index < wallpapers.length; index++)
+            list.push({ path: wallpapers[index], hash: Qt.md5(wallpapers[index]) });
+        return list;
+    }
+    // path → its hash
     readonly property var thumbNames: {
         const names = Object.create(null);
-        for (const path of wallpapers)
-            names[path] = Qt.md5(path);
+        for (let index = 0; index < hashed.length; index++)
+            names[hashed[index].path] = hashed[index].hash;
         return names;
     }
 
@@ -45,8 +53,14 @@ Scope {
     // the current one first, then the others, each with the text it is found
     // by folded: made once a listing, so a keystroke only filters them
     readonly property var rows: {
-        const item = (path, section) => ({ key: "wallpaper:" + path, kind: "wallpaper", store: root, section, path, title: Spot.basename(path), hint: path === current ? "Current" : "", thumb: `${thumbOf(path)}?${thumbsReady}`, text: Search.fold(path.slice(folder.length)) });
-        return wallpapers.filter(path => path === current).map(path => item(path, "Current")).concat(wallpapers.filter(path => path !== current).map(path => item(path, "Wallpapers")));
+        const first = [];
+        const rest = [];
+        for (let index = 0; index < hashed.length; index++) {
+            const path = hashed[index].path;
+            const isCurrent = path === current;
+            (isCurrent ? first : rest).push({ key: "wallpaper:" + path, kind: "wallpaper", store: root, section: isCurrent ? "Current" : "Wallpapers", path, title: Spot.basename(path), hint: isCurrent ? "Current" : "", thumb: `file://${thumbDir}/${hashed[index].hash}.sqre?${thumbsReady}`, text: Search.fold(path.slice(folder.length)) });
+        }
+        return first.concat(rest);
     }
 
     function items(tokens) {
@@ -77,13 +91,14 @@ Scope {
     }
 
     // here, not in the listing's onItemsChanged, which still sees the last
-    // listing's wallpapers; hashed here too, as thumbNames may not have caught up.
-    // Niced: the first run makes every preview, about a minute on all cores
-    onWallpapersChanged: {
+    // listing's wallpapers, nor on wallpapers' change, which may come before
+    // `hashed` caught up. Niced: the first run makes every preview, about a
+    // minute on all cores
+    onHashedChanged: {
         rendered = false;
         const pairs = [];
-        for (let index = 0; index < wallpapers.length; index++)
-            pairs.push(wallpapers[index], Qt.md5(wallpapers[index]));
+        for (let index = 0; index < hashed.length; index++)
+            pairs.push(hashed[index].path, hashed[index].hash);
         thumbs.exec(["sh", "-c", `thumbs=$1 previews=$2; shift 2; mkdir -p "$thumbs" "$previews"
 while [ $# -gt 0 ]; do
     [ -f "$thumbs/$2.sqre" ] && [ -f "$previews/$2.jpg" ] || printf '%s\\0%s\\0%s\\0' "$1" "$thumbs/$2.sqre" "$previews/$2.jpg"

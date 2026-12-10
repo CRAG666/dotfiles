@@ -44,12 +44,17 @@ Post_Process() {
     fi
 
     local src="$BaseDir/wall.set"
+    local thumb="$BaseDir/wall.thumb.png"
 
     # Per-widget light/dark from mean Rec.709 luminance behind each widget. Crops, in stdout order:
     #   dl date block  -> North 40%x29%   pl player -> South 22% then top 55%   sl system -> West 9%x50%
     # then the gauges' background: the left 8% in 24 mean colours, top to bottom.
+    # The 64 px thumbnail is what Quickshell takes the wallpaper's colours from,
+    # so it never decodes the full image for them.
     local out dl pl sl strip
+    rm -f "$thumb.tmp"
     out=$(magick -define jpeg:size=2048x2048 "${src}[0]" -strip -resize 25% \
+        \( +clone -resize 64x64 -write "png:$thumb.tmp" +delete \) \
         \( +clone -gravity North -crop 40%x29%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
         \( +clone -gravity South -crop 50%x22%+0+0 +repage -gravity North -crop 100%x55%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
         \( +clone -gravity West -crop 9%x50%+0+0 +repage -resize 1x1 -format '%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \) \
@@ -57,14 +62,23 @@ Post_Process() {
     { read -r dl; read -r pl; read -r sl; } <<< "$out"
     strip=$(tail -n +4 <<< "$out" | grep -o '#[0-9A-Fa-f]\{6\}' | paste -sd,)
 
+    local wall thumbed=""
+    wall=$(realpath "$src")
+    [ -s "$thumb.tmp" ] && mv -f "$thumb.tmp" "$thumb" && thumbed=$thumb
+
+    # wall= is the link's target, so Quickshell sees which image wall.set is
+    # now without resolving it itself. Written whole and renamed into place:
+    # Quickshell reloads it on every change and must never read it half done.
     local qs_state="${HOME}/.config/quickshell/theme.state"
     mkdir -p "$(dirname "$qs_state")"
-    awk -v d="$dl" -v p="$pl" -v s="$sl" -v strip="$strip" 'BEGIN{
+    awk -v d="$dl" -v p="$pl" -v s="$sl" -v strip="$strip" -v wall="$wall" -v thumb="$thumbed" 'BEGIN{
         printf "date=%s\n",   (d != "" && d+0 > 0.6) ? "light" : "dark"
         printf "player=%s\n", (p != "" && p+0 > 0.6) ? "light" : "dark"
         printf "system=%s\n", (s != "" && s+0 > 0.6) ? "light" : "dark"
         if (strip != "") printf "strip=%s\n", strip
-    }' > "$qs_state"
+        printf "wall=%s\n", wall
+        if (thumb != "") printf "thumb=%s\n", thumb
+    }' > "$qs_state.tmp" && mv -f "$qs_state.tmp" "$qs_state"
 }
 
 ## set variables

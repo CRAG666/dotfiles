@@ -1,7 +1,9 @@
 """The full-text index of documents and its search."""
 
+import contextlib
 import json
 import os
+import queue
 import re
 import sqlite3
 import subprocess
@@ -45,9 +47,10 @@ PASSAGES = (
 )
 
 
+# contents() hands its connections from one request's thread to the next
 def contents_db() -> sqlite3.Connection:
     CONTENTS.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(CONTENTS)
+    db = sqlite3.connect(CONTENTS, check_same_thread=False)
     fresh = not db.execute(
         "SELECT 1 FROM sqlite_master WHERE name = 'passages'"
     ).fetchone()
@@ -214,24 +217,54 @@ def drop_passages(db: sqlite3.Connection, first: int | None, last: int | None) -
     db.execute("DELETE FROM passages WHERE rowid BETWEEN ? AND ?", (first, last))
 
 
+# contents()'s idle connections with the index file's inode each opened: a
+# connection keeps its page cache and skips contents_db()'s schema checks, and
+# one per running query keeps a slow query from holding up the next keystroke's
+idle: queue.SimpleQueue[tuple[int, sqlite3.Connection]] = queue.SimpleQueue()
+
+
 # documents whose file name and text hold every word of three letters or more
 # (as a prefix), best page first by BM25, the name counting NAME_WEIGHT times
 def contents(query: str) -> list[dict]:
     words = [word for word in re.findall(r"\w+", query) if len(word) >= 3]
     if not words or not CONTENTS.exists():
         return []
+    inode = CONTENTS.stat().st_ino
+    db = None
+    with contextlib.suppress(queue.Empty):
+        while db is None:
+            opened, db = idle.get_nowait()
+            if opened != inode:
+                db.close()  # the index was deleted and built again
+                db = None
+    db = db or contents_db()
+    seen: set[str] = set()
+
+    def first_of(path: str) -> bool:
+        if path in seen:
+            return False
+        seen.add(path)
+        return True
+
+    # only a path's first row is kept, and FTS5 hands rows over best first, so
+    # snippet() runs once per path
+    db.create_function("first_of", 1, first_of)
     hits: dict[str, dict] = {}
     # ORDER BY rank sorts inside FTS5 with the rank function given by MATCH, so
-    # snippet() runs only for the rows read, not for every match (61k for "the")
-    with contents_db() as db:
-        rows = db.execute(
-            "SELECT path, page, snippet(passages, 3, '', '', '…', 14) FROM passages "
+    # snippet() runs only for the rows read, not for every match (61k for "the");
+    # closing the statement frees the read lock before the indexer needs it
+    with contextlib.closing(
+        db.execute(
+            "SELECT path, page, CASE WHEN first_of(path) "
+            "THEN snippet(passages, 3, '', '', '…', 14) END FROM passages "
             f"WHERE passages MATCH ? AND rank MATCH 'bm25(0, 0, {NAME_WEIGHT}, 1)' "
             "ORDER BY rank LIMIT 300",
             (" ".join(f'"{word}"*' for word in words),),
         )
+    ) as rows:
+        # a later row of a path comes up only when its first one's file is gone
         for path, page, snippet in rows:
-            if path not in hits and Path(path).exists():
+            if path not in hits and snippet is not None and Path(path).exists():
                 hits[path] = {
                     "path": path,
                     "page": page,
@@ -239,4 +272,5 @@ def contents(query: str) -> list[dict]:
                 }
                 if len(hits) == 40:
                     break
+    idle.put((inode, db))
     return list(hits.values())

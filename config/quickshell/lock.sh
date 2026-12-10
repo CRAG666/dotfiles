@@ -22,9 +22,12 @@ else
     done
 fi
 
-for _ in $(seq 250); do
+# run at every lock, so it counts with builtins instead of spawning seq
+tries=0
+while [ "$tries" -lt 250 ]; do
     [ -e "$flag" ] && exit 0
     sleep 0.02
+    tries=$((tries + 1))
 done
 echo "lock.sh: compositor did not confirm the lock within 5s" >&2
 exit 1

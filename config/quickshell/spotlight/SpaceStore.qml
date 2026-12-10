@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "js/search.js" as Search
 
 // Scroll spaces (a workspace's windows and their layout, saved under a name):
 // Enter loads one into the current workspace, Ctrl+Enter also hides the
@@ -46,6 +47,7 @@ Scope {
         return closed;
     }
 
+    // with the text it is found by folded, once a load
     function spaceOf(space) {
         const windows = [];
         const closed = windowsIn({ children: space.tiling.concat(space.floating) }, windows);
@@ -54,7 +56,7 @@ Scope {
             layout: space.layout,
             windows,
             hint: (windows.length === 1 ? "1 window" : `${windows.length} windows`) + (closed ? `, ${closed} closed` : ""),
-            text: space.name + " " + windows.map(window => window.appId + " " + window.title).join(" ")
+            text: Search.fold(space.name + " " + windows.map(window => window.appId + " " + window.title).join(" "))
         };
     }
 
@@ -64,7 +66,7 @@ Scope {
             found.push({ key: "space:save", kind: "spaceSave", store: root, section: "Save", title: `Save this workspace as “${raw}”`, icon: "document-save", name: raw });
         for (let index = 0; index < list.length; index++) {
             const space = list[index];
-            if (Spot.matches(space.text, tokens))
+            if (Spot.matchesFolded(space.text, tokens))
                 found.push({ key: "space:" + space.name, kind: "space", store: root, section: "Spaces", title: space.name, hint: space.hint, icon: space.windows.length ? Spot.iconFor(space.windows[0].appId) : "view-grid", name: space.name, space });
         }
         return found;

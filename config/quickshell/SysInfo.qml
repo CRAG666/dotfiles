@@ -14,13 +14,14 @@ Singleton {
     id: root
     property real cpu: 0
     property real ram: 0
-    property string ramtxt: "—"
     property string ramshort: "—"
     property real temp: 0
     property string netdown: "—"
     property string netup: "—"
     property real netpct: 0
     property string uptime: "—"
+    // after each sample, so PlayerBlock redraws in the same frames
+    signal sampled
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property bool batPresent: battery.isLaptopBattery
     readonly property real batPct: Math.round(battery.percentage * 100)
@@ -42,6 +43,8 @@ Singleton {
     property real _prevTx: -1
     property double _prevMs: 0
     property string _iface: ""
+    property int _routeAge: 0
+    property int _uptimeMinute: -1
 
     // resolved once at startup: the CPU die/package temperature sensor
     Process {
@@ -110,10 +113,7 @@ Singleton {
         if (mt > 0) {
             const mu = mt - ma;
             ram = Math.round((100 * mu) / mt);
-            const ug = (mu / 1048576).toFixed(1);
-            const tg = Math.round(mt / 1048576);
-            ramtxt = ug + " GiB / " + tg + " GB";
-            ramshort = ug + "/" + tg + "G";
+            ramshort = (mu / 1048576).toFixed(1) + "/" + Math.round(mt / 1048576) + "G";
         }
 
         // ── TEMP (°C) ──
@@ -124,27 +124,36 @@ Singleton {
         }
 
         // ── NET: default-route interface, rate over the real elapsed time ──
-        let iface = "";
-        routeFile.reload();
-        const lines = routeFile.text().split("\n");
-        for (let i = 1; i < lines.length; i++) {
-            const w = lines[i].trim().split(/\s+/);
-            if (w.length > 1 && w[1] === "00000000") { iface = w[0]; break; }
-        }
-        if (iface !== _iface) {
-            _iface = iface;
-            _prevRx = -1;
-            _prevTx = -1;
-            if (iface) {
-                rxFile.path = "/sys/class/net/" + iface + "/statistics/rx_bytes";
-                txFile.path = "/sys/class/net/" + iface + "/statistics/tx_bytes";
+        // the default route rarely changes: read every 5th sample, and each
+        // one while there is none or its interface's counters fail to read
+        if (!_iface || ++_routeAge >= 5) {
+            _routeAge = 0;
+            let iface = "";
+            routeFile.reload();
+            const lines = routeFile.text().split("\n");
+            for (let i = 1; i < lines.length; i++) {
+                const w = lines[i].trim().split(/\s+/);
+                if (w.length > 1 && w[1] === "00000000") { iface = w[0]; break; }
+            }
+            if (iface !== _iface) {
+                _iface = iface;
+                _prevRx = -1;
+                _prevTx = -1;
+                if (iface) {
+                    rxFile.path = "/sys/class/net/" + iface + "/statistics/rx_bytes";
+                    txFile.path = "/sys/class/net/" + iface + "/statistics/tx_bytes";
+                }
             }
         }
-        if (iface) {
+        if (_iface) {
             rxFile.reload();
             txFile.reload();
-            const rx = parseInt(rxFile.text()) || 0;
-            const tx = parseInt(txFile.text()) || 0;
+            const rxRead = parseInt(rxFile.text());
+            const txRead = parseInt(txFile.text());
+            if (isNaN(rxRead) || isNaN(txRead))
+                _routeAge = 5;
+            const rx = rxRead || 0;
+            const tx = txRead || 0;
             if (_prevRx >= 0 && dtSec > 0) {
                 const rxr = Math.max(0, (rx - _prevRx) / dtSec);
                 const txr = Math.max(0, (tx - _prevTx) / dtSec);
@@ -162,8 +171,15 @@ Singleton {
 
         // ── uptime ──
         uptimeFile.reload();
+        // its text shows minutes
         const us = parseFloat(uptimeFile.text());
-        if (!isNaN(us)) uptime = fmtUptime(us);
+        const minute = Math.floor(us / 60);
+        if (!isNaN(us) && minute !== _uptimeMinute) {
+            _uptimeMinute = minute;
+            uptime = fmtUptime(us);
+        }
+
+        sampled();
     }
 
     function hr(b) {
