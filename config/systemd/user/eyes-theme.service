@@ -6,6 +6,8 @@ PartOf=graphical-session.target
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/eyes-theme auto
+Nice=15
+IOSchedulingClass=idle
 
 [Install]
 WantedBy=graphical-session.target

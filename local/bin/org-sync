@@ -4,7 +4,12 @@ set -euo pipefail
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/org-sync.lock"
 flock 9
 
-rclone bisync "$HOME/Documents/Org" Drive:/Org \
+# The first run has no listings to compare against and needs --resync
+resync=()
+lists=("${XDG_CACHE_HOME:-$HOME/.cache}"/rclone/bisync/*_Documents_Org..Drive_Org.path1.lst)
+[ -e "${lists[0]}" ] || resync=(--resync --resync-mode newer)
+
+rclone bisync "$HOME/Documents/Org" Drive:/Org "${resync[@]}" \
 	--check-access --check-filename .rclone-check \
 	--resilient --recover --max-lock 2m --conflict-resolve newer \
 	--create-empty-src-dirs --disable ListR --drive-skip-gdocs \

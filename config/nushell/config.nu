@@ -301,7 +301,7 @@ $env.config = (
             mode: [emacs, vi_insert]
             event: {
                 send: executehostcommand
-                cmd: "let _sel = (try { fd --hidden --exclude .git --color never | fzf --height 90% --preview '~/.scripts/preview {}' | str trim } catch { '' }); if ($_sel | is-not-empty) { commandline edit --insert ($_sel | str replace -a ' ' '\\ ') }"
+                cmd: "let _sel = (try { fd --hidden --one-file-system --exclude .git --color never | fzf --height 90% --preview '~/.scripts/preview {}' | str trim } catch { '' }); if ($_sel | is-not-empty) { commandline edit --insert ($_sel | str replace -a ' ' '\\ ') }"
             }
         }
     )

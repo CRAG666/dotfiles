@@ -16,13 +16,15 @@ zmodule environment
 zmodule input
 # Sets a custom terminal title.
 # zmodule termtitle
-zmodule jeffreytse/zsh-vi-mode
+# Sourced after the first prompt by .zshrc
+zmodule jeffreytse/zsh-vi-mode --disabled
 # Utility aliases and functions. Adds colour to ls, grep and less.
 zmodule utility
 zmodule archive
 zmodule exa
 zmodule le0me55i/zsh-systemd --source systemd.plugin.zsh
-zmodule Aloxaf/fzf-tab
+# Sourced on the first Tab by .zshrc: ~12 ms of startup
+zmodule Aloxaf/fzf-tab --disabled
 
 #
 # Prompt
@@ -57,5 +59,6 @@ zmodule ${HOME}/.config/zsh/completion
 # zsh-users/zsh-history-substring-search must be sourced after zsh-users/zsh-syntax-highlighting
 # zmodule zsh-users/zsh-history-substring-search
 # Fish-like autosuggestions for Zsh.
-zmodule zsh-users/zsh-autosuggestions
+# Sourced after the first prompt by .zshrc
+zmodule zsh-users/zsh-autosuggestions --disabled
 # }}} End configuration added by Zim install

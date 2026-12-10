@@ -36,19 +36,28 @@ try { load-shared-env $"($env.DOT_DIR)/config/shell/vars.env" }
 try { load-shared-env $"($env.DOT_DIR)/config/shell/colors.env" }
 # <<< load-shared-env <<<
 
-# Install time: pacman sets a binary's mtime to the package build date
-def install-time [file: path] {
-    let row = (ls -l -D ($file | path expand) | get 0)
-    [$row.created? $row.modified] | compact | math max
+# Caches are rebuilt when a source is newer. The tools come from pacman, whose local database
+# directory changes on every install or upgrade, so one `ls` over the files replaces a stat per tool.
+let pacman_db = '/var/lib/pacman/local'
+let starship_config = ($env.STARSHIP_CONFIG? | default $"($env.HOME)/.config/starship.toml" | path expand)
+let zoxide_cache = $"($env.HOME)/.zoxide.nu"
+let starship_cache = ($nu.data-dir | path join vendor autoload starship.nu)
+let atuin_cache = $"($env.HOME)/.local/share/atuin/init.nu"
+let present = (
+    [$pacman_db $nu.env-path $nu.config-path $starship_config $zoxide_cache $starship_cache $atuin_cache]
+    | where {|file| $file | path exists }
+)
+let mtimes = (ls -D ...$present | select name modified)
+
+def is-stale [target: path, sources: list<path>] {
+    let built = ($mtimes | where name == $target | get 0?.modified?)
+    $built == null or ($mtimes | where name in $sources | any {|row| $row.modified > $built })
 }
 
-# Rebuilds target when a source is newer; written to a temp file and moved into place
+# Written to a temp file and moved into place
 def refresh-cache [target: path, sources: list<path>, build: closure] {
-    let present = ($sources | where {|source| $source | path exists })
-    if ($target | path exists) and ($present | all {|source| (install-time $source) <= (ls -D $target | get 0.modified) }) {
-        return
-    }
-    let text = (do $build)
+    if not (is-stale $target $sources) { return }
+    let text = try { do $build } catch { return }
     let tmp = $"($target).($nu.pid)"
     mkdir ($target | path dirname)
     $text | save --force $tmp
@@ -56,27 +65,20 @@ def refresh-cache [target: path, sources: list<path>, build: closure] {
 }
 
 # --no-cmd because z and zi are defined in config.nu with completion
-let zoxide_bin = (which zoxide | get 0?.path?)
-if $zoxide_bin != null {
-    refresh-cache $"($env.HOME)/.zoxide.nu" [$zoxide_bin $nu.env-path] { ^zoxide init nushell --no-cmd }
-}
+refresh-cache $zoxide_cache [$pacman_db $nu.env-path] { ^zoxide init nushell --no-cmd }
 
 # starship's init, loaded from the vendor autoload dir after config.nu, with the continuation
 # prompt baked in and, while starship.toml sets no right_format, without the right prompt: each
 # is a starship run, ~18 ms per shell and ~7 ms per prompt. The jobs module skips the atuin
 # history jobs. Rebuilt when starship or its config (rewritten by eyes-theme) is newer.
-let starship_bin = (which starship | get 0?.path?)
-if $starship_bin != null {
-    let starship_config = ($env.STARSHIP_CONFIG? | default $"($env.HOME)/.config/starship.toml" | path expand)
-    refresh-cache ($nu.data-dir | path join vendor autoload starship.nu) [$starship_bin $starship_config $nu.env-path] {
-        let continuation = (STARSHIP_SHELL=nu ^starship prompt --continuation | to nuon)
-        let no_right = if (^starship prompt --right | is-empty) { "\nexport-env { $env.PROMPT_COMMAND_RIGHT = '' }\n" } else { "" }
-        (
-            ^starship init nu
-            | str replace '^/usr/bin/starship prompt --continuation' $continuation
-            | str replace --all '(job list | length)' '(job list | where description? != atuin | length)'
-        ) + $no_right
-    }
+refresh-cache $starship_cache [$pacman_db $starship_config $nu.env-path] {
+    let continuation = (STARSHIP_SHELL=nu ^starship prompt --continuation | to nuon)
+    let no_right = if (^starship prompt --right | is-empty) { "\nexport-env { $env.PROMPT_COMMAND_RIGHT = '' }\n" } else { "" }
+    (
+        ^starship init nu
+        | str replace '^/usr/bin/starship prompt --continuation' $continuation
+        | str replace --all '(job list | length)' '(job list | where description? != atuin | length)'
+    ) + $no_right
 }
 
 # atuin#3929: its init.nu registers two keybindings named "atuin" and nu >=0.115
@@ -85,12 +87,9 @@ if $starship_bin != null {
 # hooks and keybindings; config.nu adds our own: unique keybinding names, and a job that starts
 # the entry and ends it with the exit code and duration pre_prompt sends it. Drops the OSC
 # marks for atuin's pty proxy, which is not used here.
-let atuin_bin = (which atuin | get 0?.path?)
-if $atuin_bin != null {
-    refresh-cache $"($env.HOME)/.local/share/atuin/init.nu" [$atuin_bin $nu.env-path $nu.config-path] {
-        ^atuin init nu
-        | lines
-        | take while {|line| $line != '$env.config = ($env | default {} config).config'}
-        | str join "\n"
-    }
+refresh-cache $atuin_cache [$pacman_db $nu.env-path $nu.config-path] {
+    ^atuin init nu
+    | lines
+    | take while {|line| $line != '$env.config = ($env | default {} config).config'}
+    | str join "\n"
 }

@@ -245,7 +245,10 @@ if (( ${+commands[mise]} )); then
 fi
 
 # Initialize modules.
+# zim's utility module forks `ls --version` (~2 ms): a function answers it
+functions[ls]=:
 source ${ZIM_HOME}/init.zsh
+unset 'functions[ls]'
 
 # ------------------------------
 # Post-init module configuration
@@ -282,6 +285,16 @@ zstyle ':fzf-tab:complete:-command-:*' fzf-preview \
    '(out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo $out) || (out=$(cht.sh "$word") 2>/dev/null && echo $out) || (out=$(which "$word") && echo $out) || echo "${(P)word}"'
 zstyle ':fzf-tab:complete:*:*' fzf-preview '~/.scripts/preview $realpath'
 
+# fzf-tab (~12 ms) loads on the first Tab: its enable step records the key's default widget
+# and rebinds Tab, so put the default back first and the custom widget after
+_fzf_tab_lazy() {
+  bindkey '^I' expand-or-complete
+  source ${ZIM_HOME}/modules/fzf-tab/fzf-tab.zsh
+  bindkey '^I' custom_autocomplete
+  zle fzf-tab-complete
+}
+zle -N fzf-tab-complete _fzf_tab_lazy
+
 # export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
 # zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'
 # source <(carapace _carapace)
@@ -296,8 +309,8 @@ _init_cache() {
   local -a deps=($_zshrc) bin_ctime dep_mtime out_mtime all
   local -i newest
   [[ -e $2 ]] && deps+=$2
-  if [[ -n $bin ]]; then
-    zstat -A bin_ctime +ctime -- ${bin:A}
+  if [[ -n $bin || -e $2 ]]; then
+    [[ -n $bin ]] && zstat -A bin_ctime +ctime -- ${bin:A}
     zstat -A dep_mtime +mtime -- $deps
     zstat -A out_mtime +mtime -- $out 2>/dev/null
     all=($bin_ctime $dep_mtime)
@@ -336,40 +349,44 @@ if [[ -z ${ATUIN_SESSION:-} || ${ATUIN_SHLVL:-} != $SHLVL ]]; then
 fi
 
 _init_cache zoxide '' zoxide init zsh
-_init_cache atuin '' atuin init zsh
 
 # atuin's preexec waits for `atuin history start` (40-80 ms) to print the entry id: a
 # background job starts the entry instead and ends it with the exit code and duration precmd
 # writes to its pipe. Drops the OSC marks for atuin's pty proxy, which is not used here.
-_atuin_preexec() {
-  exec {_atuin_fd}> >({
-    local id=$(ATUIN_SHELL=zsh atuin history start --hook -- "$1") exit duration
-    read -r exit duration
-    [[ -n $id && -n $exit ]] && atuin history end --hook --exit $exit --duration=$duration -- $id
-  } &>/dev/null)
-  _atuin_start=$EPOCHREALTIME
-}
-_atuin_precmd() {
-  local exit=$?
-  [[ -n ${_atuin_fd-} ]] || return 0
-  # A dead job would close the pipe, and SIGPIPE kills the shell
-  setopt local_options local_traps
-  trap '' PIPE
-  printf '%s %.0f\n' $exit $(( (EPOCHREALTIME - _atuin_start) * 1e9 )) >&$_atuin_fd 2>/dev/null
-  exec {_atuin_fd}>&-
-  unset _atuin_fd
+# Runs after `atuin init` has defined its own versions.
+_atuin_tune() {
+  _atuin_preexec() {
+    exec {_atuin_fd}> >({
+      local id=$(ATUIN_SHELL=zsh atuin history start --hook -- "$1") exit duration
+      read -r exit duration
+      [[ -n $id && -n $exit ]] && atuin history end --hook --exit $exit --duration=$duration -- $id
+    } &>/dev/null)
+    _atuin_start=$EPOCHREALTIME
+  }
+  _atuin_precmd() {
+    local exit=$?
+    [[ -n ${_atuin_fd-} ]] || return 0
+    # A dead job would close the pipe, and SIGPIPE kills the shell
+    setopt local_options local_traps
+    trap '' PIPE
+    printf '%s %.0f\n' $exit $(( (EPOCHREALTIME - _atuin_start) * 1e9 )) >&$_atuin_fd 2>/dev/null
+    exec {_atuin_fd}>&-
+    unset _atuin_fd
+  }
 }
 _init_cache starship ${STARSHIP_CONFIG:-$HOME/.config/starship.toml} _starship_init
 
 # -< Aliases >-
-if [[ -r ~/.config/nushell/aliases.nu ]]; then
-  while IFS= read -r _l; do
-    [[ "$_l" == alias\ * && "$_l" != *'$('* && "$_l" != *'$"'* ]] || continue
-    _r=${_l#alias }; _n=${_r%% = *}; _c=${_r#* = }
-    alias "${_n}=${_c}"
-  done < ~/.config/nushell/aliases.nu
-  unset _l _r _n _c
-fi
+_nu_aliases_to_zsh() {
+  local line name cmd
+  while IFS= read -r line; do
+    [[ $line == alias\ * && $line != *'$('* && $line != *'$"'* ]] || continue
+    line=${line#alias }
+    name=${line%% = *} cmd=${line#* = }
+    print -r -- "alias -- ${(q)name}=${(q)cmd}"
+  done < $1
+}
+_init_cache nushell-aliases ~/.config/nushell/aliases.nu _nu_aliases_to_zsh ~/.config/nushell/aliases.nu
 # HACK: Command alternatives
 alias vi="NVIM_APPNAME=nvim-minimal nvim"
 alias bob='CFLAGS="-march=native" bob'
@@ -463,15 +480,26 @@ bindkey '^I' custom_autocomplete
 
 source ~/.zshfunc
 # source ~/.env
-# activate prints the same script every time and starts the daemon: cache the script and start
-# the daemon on the first line editor only (zsh -i -c and agent shells never need it)
-_init_cache zsh-patina '' zsh-patina activate
-autoload -Uz add-zle-hook-widget
-_patina_start() {
-  add-zle-hook-widget -d line-init _patina_start
+# Everything the line editor needs but a prompt does not runs once zle is idle after the first
+# prompt is drawn, in the order the precmd hooks had: atuin, zsh-patina (its `activate` prints
+# the same script every time and starts the daemon), zsh-vi-mode (~35 ms to initialize), then
+# autosuggestions, whose binding of ~280 widgets is ~57 ms. Typed-ahead keys wait for it.
+# Never runs under `zsh -c`.
+_defer_zle_init() {
+  zle -F $_defer_fd
+  exec {_defer_fd}<&-
+  unset _defer_fd
+  _init_cache atuin '' atuin init zsh
+  _atuin_tune
+  _init_cache zsh-patina '' zsh-patina activate
   [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/zsh-patina/daemon.sock ]] || zsh-patina start >/dev/null
+  ZVM_INIT_MODE=sourcing
+  source ${ZIM_HOME}/modules/zsh-vi-mode/zsh-vi-mode.zsh
+  source ${ZIM_HOME}/modules/zsh-autosuggestions/zsh-autosuggestions.zsh
+  _zsh_autosuggest_start
 }
-add-zle-hook-widget line-init _patina_start
+exec {_defer_fd}</dev/null
+zle -F $_defer_fd _defer_zle_init
 
 for _f in ~/.zshrc ~/.zshfunc ${ZIM_HOME}/init.zsh; do
   [[ -s $_f && ( ! -s $_f.zwc || $_f -nt $_f.zwc ) ]] && zcompile "$_f" 2>/dev/null

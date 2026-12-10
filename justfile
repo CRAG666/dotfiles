@@ -411,15 +411,6 @@ systemd-user: (stow "--restow" "systemd")
     systemctl --user daemon-reload
     {{ systemd_enable_user }} eyes-theme.service eyes-theme.timer
 
-# Two-way sync ~/Documents/Org with Google Drive; Neovim runs org-sync when a note is opened, saved or refocused
-[group('apps')]
-[script]
-org-bisync: (stow "--restow" "bin")
-    # The first run, and the first after a critical error (exit 7), needs --resync
-    if ! ls ~/.cache/rclone/bisync/*_Documents_Org..Drive_Org.path1.lst >/dev/null 2>&1; then
-        "$HOME/.local/bin/org-sync" --resync --resync-mode newer
-    fi
-
 # Mount the clouds of etc/fstab on demand (systemd automount); needs the remotes in `rclone config` first
 [group('apps')]
 [script]
@@ -765,13 +756,13 @@ firmware *pkgs: (install-pkgs pkgs)
 
 # Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine)
 [group('machine')]
-p53: install init laptop-intel thinkpad nvidia dns tailscale syncthing ssh sunshine (firmware p53_firmware) (etc "sysctl.d/99-p53.conf")
+p53: install init laptop-intel thinkpad nvidia dns tailscale syncthing ssh sunshine scroll inaoe tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf")
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
 # Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale)
 [group('machine')]
-l14: install init laptop-amd thinkpad dns tailscale syncthing ssh moonlight (firmware l14_firmware)
+l14: install init laptop-amd thinkpad dns tailscale syncthing ssh moonlight scroll zen inaoe tectonic latex-images (firmware l14_firmware)
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/L14_Gen4.png" /etc/greetd/laptop.png
 

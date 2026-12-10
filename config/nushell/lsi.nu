@@ -1,12 +1,18 @@
-let __lsi_theme = (open $env.LSI_THEME_PATH)
+hide-env -i __LSI_ICONS
 
-let __lsi_icons = {
-    dirs: ($__lsi_theme.icon.dirs | each {|it| {($it.name): $it} } | into record),
-    files: ($__lsi_theme.icon.files | each {|it| {($it.name | str lowercase): $it} } | into record),
-    exts: ($__lsi_theme.icon.exts | each {|it| {($it.name): $it} } | into record)
+def --env lsi-icons [] {
+    if '__LSI_ICONS' not-in $env {
+        let theme = (open $env.LSI_THEME_PATH)
+        $env.__LSI_ICONS = {
+            dirs: ($theme.icon.dirs | each {|it| {($it.name): $it} } | into record),
+            files: ($theme.icon.files | each {|it| {($it.name | str lowercase): $it} } | into record),
+            exts: ($theme.icon.exts | each {|it| {($it.name): $it} } | into record)
+        }
+    }
+    $env.__LSI_ICONS
 }
 
-def decorate-file [input] {
+def decorate-file [icons: record, input] {
     let is_record = ($input | describe | str starts-with "record")
     let path = if $is_record { $input.name } else { $input }
     let name = ($path | path basename)
@@ -18,7 +24,7 @@ def decorate-file [input] {
     }
 
     if $is_dir {
-        let match = ($__lsi_icons.dirs | get -o $name)
+        let match = ($icons.dirs | get -o $name)
         if $match != null {
             let hex = ($match.fg? | default "#50fa7b")
             return $"(ansi $hex)($match.text)(ansi reset) ($path)"
@@ -27,7 +33,7 @@ def decorate-file [input] {
     }
 
     let lname = ($name | str lowercase)
-    let file_match = ($__lsi_icons.files | get -o $lname)
+    let file_match = ($icons.files | get -o $lname)
 
     if $file_match != null {
         let hex = ($file_match.fg? | default "#f8f8f2")
@@ -42,7 +48,7 @@ def decorate-file [input] {
         | str lowercase
     )
 
-    let ext_match = ($__lsi_icons.exts | get -o $ext)
+    let ext_match = ($icons.exts | get -o $ext)
     if $ext_match != null {
         let hex = ($ext_match.fg? | default "#f8f8f2")
         return $"(ansi $hex)($ext_match.text)(ansi reset) ($path)"
@@ -51,7 +57,7 @@ def decorate-file [input] {
     $path
 }
 
-def ls [
+def --env ls [
     --all (-a) # Show hidden files.
     --long (-l) # Get all available columns for each entry.
     --short-names (-s) # Only print the file names, and not the path.
@@ -62,6 +68,7 @@ def ls [
     --threads (-t) # Use multiple threads to list contents.
     ...pattern: glob # The glob pattern to use.
 ] {
+    let icons = (lsi-icons)
     let pattern = if ($pattern | is-empty) { ['.'] } else { $pattern }
     (
         core-ls
@@ -76,10 +83,11 @@ def ls [
         ...$pattern
     )
     | sort-by type name
-    | update name {|row| decorate-file $row }
+    | update name {|row| decorate-file $icons $row }
 }
 
-def gst [] {
+def --env gst [] {
+  let icons = (lsi-icons)
   git status --short --porcelain
   | lines
   | each { |line|
@@ -102,5 +110,5 @@ def gst [] {
         _ => $row.status
       }
   }
-  | update file { |row| decorate-file $row.file }
+  | update file { |row| decorate-file $icons $row.file }
 }

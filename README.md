@@ -20,7 +20,6 @@ git clone git@github.com:CRAG666/dotfiles.git ~/Git/dotfiles
 cd ~/Git/dotfiles
 git-crypt unlock
 just p53   # or: just l14
-just scroll
 ```
 
 ### After a git pull

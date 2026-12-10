@@ -129,6 +129,9 @@ worker() {
         # so it fills or empties one of the HUD's sixteen segments.
         local step
         step=$(step_after "$level" 100 "$n" 8)
+        level=$(( (step * 100 + 8) / 16 ))
+        echo "$level" > "$statefile"
+        osd "$level"
         [[ -n $max ]] && brightnessctl -q s $(( step * max / 16 )) &
 
         if [[ ${#buses[@]} -gt 0 ]]; then
@@ -142,10 +145,7 @@ worker() {
             # and the failed one is retried on the next keypress.
             [[ $ok -eq 0 ]] && { rm -f "$busfile"; buses=(); }
         fi
-        level=$(( (step * 100 + 8) / 16 ))
-        echo "$level" > "$statefile"
         wait
-        osd "$level"
     done
 }
 worker &

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 
 LTMP="$HOME/.cache/fzf-preview"
-_hash=$(stat -c "%n %Y %s" -- "$1" 2>/dev/null | md5sum)
-LCACHEFILE="$LTMP/${_hash%% *}.png"
+
+setcache() {
+    local hash
+    hash=$(stat -c "%n %Y %s" -- "$1" 2>/dev/null | md5sum)
+    LCACHEFILE="$LTMP/${hash%% *}.png"
+}
 
 maketemp() {
     mkdir -p "$LTMP"
@@ -16,7 +20,7 @@ previewclear() {
 
 text() {
     if command -v bat &>/dev/null; then
-        bat --pager=never --wrap auto --style="changes" --color="always" "$1" -p
+        bat --pager=never --wrap auto --style="changes" --color="always" --line-range=":500" "$1" -p
     else
         cat "$1"
     fi
@@ -85,6 +89,7 @@ image() {
 }
 
 audio() {
+    setcache "$1"
     if command -v ffmpeg &>/dev/null; then
         [ ! -f "$LCACHEFILE" ] && ffmpeg -loglevel error -y -i "$1" -lavfi "showspectrumpic=s=1024x576:legend=0:gain=5:color=intensity" "$LCACHEFILE"
         draw "$LCACHEFILE"
@@ -94,6 +99,7 @@ audio() {
 }
 
 video() {
+    setcache "$1"
     if command -v ffmpegthumbnailer &>/dev/null; then
         [ ! -f "$LCACHEFILE" ] && ffmpegthumbnailer -i "$1" -o "$LCACHEFILE" -s 1024 -q 10 &>/dev/null
         draw "$LCACHEFILE"
@@ -103,6 +109,7 @@ video() {
 }
 
 pdf() {
+    setcache "$1"
     if command -v pdftoppm &>/dev/null; then
         local pdf_cache="${LCACHEFILE%.png}"  # Strip the .png extension
         [ ! -f "$pdf_cache.png" ] && pdftoppm -png -singlefile -scale-to 1024 "$1" "$pdf_cache"
@@ -113,6 +120,7 @@ pdf() {
 }
 
 epub() {
+    setcache "$1"
     if command -v gnome-epub-thumbnailer &>/dev/null; then
         [ ! -f "$LCACHEFILE" ] && gnome-epub-thumbnailer -s 1024 "$1" "$LCACHEFILE"
         draw "$LCACHEFILE"
