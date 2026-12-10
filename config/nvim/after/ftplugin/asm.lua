@@ -8,7 +8,7 @@ require('utils.ftplugin')({
   spell = false,
   commentstring = '# %s',
 }, 'setlocal errorformat<')
-vim.g.ts = { 'asm' }
+require('utils.pack').request('ts', { 'asm' })
 
 -- Parse assembler diagnostics (code_runner quickfix mode)
 vim.bo.errorformat = [[%f:%l: %m]]

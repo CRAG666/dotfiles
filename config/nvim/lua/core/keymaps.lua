@@ -460,19 +460,17 @@ require('utils.load').on_events(
     map('n', '<C-u>', '<C-u>zz')
     map('n', 'n', 'nzzzv')
     map('n', 'N', 'Nzzzv')
-    map('n', '<Tab>', vim.cmd.bnext)
-    map('n', '<S-Tab>', vim.cmd.bprev)
     map('n', 'yc', 'yygccp', { remap = true, desc = 'Yank [c]omment' })
 
     -- No yank
     map('n', 'x', '"_x')
     map({ 'n', 'x' }, 'c', '"_c')
     map('n', 'C', '"_C')
-    map('v', 'p', '"_dP')
+    map('x', 'p', '"_dP')
 
     -- Better indent
-    map('v', '<', '<gv')
-    map('v', '>', '>gv')
+    map('x', '<', '<gv')
+    map('x', '>', '>gv')
 
     map('n', '<localleader>s', function()
       if vim.wo.spell then
@@ -559,14 +557,14 @@ require('utils.load').on_events(
       { desc = 'Search and Replace word and prevs word with .' }
     )
 
-    -- prefix = '<leader>r', mode = 'v'
+    -- prefix = '<leader>r', mode = 'x'
     map(
-      'v',
+      'x',
       '<leader>rr',
       ':s/',
       { desc = 'Search and [r]eplace visual', noremap = true, silent = false }
     )
-    map('v', '<leader>re', [[:s/\(.*\)/\1]], {
+    map('x', '<leader>re', [[:s/\(.*\)/\1]], {
       desc = 'Search and [r]eplace [e]xtend visual',
       noremap = true,
       silent = false,

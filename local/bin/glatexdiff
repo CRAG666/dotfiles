@@ -76,12 +76,12 @@ if ! git rev-parse --verify "$COMMIT" &>/dev/null; then
     exit 1
 fi
 
-if ! git cat-file -e HEAD:"$FILE" 2>/dev/null; then
+if ! git cat-file -e "HEAD:./$FILE" 2>/dev/null; then
     error "File '$FILE' does not exist in HEAD."
     exit 1
 fi
 
-if ! git cat-file -e "$COMMIT":"$FILE" 2>/dev/null; then
+if ! git cat-file -e "$COMMIT:./$FILE" 2>/dev/null; then
     error "File '$FILE' does not exist in commit '$COMMIT'."
     exit 1
 fi
@@ -108,8 +108,8 @@ HEAD_HASH=$(git rev-parse --short HEAD)
 info "Comparing $FILE"
 info "  $COMMIT_HASH  →  $HEAD_HASH (HEAD)"
 
-git show "$COMMIT":"./$FILE" >"$BEFORE_TEX"
-git show HEAD:"./$FILE"      >"$CURRENT_TEX"
+git show "$COMMIT:./$FILE" >"$BEFORE_TEX"
+git show "HEAD:./$FILE" >"$CURRENT_TEX"
 
 if [[ ! -s "$BEFORE_TEX" ]]; then
     error "Failed to extract '$FILE' from commit '$COMMIT' (empty file)."

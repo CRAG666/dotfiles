@@ -7,7 +7,8 @@ host := trim(read("/proc/sys/kernel/hostname"))
 
 export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFIX", "/usr") + "/bin:/usr/bin/core_perl:" + home + "/.local/share/mise/shims"
 
-hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils"
+# AUR: wl-kbptr
+hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils wl-kbptr hyprpolkitagent hyprshot pwvucontrol betterbird-bin"
 
 # AUR: xdg-desktop-portal-termfilechooser-hunkyburrito-git
 wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
@@ -144,8 +145,10 @@ system-config: (etc "sysctl.d/99-sysctl.conf")
     echo "==> Enabling services..."
     {{ systemd_enable }} ananicy-cpp bluetooth
     echo "==> Configuring keyd..."
+    sudo rm -rf /etc/keyd.new
+    sudo cp -r "{{ src }}/etc/keyd" /etc/keyd.new
     sudo rm -rf /etc/keyd
-    sudo cp -r "{{ src }}/etc/keyd" /etc/
+    sudo mv /etc/keyd.new /etc/keyd
     {{ systemd_enable }} keyd
 
 # Install Arch Linux packages (pkglist.txt and pkglist-aur.txt) and apply base system configuration
@@ -268,6 +271,22 @@ user-tools:
     cargo build --release --locked --manifest-path "{{ src }}/config/quickshell/spotlight/recent/Cargo.toml" --target-dir "$HOME/.cache/spotlight/recent"
     install -m 755 "$HOME/.cache/spotlight/recent/release/spotlight-recent" "$HOME/.local/bin/"
 
+# Dump Spotlight's live bookmarks and notes into the git-crypt'd SQL files in the repo
+[group('apps')]
+spotlight-export:
+    python3 -I -c 'import sqlite3, sys, pathlib; [pathlib.Path(sys.argv[2], f"{n}.sql").write_text("\n".join(sqlite3.connect(pathlib.Path(sys.argv[1], f"{n}.db")).iterdump()) + "\n") for n in ("bookmarks", "notes")]' "${XDG_DATA_HOME:-$HOME/.local/share}/spotlight-data" "{{ src }}/local/share/spotlight"
+
+# Replace Spotlight's live databases with the SQL dumps from the repo (the old ones are kept as .bak)
+[group('apps')]
+[script]
+spotlight-import:
+    live="${XDG_DATA_HOME:-$HOME/.local/share}/spotlight-data"
+    mkdir -p "$live"
+    for n in bookmarks notes; do
+        [ -f "$live/$n.db" ] && mv "$live/$n.db" "$live/$n.db.$(date +%Y%m%d-%H%M%S).bak"
+        python3 -I -c 'import sqlite3, sys, pathlib; sqlite3.connect(sys.argv[1]).executescript(pathlib.Path(sys.argv[2]).read_text())' "$live/$n.db" "{{ src }}/local/share/spotlight/$n.sql"
+    done
+
 # Install the yazi plugins pinned in config/yazi/package.toml into the gitignored config/yazi/plugins, discarding local edits to them
 [group('apps')]
 yazi-plugins:
@@ -287,6 +306,12 @@ tectonic:
     fi
     echo "==> Building localhost/tectonic..."
     podman build --pull=newer -t localhost/tectonic "{{ src }}/config/containers/tectonic"
+
+# Pull the pandoc and texlive images used by local/bin/pandoc and local/bin/texlive-shim (tags must match those scripts)
+[group('apps')]
+latex-images:
+    podman pull docker.io/pandoc/extra:latest
+    podman pull docker.io/texlive/texlive@sha256:eab4fd9417b9cbbdf2bc4e74cba339b8430c74efe35232ec95eb648119ca5064
 
 # Install or update uosc (mpv UI) to its latest release in the gitignored config/mpv/{scripts/uosc,fonts}
 [group('apps')]
@@ -625,6 +650,7 @@ network: (install-pkgs network_pkgs) (etc network_etc)
     echo "==> Switching from NetworkManager to iwd + systemd-networkd (skipped over SSH)..."
     if [ -z "${SSH_CONNECTION:-}" ]; then
         if pacman -Q networkmanager >/dev/null 2>&1; then
+            gum confirm "Remove NetworkManager (and its dependencies)?" || { echo "Aborted"; exit 1; }
             sudo systemctl disable --now NetworkManager
             sudo pacman -Rns --noconfirm networkmanager
         fi
@@ -661,7 +687,7 @@ sunshine: nftables (install-pkgs sunshine_pkgs)
     echo "==> Linking config/sunshine (replaces a ~/.config/sunshine that is not a symlink) and the drop-in that waits for /dev/uinput (else no mouse after boot)..."
     dst="$HOME/.config/sunshine"
     if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-        rm -rf "$dst"
+        mv "$dst" "$dst.$(date +%Y%m%d-%H%M%S).bak"
     fi
     just stow --restow config systemd
     echo "==> Installing the sudoers rule that lets Sunshine lock the GPU clocks while streaming..."

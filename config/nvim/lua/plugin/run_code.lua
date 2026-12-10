@@ -31,8 +31,12 @@ local function load()
             vim.cmd('VimtexView')
           end,
           ['Single (pdflatex)'] = function()
+            local pdflatex = vim.fn.expand('~/.local/bin/pdflatex')
+            if vim.fn.executable(pdflatex) == 0 then
+              return vim.notify('pdflatex not found: ' .. pdflatex)
+            end
             hr_preview_pdf.run({
-              command = vim.fn.expand('~/.local/bin/pdflatex'),
+              command = pdflatex,
               args = { '-interaction=nonstopmode', 'main.tex' },
               preview_cmd = preview_cmd,
               overwrite_output = '.',
@@ -123,6 +127,8 @@ local function load()
   require('plugin.term').setup()
 end
 
-key.map_lazy('code_runner', load, 'n', '<leader>mc', function()
-  require('code_runner').run_code()
-end, { desc = 'Compile and run code' })
+if vim.fn.isdirectory(vim.fn.expand('~/Git/code_runner.nvim')) == 1 then
+  key.map_lazy('code_runner', load, 'n', '<leader>mc', function()
+    require('code_runner').run_code()
+  end, { desc = 'Compile and run code' })
+end

@@ -11,4 +11,4 @@ require('utils.ftplugin')({
   breakindent = true,
   spell = true,
 })
-vim.g.ts = { 'norg', 'norg_meta' }
+require('utils.pack').request('ts', { 'norg', 'norg_meta' })

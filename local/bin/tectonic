@@ -18,10 +18,8 @@ elif [ "${1-}" != -X ]; then
 fi
 
 mkdir -p "$HOME/.cache/tectonic"
-exec podman run --rm -i --init \
-    -v "$HOME/.cache/tectonic:/root/.cache/tectonic" \
-    -v "$HOME/.local/share/tectonic:/bundles:ro" \
-    -v "$HOME/Documents/Projects/utils/latex:/latex:ro" \
-    -v "$workdir:$workdir" \
-    -w "$workdir" \
-    localhost/tectonic "$@"
+mounts=(-v "$HOME/.cache/tectonic:/root/.cache/tectonic" -v "$workdir:$workdir" -w "$workdir")
+[ -d "$HOME/.local/share/tectonic" ] && mounts+=(-v "$HOME/.local/share/tectonic:/bundles:ro")
+[ -d "$HOME/Documents/Projects/utils/latex" ] && mounts+=(-v "$HOME/Documents/Projects/utils/latex:/latex:ro")
+
+exec podman run --rm -i --init --pull=never "${mounts[@]}" localhost/tectonic "$@"

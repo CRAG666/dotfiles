@@ -13,4 +13,4 @@ require('utils.ftplugin')({
   spell = false,
   commentstring = '<!-- %s -->',
 }, 'unlet! b:html_indent_inctags')
-vim.g.ts = { 'html', 'css', 'scss' }
+require('utils.pack').request('ts', { 'html', 'css', 'scss' })

@@ -68,6 +68,7 @@ local function setup(event)
 end
 
 vim.api.nvim_create_autocmd('LspAttach', {
+  group = fmt_group,
   desc = 'Configurar formatear al guardar',
   callback = setup,
 })

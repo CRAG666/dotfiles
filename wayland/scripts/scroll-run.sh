@@ -142,7 +142,7 @@ shift $((OPTIND - 1))
 
 DEVICE_INTEL=$(detect_device 'intel')
 DEVICE_NVIDIA=$(detect_device 'nvidia')
-DEVICE_AMD=$(detect_device 'amd|ati')
+DEVICE_AMD=$(detect_device '\[AMD|\bATI\b|Advanced Micro Devices')
 
 CARD_INTEL=$(echo "$DEVICE_INTEL" | awk 'NR==1')
 RENDER_INTEL=$(echo "$DEVICE_INTEL" | awk 'NR==2')
@@ -177,13 +177,13 @@ case "$MODE" in
     echo "Configuring for Intel (power saving)..."
     set_default_env
     set_intel_env
-    exec scroll
+    scroll
     ;;
 "nvidia")
     echo "Configuring for NVIDIA (maximum performance)..."
     set_default_env
     set_nvidia_env
-    exec scroll
+    scroll
     ;;
 "nvidia-only")
     echo "Configuring for NVIDIA exclusive (external monitor only)..."
@@ -193,12 +193,14 @@ case "$MODE" in
     if command -v brightnessctl &>/dev/null; then
         brightnessctl --device=intel_backlight set 0 &>/dev/null
     fi
-    exec scroll
+    scroll
     ;;
 "amd")
     echo "Configuring for AMD (integrated GPU)..."
     set_default_env
     set_amd_env
-    exec scroll
+    scroll
     ;;
 esac
+
+systemctl --user stop sway-session.target

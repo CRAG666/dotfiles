@@ -110,8 +110,9 @@ if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-${HOME}}/.zimrc ]]; then
 fi
 
 # mise without its per-prompt hook (~20 ms) or shims (~85 ms per call): the global tools come
-# from the cache mise-shell-env writes, which a prompt rebuilds once a reshim (every install,
-# upgrade and uninstall) or the global config is newer and reloads when another shell rebuilt
+# from the cache mise-shell-env writes, which a prompt rebuilds once a reshim, a change in a tool's
+# install dir (an upgrade that keeps the binary names moves the versioned paths) or the global
+# config is newer and reloads when another shell rebuilt
 # it, and `mise env` runs only when entering, leaving or switching projects, or under `mise shell`. Not
 # `mise hook-env`: its diff breaks with `typeset -U path`, and in projects it puts the shims
 # ahead of every tool. Before init.zsh, whose compinit needs _mise on fpath.
@@ -188,9 +189,12 @@ if (( ${+commands[mise]} )); then
   _mise_precmd() {
     local REPLY src
     local -i newest
+    local -a installs
     for src in $_mise_sources; do
       _mise_mtime $src; (( REPLY > newest )) && newest=$REPLY
     done
+    zstat -F %s%9. -A installs +mtime -- $_mise_data/installs $_mise_data/installs/*(N/) 2>/dev/null
+    for REPLY in $installs; do (( REPLY > newest )) && newest=$REPLY; done
     (( newest > _mise_stamp || ! _mise_stamp )) || return
     _mise_mtime $_mise_env
     if (( REPLY < newest || ! REPLY )); then
@@ -224,10 +228,14 @@ if (( ${+commands[mise]} )); then
   }
 
   _mise_zfunc=${_mise_env:h}/zfunc
-  if [[ ! -s $_mise_zfunc/_mise || ${commands[mise]} -nt $_mise_zfunc/_mise ]]; then
+  typeset -a _mise_bin_ctime _mise_comp_mtime
+  zstat -A _mise_bin_ctime +ctime -- ${commands[mise]:A}
+  zstat -A _mise_comp_mtime +mtime -- $_mise_zfunc/_mise 2>/dev/null
+  if [[ ! -s $_mise_zfunc/_mise ]] || (( _mise_bin_ctime > _mise_comp_mtime )); then
     mkdir -p $_mise_zfunc
-    command mise complete --shell zsh >| $_mise_zfunc/_mise
+    command mise complete --shell zsh >| $_mise_zfunc/_mise.$$ && mv -f $_mise_zfunc/_mise.$$ $_mise_zfunc/_mise
   fi
+  unset _mise_bin_ctime _mise_comp_mtime
   fpath=($_mise_zfunc $fpath)
   unset _mise_zfunc
   autoload -Uz add-zsh-hook
@@ -279,12 +287,28 @@ zstyle ':fzf-tab:complete:*:*' fzf-preview '~/.scripts/preview $realpath'
 # source <(carapace _carapace)
 
 # -< Evals >-
-# Source the init script of command $1, cached and rebuilt with "${@:3}" when $1 or the file $2
-# (if any) is newer
+# Source the init script of command $1, cached and rebuilt with "${@:3}" when $1 was installed
+# (ctime: pacman keeps the build date as mtime), or the file $2 (if any) or this file changed
+zmodload -F zsh/stat b:zstat
+_zshrc=${${(%):-%x}:A}
 _init_cache() {
   local out="${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/$1.zsh" bin="${commands[$1]}"
-  if [[ -n $bin && ( ! -s $out || $bin -nt $out || ( -n $2 && $2 -nt $out ) ) ]]; then
-    mkdir -p "${out:h}" && "${@:3}" >| "$out" 2>/dev/null && zcompile "$out" 2>/dev/null
+  local -a deps=($_zshrc) bin_ctime dep_mtime out_mtime all
+  local -i newest
+  [[ -e $2 ]] && deps+=$2
+  if [[ -n $bin ]]; then
+    zstat -A bin_ctime +ctime -- ${bin:A}
+    zstat -A dep_mtime +mtime -- $deps
+    zstat -A out_mtime +mtime -- $out 2>/dev/null
+    all=($bin_ctime $dep_mtime)
+    newest=${${(On)all}[1]}
+    if [[ ! -s $out ]] || (( newest > out_mtime[1] )); then
+      mkdir -p "${out:h}" && if "${@:3}" >| "$out.$$" 2>/dev/null; then
+        mv -f "$out.$$" "$out" && zcompile "$out" 2>/dev/null
+      else
+        rm -f "$out.$$"
+      fi
+    fi
   fi
   [[ -s $out ]] && source "$out"
 }
@@ -340,7 +364,7 @@ _init_cache starship ${STARSHIP_CONFIG:-$HOME/.config/starship.toml} _starship_i
 # -< Aliases >-
 if [[ -r ~/.config/nushell/aliases.nu ]]; then
   while IFS= read -r _l; do
-    [[ "$_l" == alias\ * ]] || continue
+    [[ "$_l" == alias\ * && "$_l" != *'$('* && "$_l" != *'$"'* ]] || continue
     _r=${_l#alias }; _n=${_r%% = *}; _c=${_r#* = }
     alias "${_n}=${_c}"
   done < ~/.config/nushell/aliases.nu
@@ -351,7 +375,9 @@ alias vi="NVIM_APPNAME=nvim-minimal nvim"
 alias bob='CFLAGS="-march=native" bob'
 alias ls='logo-ls'
 alias grep='grep --color=auto'
-cd() { pushd $1 && ls; }
+autoload -Uz add-zsh-hook
+_ls_on_chpwd() { [[ -t 1 ]] && ls }
+add-zsh-hook chpwd _ls_on_chpwd
 alias rm='rm -i'
 alias du1='du -h -d 1 2>/dev/null | sort -hr'
 alias freq="watch -n1 'grep Hz /proc/cpuinfo'"
@@ -402,8 +428,8 @@ alias fontl="fc-list | cut -d ':' -f2 | sort | uniq"
 # -< Environ variable >-
 set -a
 DOT_DIR=${${(%):-%x}:A:h:h}
-source "$DOT_DIR/config/shell/vars.env"
-source "$DOT_DIR/config/shell/colors.env"
+for _f in vars colors; do [[ -r $DOT_DIR/config/shell/$_f.env ]] && source "$DOT_DIR/config/shell/$_f.env"; done
+unset _f
 set +a
 path=($HOME/.local/bin $HOME/.dotnet/tools $HOME/.local/share/bob/nvim-bin $path)
 

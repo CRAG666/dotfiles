@@ -42,7 +42,7 @@ if vim.wo.cc:match('^[0-9]+$') and tonumber(vim.wo.cc) < 89 then
   vim.wo[0][0].cc = '89'
 end
 
-vim.g.ts = { 'python', 'requirements' }
+require('utils.pack').request('ts', { 'python', 'requirements' })
 
 -- Parse python tracebacks (code_runner quickfix mode)
 vim.bo.errorformat = [[%C %.%#,%A  File "%f"\, line %l%.%#,%Z%m]]

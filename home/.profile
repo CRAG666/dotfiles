@@ -1,7 +1,7 @@
 set -a
 DOT_DIR=$(dirname "$(dirname "$(readlink -f "$HOME/.profile")")")
-. "$DOT_DIR/config/shell/vars.env"
-. "$DOT_DIR/config/shell/colors.env"
+for f in vars colors; do [ -r "$DOT_DIR/config/shell/$f.env" ] && . "$DOT_DIR/config/shell/$f.env"; done
+unset f
 set +a
 # export PATH="$HOME/.local/bin:$HOME/.poetry/bin:$PATH:$ANDROID_HOME/tools:$ANDROID_HOME/platform-tools"
 # export MESA_LOADER_DRIVER_OVERRIDE=iris

@@ -7,7 +7,7 @@ require('utils.ftplugin')({
   wrap = false,
   spell = false,
 })
-vim.g.ts = { 'yaml' }
+require('utils.pack').request('ts', { 'yaml' })
 
 if vim.bo.ft == 'yaml.gh' then
   return

@@ -6,8 +6,6 @@ PartOf=graphical-session.target
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/eyes-theme auto
-# The switch restarts daemons (zsh-patina) that must outlive the oneshot
-KillMode=process
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

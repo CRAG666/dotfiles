@@ -15,7 +15,7 @@ ShellRoot {
     property string message: ""
     property bool failed: false
     property bool unlocking: false
-    readonly property string secureFlag: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-lock.secure"
+    readonly property string secureFlag: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/qs-lock.secure"
 
     function submit() {
         if (password === "" || pam.active || unlocking)
@@ -81,15 +81,22 @@ ShellRoot {
     // printf costs nothing next to starting a `quickshell ipc` client (~150 ms),
     // which it only uses right after starting this instance
     Process {
+        id: fifo
         running: true
-        command: ["sh", "-c", 'echo "$PPID" > "$1.pid"; rm -f "$1"; mkfifo -m 600 "$1"; exec setpriv --pdeathsig TERM cat 0<> "$1"', "sh", Quickshell.env("XDG_RUNTIME_DIR") + "/qs-lock.fifo"]
+        command: ["sh", "-c", 'echo "$PPID" > "$1.pid"; rm -f "$1"; mkfifo -m 600 "$1"; exec setpriv --pdeathsig TERM cat 0<> "$1"', "sh", (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/qs-lock.fifo"]
         stdout: SplitParser {
             onRead: line => {
                 if (line === "lock")
                     root.lock();
             }
         }
-        onRunningChanged: if (!running) running = true
+        onRunningChanged: if (!running) restartFifo.start()
+    }
+
+    Timer {
+        id: restartFifo
+        interval: 1000
+        onTriggered: fifo.running = true
     }
 
     IpcHandler {

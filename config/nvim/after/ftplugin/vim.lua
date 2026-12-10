@@ -19,4 +19,4 @@ if vim.fn.win_gettype() == 'command' then
   })
 end
 
-vim.g.ts = { 'vim', 'vimdoc' }
+require('utils.pack').request('ts', { 'vim', 'vimdoc' })

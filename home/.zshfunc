@@ -7,8 +7,7 @@ pclean(){
 
 # User Functions
 sar(){
-  rg "$1" -l -0 | xargs -0 sed -i -e "s/$1/$2/g"
-  # perl -pi -e "s/$1/$2/g" .
+  rg -lF0 -- "$1" | FIND="$1" REPL="$2" xargs -0 perl -pi -e 's/\Q$ENV{FIND}\E/$ENV{REPL}/g'
 }
 
 encrypt(){
@@ -39,28 +38,32 @@ acp() {
 }
 
 dhg() {
-  git checkout --orphan latest_branch
-  git add -A
-  git commit -am "$1"
-  git branch -D main
-  git branch -m main
+  [[ -n $1 ]] || { echo 'usage: dhg <commit message>'; return 1; }
+  gum confirm "Rewrite history into one commit and force-push main?" || return
+  git checkout --orphan latest_branch &&
+  git add -A &&
+  git commit -am "$1" &&
+  git branch -D main &&
+  git branch -m main &&
   git push -f origin main
 }
 
 fapp() {
 	selected="$(/bin/ls /usr/share/applications | gum filter --no-limit --height=25 --placeholder "Select an application")"
-	nohup "$(grep '^Exec' "/usr/share/applications/$selected" | tail -1 | sed 's/^Exec=//' | sed 's/%.//')" >/dev/null 2>&1&
+	local -a cmd
+	cmd=(${(Q)${(z)"$(grep '^Exec=' "/usr/share/applications/$selected" | head -1 | sed -e 's/^Exec=//' -e 's/ *%[a-zA-Z]//g')"}})
+	nohup "${cmd[@]}" >/dev/null 2>&1 &
 }
 
 fkill() {
-  local pid
-  pid="$(
+  local -a pids
+  pids=(${(f)"$(
     pgrep . -l \
       | gum filter --no-limit --height=25 \
       | awk '{print $1}'
-  )" || return
-  if [ "$pid" ];then
-    kill -"${1:-9}" "$pid"
+  )"}) || return
+  if (( $#pids )); then
+    kill -"${1:-9}" $pids
   fi
 }
 
@@ -73,7 +76,9 @@ gitignore() {
 }
 
 vims(){
-	nvim -p "$(rg "$1" -l | xargs)"
+	local -a files
+	files=(${(f)"$(rg "$1" -l)"})
+	(( $#files )) && nvim -p $files
 }
 
 dirsum() {

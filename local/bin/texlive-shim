@@ -11,7 +11,7 @@
 set -euo pipefail
 
 LATEX_UTILS="$HOME/Documents/Projects/utils/latex"
-IMAGE="docker.io/texlive/texlive:latest"
+IMAGE="docker.io/texlive/texlive@sha256:eab4fd9417b9cbbdf2bc4e74cba339b8430c74efe35232ec95eb648119ca5064"
 
 cmd="$(basename "$0")"
 
@@ -37,4 +37,6 @@ if [ -d "$LATEX_UTILS" ]; then
   mounts+=(-v "$LATEX_UTILS:/latex-utils:ro" -e TEXINPUTS=".:/latex-utils//:")
 fi
 
-exec podman run "${run_flags[@]}" "${mounts[@]}" "$IMAGE" "$cmd" "$@"
+podman image exists "$IMAGE" || { echo "texlive-shim: image $IMAGE missing, run the pull recipe" >&2; exit 1; }
+
+exec podman run --pull=never "${run_flags[@]}" "${mounts[@]}" "$IMAGE" "$cmd" "$@"

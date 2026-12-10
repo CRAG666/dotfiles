@@ -2,7 +2,7 @@ return {
   src = 'https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim',
   data = {
     deps = {
-      { src = 'https://github.com/williamboman/mason.nvim' },
+      { src = 'https://github.com/mason-org/mason.nvim' },
     },
     cmds = {
       'Mason',
@@ -38,7 +38,7 @@ return {
       require('mason-tool-installer').setup({ ensure_installed = vim.g.mason })
       vim.keymap.set('n', '<leader>Pm', ':Mason<CR>')
       vim.keymap.set('n', '<leader>Ps', ':MasonToolsInstallSync<CR>')
-      vim.cmd.MasonToolsInstallSync()
+      vim.cmd.MasonToolsInstall()
     end,
   },
 }

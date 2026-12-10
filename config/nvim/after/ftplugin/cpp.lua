@@ -10,7 +10,7 @@ require('utils.ftplugin')({
   spell = false,
 }, 'setlocal errorformat<')
 
-vim.g.ts = { 'c', 'cpp' }
+require('utils.pack').request('ts', { 'c', 'cpp' })
 
 -- Set ; to end line
 -- vim.keymap.set(

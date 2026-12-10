@@ -17,8 +17,7 @@ set $RUN_TUI_DIALOG ghostty --class=ghostty.dialog
 
 ### Startup execs
 
-exec dbus-update-activation-environment --systemd --all
-exec systemctl --user start sway-session.target
+exec dbus-update-activation-environment --systemd --all && systemctl --user start sway-session.target
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
 exec ~/.config/awww/awwwallpaper.sh

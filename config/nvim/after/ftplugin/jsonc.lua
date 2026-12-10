@@ -9,4 +9,4 @@ require('utils.ftplugin')({
   conceallevel = 0,
   commentstring = '// %s',
 })
-vim.g.ts = { 'jsonc' }
+require('utils.pack').request('ts', { 'jsonc' })

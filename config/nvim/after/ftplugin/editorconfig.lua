@@ -8,4 +8,4 @@ require('utils.ftplugin')({
   spell = false,
   commentstring = '# %s',
 })
-vim.g.ts = { 'editorconfig' }
+require('utils.pack').request('ts', { 'editorconfig' })

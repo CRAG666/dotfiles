@@ -84,7 +84,7 @@ shift $((OPTIND - 1))
 
 DEVICE_INTEL=$(detect_device 'intel')
 DEVICE_NVIDIA=$(detect_device 'nvidia')
-DEVICE_AMD=$(detect_device 'amd|ati')
+DEVICE_AMD=$(detect_device '\[AMD|\bATI\b|Advanced Micro Devices')
 
 CARD_INTEL=$(echo "$DEVICE_INTEL" | awk 'NR==1')
 RENDER_INTEL=$(echo "$DEVICE_INTEL" | awk 'NR==2')
@@ -119,25 +119,23 @@ fi
 
 # ─── Apply configuration ──────────────────────────────────────────────────────
 
-HYPR_CONF="$HOME/.config/hypr/hyprland.conf"
-
-# Point hyprland.conf at the right GPU file, whatever the current one is.
-sed -i -E "s#^source = \./(intel|nvidia|amd)\.conf#source = ./${MODE}.conf#" "$HYPR_CONF"
+HYPR_DIR="$HOME/.config/hypr"
 
 case "$MODE" in
 "intel")
     echo "Configurando para Intel (ahorro de energía)..."
-    sed -i -E "s#/dev/dri/renderD[0-9]+#/dev/dri/${RENDER_INTEL}#g" "$HOME/.config/hypr/intel.conf"
-    start-hyprland >/dev/null 2>&1
+    RENDER=$RENDER_INTEL
     ;;
 "nvidia")
     echo "Configurando para NVIDIA (máximo rendimiento)..."
-    sed -i -E "s#/dev/dri/renderD[0-9]+#/dev/dri/${RENDER_NVIDIA}#g" "$HOME/.config/hypr/nvidia.conf"
-    start-hyprland >/dev/null 2>&1
+    RENDER=$RENDER_NVIDIA
     ;;
 "amd")
     echo "Configurando para AMD (GPU integrada)..."
-    sed -i -E "s#/dev/dri/renderD[0-9]+#/dev/dri/${RENDER_AMD}#g" "$HOME/.config/hypr/amd.conf"
-    start-hyprland >/dev/null 2>&1
+    RENDER=$RENDER_AMD
     ;;
 esac
+
+# gpu.conf is generated (gitignored) so the tracked files stay untouched.
+sed -E "s#/dev/dri/renderD[0-9]+#/dev/dri/${RENDER}#g" "$HYPR_DIR/${MODE}.conf" >"$HYPR_DIR/gpu.conf"
+exec start-hyprland >/dev/null 2>&1

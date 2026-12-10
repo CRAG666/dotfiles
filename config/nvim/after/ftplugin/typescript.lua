@@ -7,7 +7,7 @@ require('utils.ftplugin')({
   wrap = false,
   spell = false,
 }, 'setlocal errorformat<')
-vim.g.ts = { 'typescript', 'javascript', 'tsx' }
+require('utils.pack').request('ts', { 'typescript', 'javascript', 'tsx' })
 
 -- Parse tsc + node diagnostics (code_runner quickfix mode)
 vim.bo.errorformat = [[%f(%l\,%c): %t%*[^:]: %m,%*[ ]at %.%#(%f:%l:%c),%f:%l]]

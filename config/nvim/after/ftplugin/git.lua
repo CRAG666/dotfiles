@@ -4,5 +4,7 @@ require('utils.ftplugin')({
   foldmethod = 'manual',
   textwidth = 0,
 })
-vim.g.ts =
+require('utils.pack').request(
+  'ts',
   { 'git_config', 'git_rebase', 'gitattributes', 'gitcommit', 'gitignore' }
+)

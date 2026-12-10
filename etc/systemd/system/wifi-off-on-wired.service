@@ -1,5 +1,6 @@
 [Unit]
 Description=Turn Wi-Fi off while a wired interface holds the default route
+After=systemd-rfkill.service
 
 [Service]
 # Also applied at start: systemd-rfkill restores a block left by a session that ended on cable.
@@ -9,6 +10,7 @@ ExecStart=/bin/sh -c '\
     ip -4 monitor route | while read -r route; do \
         case $route in *"default "*" dev en"*) set_wifi ;; esac; \
     done'
+ExecStopPost=/usr/bin/rfkill unblock wlan
 Restart=on-failure
 
 [Install]

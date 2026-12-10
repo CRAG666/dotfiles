@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 
-exec podman run --rm -i --init \
-    -v "$PWD:$PWD" -w "$PWD" \
-    -v "$HOME/Documents/Projects/utils/latex:/latex:ro" \
-    -v "$HOME/.cache/Tectonic:/root/.cache/Tectonic" \
-    docker.io/pandoc/extra:latest "$@"
+IMAGE=docker.io/pandoc/extra:latest
+LATEX_UTILS="$HOME/Documents/Projects/utils/latex"
+
+podman image exists "$IMAGE" || { echo "pandoc: image $IMAGE missing, run the pull recipe" >&2; exit 1; }
+
+mkdir -p "$HOME/.cache/Tectonic"
+mounts=(-v "$PWD:$PWD" -w "$PWD" -v "$HOME/.cache/Tectonic:/root/.cache/Tectonic")
+[ -d "$LATEX_UTILS" ] && mounts+=(-v "$LATEX_UTILS:/latex:ro")
+
+exec podman run --rm -i --init --pull=never "${mounts[@]}" "$IMAGE" "$@"

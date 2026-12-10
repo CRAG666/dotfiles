@@ -1,4 +1,5 @@
-"""Bookmarks and notes: SQLite databases tracked in the dotfiles."""
+"""Bookmarks and notes: SQLite databases outside the dotfiles, seeded from the git-crypt'd SQL dumps
+(`just spotlight-export` writes them)."""
 
 import sqlite3
 import sys
@@ -6,11 +7,17 @@ import sys
 from paths import DATA
 from terminal import edit_in_terminal
 
-DATABASES = {"bookmarks": DATA / "bookmarks.db", "notes": DATA / "notes.db"}
+LIVE = DATA.with_name("spotlight-data")
 
 
 def connect(name: str) -> sqlite3.Connection:
-    db = sqlite3.connect(DATABASES[name])
+    live = LIVE / f"{name}.db"
+    dump = DATA / f"{name}.sql"
+    seed = not live.exists() and dump.exists()
+    LIVE.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(live)
+    if seed:
+        db.executescript(dump.read_text())
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db

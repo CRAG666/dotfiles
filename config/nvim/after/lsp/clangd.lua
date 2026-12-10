@@ -35,7 +35,7 @@ return {
             if err or not uri then
               return vim.notify('[clangd] no corresponding source/header')
             end
-            vim.cmd.edit(vim.uri_to_fname(uri))
+            vim.cmd.edit(vim.uri.to_fname(uri))
           end,
           bufnr
         )

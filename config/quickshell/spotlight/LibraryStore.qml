@@ -3,8 +3,8 @@ import Quickshell.Io
 import QtQuick
 import "js/search.js" as Search
 
-// Bookmarks and notes, the git-crypt'd sqlite databases in
-// ~/.local/share/spotlight, read and written through the helper. Bookmarks
+// Bookmarks and notes, the sqlite databases in ~/.local/share/spotlight-data
+// (synced through `just spotlight-export`/`spotlight-import`), read and written through the helper. Bookmarks
 // open on Enter, notes are copied; Ctrl+E edits (notes open in nvim), Ctrl+R
 // renames a note, Ctrl+X deletes. The Frequent tab lists the bookmarks picked
 // most, the Categories tab their categories, and Enter opens all of a

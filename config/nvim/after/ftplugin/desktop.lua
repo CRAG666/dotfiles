@@ -4,4 +4,4 @@ require('utils.ftplugin')({
   spell = false,
   formatoptions = vim.bo.formatoptions:gsub('t', ''),
 })
-vim.g.ts = { 'desktop' }
+require('utils.pack').request('ts', { 'desktop' })

@@ -136,7 +136,7 @@ return {
 
         if src.path and src.path ~= '' then
           local is_uri = src.path:match('://')
-          local pc_buf = is_uri and vim.uri_to_bufnr(src.path)
+          local pc_buf = is_uri and vim.uri.to_buf(src.path)
             or vim.fn.bufadd(src.path)
           local pc_in_buf = pc_buf == buf
           cb(pc_in_buf, pc_in_buf and s.current_frame.line or nil)

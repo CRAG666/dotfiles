@@ -10,4 +10,4 @@ require('utils.ftplugin')({
   conceallevel = 0,
   commentstring = '',
 })
-vim.g.ts = { 'json', 'json5' }
+require('utils.pack').request('ts', { 'json', 'json5' })

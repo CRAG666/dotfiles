@@ -10,7 +10,7 @@ require('utils.ftplugin')({
   softtabstop = -1,
   expandtab = true,
 })
-vim.g.ts = { 'csv' }
+require('utils.pack').request('ts', { 'csv' })
 
 if vim.b.bigfile then
   return

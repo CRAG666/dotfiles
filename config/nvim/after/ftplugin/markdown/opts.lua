@@ -12,7 +12,7 @@ require('utils.ftplugin')({
   breakindent = true,
   spell = true,
 }, 'unlet! b:should_join_line')
-vim.g.ts = { 'markdown', 'markdown_inline' }
+require('utils.pack').request('ts', { 'markdown', 'markdown_inline' })
 
 ---Don't join title/first line of list item with previous lines when yanking
 ---with joined paragraphs

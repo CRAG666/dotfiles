@@ -71,7 +71,10 @@ return {
       -- Parent dir holding per-language n-gram subdirs (en/, es/) for
       -- confusion-pair detection (their/there).
       additionalRules = {
-        languageModel = vim.fn.expand('~/Documents/Models/'),
+        languageModel = vim.fn.isdirectory(vim.fn.expand('~/Documents/Models/'))
+            == 1
+          and vim.fn.expand('~/Documents/Models/')
+          or nil,
       },
     },
   },
@@ -81,7 +84,7 @@ return {
     ['workspace/configuration'] = function(_, params, ctx)
       local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
       return vim.tbl_map(function(item)
-        local bufnr = vim.uri_to_bufnr(item.scopeUri)
+        local bufnr = vim.uri.to_buf(item.scopeUri)
         local lang = vim.b[bufnr].ltex_language or detect_language(bufnr)
         vim.b[bufnr].ltex_language = lang
         return vim.tbl_extend(

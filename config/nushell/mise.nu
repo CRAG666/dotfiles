@@ -4,11 +4,14 @@
 # it, and `mise env` runs only when entering, leaving or switching projects, or under `mise shell`. Not
 # `mise hook-env`: in projects it puts the shims ahead of every tool.
 
-const mise_bin = "/usr/bin/mise"
 const project_files = [
     mise.toml .mise.toml mise.local.toml .mise.local.toml .tool-versions
     mise/config.toml .mise/config.toml .config/mise.toml .config/mise/config.toml
 ]
+
+def mise-bin [] {
+    which --all mise | where type == external | get 0?.path? | default /usr/bin/mise
+}
 
 def data-dir [] {
     $env.MISE_DATA_DIR? | default ($nu.home-dir | path join .local/share/mise)
@@ -23,14 +26,14 @@ def mtime [file: path] {
     try { ls -D $file | get 0.modified | into int } catch { 0 }
 }
 
-# Every rebuild follows a newer source, so the cache needs a look only then (or before any load).
-# One ls for both sources (~0.4 ms each); if one is missing, the cache still loads once.
+# A new version dir in installs/ also counts. Every rebuild follows a newer source, so the cache needs a look only then (or before any load).
+# One ls for the sources (~0.4 ms each) and one for installs/; if one is missing, the cache still loads once.
 def --env sync [] {
     let sources = [
         (data-dir | path join shims)
         ($env.MISE_CONFIG_DIR? | default ($nu.home-dir | path join .config/mise) | path join config.toml)
     ]
-    let newest = try { ls -D ...$sources | get modified | math max | into int } catch { 1 }
+    let newest = try { ls -D ...$sources | append (ls (data-dir | path join installs)) | get modified | math max | into int } catch { 1 }
     if $newest <= ($env._MISE_MTIME? | default 0) { return }
     mut cache = mtime (cache-file)
     if $cache < $newest or $cache == 0 {
@@ -56,7 +59,7 @@ def --env apply [] {
     }
     let before = $env.PATH
     # A project mise cannot load (an untrusted config) gets the global tools
-    let project = if $env._MISE_PROJECT != "" { ^$mise_bin env --json | complete } else { {exit_code: 1} }
+    let project = if $env._MISE_PROJECT != "" { ^(mise-bin) env --json | complete } else { {exit_code: 1} }
     let vars = if $project.exit_code == 0 {
         let parsed = $project.stdout | from json
         $env.PATH = $parsed.PATH | split row (char esep)
@@ -93,7 +96,7 @@ def --env mise-chpwd [] {
 }
 
 export-env {
-    if not ($mise_bin | path exists) { return }
+    if not (mise-bin | path exists) { return }
     $env.MISE_SHELL = "nu"
     # A parent nushell exports these as strings: this shell has loaded nothing yet
     $env._MISE_MTIME = 0

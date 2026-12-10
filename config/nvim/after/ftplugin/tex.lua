@@ -42,7 +42,7 @@ vim.bo.errorformat = table.concat({
   [[%-Q[%\d%*[^()])%r]],
   [[%-G%.%#]],
 }, ',')
-vim.g.ts = { 'latex', 'bibtex' }
+require('utils.pack').request('ts', { 'latex', 'bibtex' })
 vim.b.root_markers =
   vim.list_extend({ 'main.tex' }, require('utils.fs').root_markers)
 -- vim.cmd('VimtexView')

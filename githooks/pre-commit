@@ -8,7 +8,9 @@ fail() {
     failed=1
 }
 
-if command -v git-crypt >/dev/null && git crypt status -e 2>&1 | grep -q 'NOT ENCRYPTED'; then
+if ! command -v git-crypt >/dev/null; then
+    fail "git-crypt is not installed, cannot check for unencrypted files"
+elif grep -q 'NOT ENCRYPTED' <<<"$(git crypt status -e 2>&1)"; then
     fail "a file marked for git-crypt would be committed unencrypted (see: git crypt status -e)"
 fi
 

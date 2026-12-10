@@ -9,7 +9,7 @@ require('utils.ftplugin')({
 }, 'setlocal errorformat<')
 
 vim.treesitter.language.register('bash', 'zsh')
-vim.g.ts = { 'bash', 'zsh' }
+require('utils.pack').request('ts', { 'bash', 'zsh' })
 
 -- Parse bash/zsh diagnostics (code_runner quickfix mode)
 vim.bo.errorformat = [[%f: line %l: %m,%f:%l: %m]]

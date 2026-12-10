@@ -6,7 +6,7 @@ return {
       { src = 'https://github.com/MunifTanjim/nui.nvim' },
       { src = 'https://github.com/chrisgrieser/nvim-tinygit' },
       {
-        src = 'https://github.com/kyazdani42/nvim-web-devicons',
+        src = 'https://github.com/nvim-tree/nvim-web-devicons',
         data = { optional = false },
       },
     },

@@ -1,27 +1,12 @@
 local disabled_built_ins = {
-	"netrw",
-	"netrwPlugin",
-	"netrwSettings",
-	"netrwFileHandlers",
 	"gzip",
 	"zip",
 	"zipPlugin",
 	"tar",
 	"tarPlugin",
-	"getscript",
-	"getscriptPlugin",
-	"vimball",
 	"2html_plugin",
-	"logiPat",
-	"rrhelper",
 	"spellfile_plugin",
 	"matchit",
-	"compiler",
-	"ftplugin",
-	"rplugin",
-	"synmenu",
-	"syntax",
-	"tohtml",
 	"tutor",
 	"tutor_mode_plugin",
 }
@@ -87,6 +72,10 @@ require("core.keymaps")
 require("plugin.term")
 require("plugin.run_code")
 
-vim.pack.add({ { src = "https://github.com/chaoren/vim-wordmotion" } })
-vim.pack.add({ { src = "https://github.com/kylechui/nvim-surround" } })
-require("nvim-surround").setup({})
+vim.pack.add({
+	{ src = "https://github.com/chaoren/vim-wordmotion" },
+	{ src = "https://github.com/kylechui/nvim-surround" },
+})
+pcall(function()
+	require("nvim-surround").setup({})
+end)

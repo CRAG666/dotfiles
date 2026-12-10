@@ -6,7 +6,7 @@ return {
     deps = (vim.fn.argc(-1) == 0 or vim.fn.isdirectory(vim.fn.argv(0)) == 1)
         and {
           {
-            src = 'https://github.com/kyazdani42/nvim-web-devicons',
+            src = 'https://github.com/nvim-tree/nvim-web-devicons',
             data = { optional = false },
           },
         }
@@ -470,7 +470,7 @@ return {
           'Goto Declaration',
         },
         {
-          'R',
+          'rr',
           function()
             require('snacks').picker.lsp_references()
           end,
@@ -478,14 +478,14 @@ return {
           { nowait = true },
         },
         {
-          'I',
+          'ri',
           function()
             require('snacks').picker.lsp_implementations()
           end,
           'Goto Implementation',
         },
         {
-          '-',
+          'rt',
           function()
             require('snacks').picker.lsp_type_definitions()
           end,

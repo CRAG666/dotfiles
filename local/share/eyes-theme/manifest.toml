@@ -56,7 +56,7 @@ switch = [{ pointer = "config/eza/theme.yml", light = "eyes.yml", dark = "eyes-d
 [apps.zsh-patina]
 switch = [{ pointer = "config/zsh-patina/theme.toml", light = "eyes-light.toml", dark = "eyes-dark.toml" }]
 wired = [{ file = "config/zsh-patina/config.toml", pattern = 'theme\.toml' }]
-reload = [{ process = "zsh-patina", run = ["mise", "exec", "--", "zsh-patina", "restart"] }]
+reload = [{ process = "zsh-patina", run = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", "mise", "exec", "--", "zsh-patina", "restart"], binary = "mise", env = { MISE_EXEC_AUTO_INSTALL = "false" } }]
 
 [apps.hypr]
 switch = [{ pointer = "config/hypr/colors/theme.conf", light = "eyes-light.conf", dark = "eyes-dark.conf" }]
@@ -94,7 +94,7 @@ wired = [{ file = "home/.zshrc", pattern = 'colors\.env' }]
 [apps.scroll]
 switch = [{ pointer = "config/scroll/colors.conf", light = "colors.eyes.conf", dark = "colors.eyes-dark.conf" }]
 wired = [{ file = "config/scroll/config", pattern = 'colors\.conf' }]
-# jump_labels_* only applies on reload; under systemd there is no SWAYSOCK.
+# jump_labels_* only applies on reload; the socket is set per scroll process, so it works with an unset or stale SWAYSOCK.
 reload = [{ process = "scroll", run = ["scrollmsg", "reload"], env = { SWAYSOCK = "{runtime_dir}/scroll-ipc.{uid}.{pid}.sock" } }]
 
 [apps.nushell]

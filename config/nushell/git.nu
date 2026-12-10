@@ -1,15 +1,19 @@
 def get_commit_info [] {
     let TYPE = (gum choose "fix" "feat" "docs" "style" "refactor" "test" "chore" "revert")
     let SCOPE_INPUT = (gum input --placeholder "scope")
-    let SCOPE = if not ($SCOPE_INPUT | is-empty) { $"($SCOPE_INPUT)" } else { "" }
+    let SCOPE = if not ($SCOPE_INPUT | is-empty) { $"\(($SCOPE_INPUT)\)" } else { "" }
     let SUMMARY = (gum input --value $"($TYPE)($SCOPE): " --placeholder "Resumen de este cambio")
     let DESCRIPTION = (gum write --placeholder "Detalles de este cambio")
     { summary: $SUMMARY, description: $DESCRIPTION }
 }
 
+def gum-confirm [prompt: string] {
+    try { ^gum confirm $prompt; true } catch { false }
+}
+
 def acp [] {
     let commit_info = (get_commit_info)
-    if (gum confirm "Hacer commit de los cambios?") {
+    if (gum-confirm "Hacer commit de los cambios?") {
         git add .
         git commit -m $commit_info.summary -m $commit_info.description
         git push
@@ -17,6 +21,7 @@ def acp [] {
 }
 
 def dhg [commit_message: string] {
+    if not (gum-confirm "Reescribir la historia de main y hacer push --force?") { return }
     git checkout --orphan latest_branch
     git add -A
     git commit -am $commit_message
@@ -113,7 +118,7 @@ def gtags [] {
 
 def gac [] {
     let commit_info = (get_commit_info)
-    if (gum confirm "Hacer commit de los cambios?") {
+    if (gum-confirm "Hacer commit de los cambios?") {
         git add .
         git commit -m $commit_info.summary -m $commit_info.description
     }

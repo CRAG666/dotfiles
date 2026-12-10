@@ -8,4 +8,4 @@ require('utils.ftplugin')({
   spell = false,
   commentstring = ';; %s',
 })
-vim.g.ts = { 'commonlisp' }
+require('utils.pack').request('ts', { 'commonlisp' })

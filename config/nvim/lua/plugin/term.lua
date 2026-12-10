@@ -5,7 +5,7 @@ local M = {}
 local load = false
 
 function M.setup()
-	if not load then
+	if not load and vim.fn.isdirectory(vim.fn.expand("~/Git/betterTerm.nvim")) == 1 then
 		vim.opt.runtimepath:prepend(vim.fn.expand("~/Git/betterTerm.nvim"))
 		require("betterTerm").setup({
 			position = "vert",
@@ -56,6 +56,8 @@ local more = {
 	},
 }
 
-key.maps_lazy("betterTerm", M.setup, "n", "<leader>t", more)
+if vim.fn.isdirectory(vim.fn.expand("~/Git/betterTerm.nvim")) == 1 then
+	key.maps_lazy("betterTerm", M.setup, "n", "<leader>t", more)
+end
 
 return M

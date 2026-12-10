@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 LTMP="$HOME/.cache/fzf-preview"
-_hash=$(printf "%s" "$1" | md5sum)
+_hash=$(stat -c "%n %Y %s" -- "$1" 2>/dev/null | md5sum)
 LCACHEFILE="$LTMP/${_hash%% *}.png"
 
 maketemp() {

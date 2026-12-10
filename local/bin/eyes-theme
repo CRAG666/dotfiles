@@ -121,8 +121,11 @@ def link_atomic(path: Path, target: str | Path) -> None:
 
 def running_processes() -> dict[str, tuple[int, ...]]:
     table: defaultdict[str, list[int]] = defaultdict(list)
+    uid = os.getuid()
     for comm in Path("/proc").glob("[0-9]*/comm"):
         with suppress(FileNotFoundError, ProcessLookupError):
+            if comm.parent.stat().st_uid != uid:
+                continue
             table[comm.read_text(encoding="utf-8").rstrip("\n")].append(int(comm.parent.name))
     return {name: tuple(pids) for name, pids in table.items()}
 
@@ -509,6 +512,14 @@ class JsonSetting(Target):
     def load(self) -> dict[str, Toml]:
         return json.loads(self.file.read_text(encoding="utf-8"))
 
+    def is_present(self) -> bool:
+        try:
+            return self.load().get(self.key) == self.value
+        except json.JSONDecodeError:
+            return True
+        except FileNotFoundError:
+            return False
+
     def plan(self, mode: Mode) -> str:
         return f"set {self.key}={self.value} in {shown(self.file)}"
 
@@ -712,7 +723,6 @@ class Reload(ABC):
                     run=tuple(run),
                     process=spec.get("process"),
                     binary=spec.get("binary"),
-                    env_required=spec.get("env_required"),
                     env=dict(spec.get("env", {})),
                 )
             case _:
@@ -740,7 +750,6 @@ class CommandReload(Reload):
     run: tuple[str, ...]
     process: str | None = None
     binary: str | None = None
-    env_required: str | None = None
     env: Mapping[str, str] = field(default_factory=dict)
 
     @property
@@ -748,9 +757,7 @@ class CommandReload(Reload):
         return self.binary or self.run[0]
 
     def applies(self, context: ReloadContext) -> bool:
-        return (self.env_required is None or self.env_required in os.environ) and (
-            self.process is None or self.process in context.processes
-        )
+        return self.process is None or self.process in context.processes
 
     def jobs(self, context: ReloadContext) -> Iterator[Job]:
         if not self.applies(context) or shutil.which(self.program) is None:
@@ -768,6 +775,7 @@ class CommandReload(Reload):
                     subprocess.run,
                     argv,
                     env=env,
+                    cwd=HOME,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     check=True,
@@ -861,21 +869,26 @@ class Switcher:
     dry_run: bool = False
     force: bool = False
 
-    def switch(self, mode: Mode) -> None:
+    def switch(self, mode: Mode) -> int:
         if self.dry_run:
             for target in self.manifest.targets:
                 print(f"  would {target.plan(mode)}")
             print("  would reload running daemons\n(dry-run: nothing applied)")
-            return
+            return 0
         with self.store.locked():
             if self.is_current(mode):
                 print(f"Already in {mode} mode. (use --force / reapply to re-apply anyway)")
-                return
+                return 0
             print(f"Switching to {mode}...")
             self.apply(mode)
             self.store.write(mode)
-        self.reload(mode)
+            failures = self.reload(mode)
         print(f"Switched to {mode} mode.")
+        if failures and shutil.which("notify-send"):
+            subprocess.run(
+                ["notify-send", "-a", "eyes-theme", "Eyes theme: reload failed", "\n".join(failures)], check=False
+            )
+        return 1 if failures else 0
 
     def is_current(self, mode: Mode) -> bool:
         return (
@@ -889,18 +902,21 @@ class Switcher:
         for target in self.manifest.targets:
             target.apply(mode)
 
-    def reload(self, mode: Mode) -> None:
+    def reload(self, mode: Mode) -> list[str]:
         context = ReloadContext(mode, running_processes())
         jobs = list(chain.from_iterable(reload.jobs(context) for reload in self.manifest.reloads))
+        failures: list[str] = []
         if not jobs:
-            return
+            return failures
         with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
             futures = {pool.submit(job.action): job for job in jobs}
             for future in as_completed(futures):
                 try:
                     future.result()
                 except (OSError, subprocess.SubprocessError) as error:
-                    log.warning("reload %r failed: %s", futures[future].name, error)
+                    log.error("reload %r failed: %s", futures[future].name, error)
+                    failures.append(f"{futures[future].name}: {error}")
+        return failures
 
     def generate(self) -> None:
         print("Generating dark variants from light canonicals...")
@@ -1040,13 +1056,13 @@ def main() -> int:
         switcher.ensure_variant(variants)
     match args.command:
         case "light" | "dark":
-            switcher.switch(Mode(args.command))
+            return switcher.switch(Mode(args.command))
         case "toggle":
-            switcher.switch(store.read().opposite)
+            return switcher.switch(store.read().opposite)
         case "auto":
-            switcher.switch(Mode.for_hour(datetime.now(UTC).astimezone().hour))
+            return switcher.switch(Mode.for_hour(datetime.now(UTC).astimezone().hour))
         case "reapply":
-            replace(switcher, force=True).switch(store.read())
+            return replace(switcher, force=True).switch(store.read())
         case "status":
             print(store.read())
         case "generate":

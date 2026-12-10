@@ -55,10 +55,16 @@ do
 
         ---@diagnostic disable-next-line: duplicate-set-field
         function vim.treesitter.get_parser(buf, ...)
-          buf = vim._resolve_bufnr(buf)
+          if not buf or buf == 0 then
+            buf = vim.api.nvim_get_current_buf()
+          end
           -- HACK: Getting parser for a big buffer can freeze nvim, so return a
           -- fake parser on an empty buffer if current buffer is big
-          if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].bigfile then
+          if
+            vim.treesitter._create_parser
+            and vim.api.nvim_buf_is_valid(buf)
+            and vim.b[buf].bigfile
+          then
             return vim.treesitter._create_parser(
               vim.api.nvim_create_buf(false, true),
               vim.treesitter.language.get_lang(vim.bo.ft) or vim.bo.ft
@@ -360,7 +366,7 @@ do
         -- Quickfix window height can be incorrectly set to a value larger
         -- than 10 (the default value) if there's vertical splits with winbar
         -- attached above the quickfix window
-        vim.api.nvim_win_resize(vim.fn.bufwinid(args.buf), -1, 10)
+        pcall(vim.api.nvim_win_resize, vim.fn.bufwinid(args.buf), -1, 10)
       end,
     },
   })
@@ -552,15 +558,23 @@ augroup('BufferConfig', {
   'BufWritePre',
   {
     desc = 'Remove trailing whitespaces.',
-    callback = function()
+    callback = function(args)
+      local buf = args.buf
+      if
+        vim.b[buf].trim_whitespace == false
+        or vim.g.trim_whitespace == false
+        or not vim.bo[buf].modifiable
+        or vim.bo[buf].binary
+        or vim.tbl_contains(
+          { 'diff', 'patch', 'gitsendemail', 'markdown' },
+          vim.bo[buf].filetype
+        )
+      then
+        return
+      end
       local view = vim.fn.winsaveview()
       vim.cmd([[keeppatterns %s/\s\+$//e]])
       vim.fn.winrestview(view)
     end,
-  },
-}, {
-  'BufEnter',
-  {
-    command = [[let @/=""]],
   },
 })

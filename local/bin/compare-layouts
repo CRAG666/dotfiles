@@ -19,8 +19,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
-DEFAULT_A = REPO / "cidoo_qk61.layout.json"
-DEFAULT_B = REPO / "keychron_k12_pro.layout.VIA.json"
+DEFAULT_A = REPO / "keyboards" / "cidoo_qk61.layout.json"
+DEFAULT_B = REPO / "keyboards" / "keychron_k12_pro.layout.VIA.json"
 DEFAULT_MAP = "0:0,1:2,2:3,3:4"
 
 IGNORE = {"KC_NO", "KC_TRNS"}

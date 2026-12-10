@@ -23,7 +23,7 @@ return {
           topdelete = { text = vim.trim(icons.GitSignTopdelete) },
           changedelete = { text = vim.trim(icons.GitSignChangedelete) },
         },
-        signs_staged_enable = false,
+        signs_staged_enable = true,
         current_line_blame = false,
         current_line_blame_opts = {
           virt_text = true,
@@ -43,8 +43,7 @@ return {
 
       -- Actions
       -- stylua: ignore start
-      ---@diagnostic disable-next-line: deprecated
-      vim.keymap.set('n', '<Leader>gu', gs.undo_stage_hunk, { desc = 'Git unstage current hunk' })
+      vim.keymap.set('n', '<Leader>gu', gs.stage_hunk, { desc = 'Git unstage current hunk' })
       vim.keymap.set('n', '<Leader>gs', gs.stage_hunk, { desc = 'Git stage current hunk' })
       vim.keymap.set('n', '<Leader>gr', gs.reset_hunk, { desc = 'Git reset current hunk' })
       vim.keymap.set('n', '<Leader>gU', gs.reset_buffer_index, { desc = 'Git unstage current buffer' })

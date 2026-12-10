@@ -10,7 +10,9 @@ package.path = package.path:gsub('%./%?%.lua;?', '')
 -- https://github.com/neovim/neovim/commit/2257ade3dc2daab5ee12d27807c0b3bcf103cd29
 vim.loader.enable()
 
-require('vim._core.ui2').enable()
+pcall(function()
+  require('vim._core.ui2').enable()
+end)
 
 -- ui2 highlights the cmdline with treesitter, compile the queries while idle
 -- instead of on the first `:`
@@ -34,7 +36,9 @@ if vim.fn.argc(-1) > 0 then
       ts_start(buf, lang)
       return
     end
-    buf = vim._resolve_bufnr(buf)
+    if not buf or buf == 0 then
+      buf = vim.api.nvim_get_current_buf()
+    end
     vim.api.nvim_create_autocmd('VimEnter', {
       once = true,
       callback = vim.schedule_wrap(function()

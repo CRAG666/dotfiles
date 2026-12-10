@@ -7,8 +7,8 @@ require('utils.ftplugin')({
   wrap = false,
   spell = false,
 }, 'setlocal errorformat< | silent! nunmap <buffer> <leader>;')
-vim.g.mason = { 'roslyn' }
-vim.g.ts = { 'c_sharp', 'jsonnet' }
+require('utils.pack').request('mason', { 'roslyn' })
+require('utils.pack').request('ts', { 'c_sharp', 'jsonnet' })
 
 -- Set ; to end line
 vim.keymap.set(

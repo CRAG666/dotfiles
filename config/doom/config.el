@@ -8,21 +8,20 @@
       confirm-kill-emacs nil)
 
 ;; ============================================================
-;; Mason binaries on PATH (installed from nvim)
+;; mise shims on PATH
 ;; ============================================================
-;; The Emacs daemon started by systemd inherits PATH=/usr/local/bin:/usr/bin
-;; (it does not read .zshrc). Without this, basedpyright, lua-language-server,
-;; marksman, texlab, etc. installed by Mason in nvim are not found.
-(let ((mason-bin (expand-file-name "~/.local/share/nvim/mason/bin")))
-  (when (file-directory-p mason-bin)
-    (add-to-list 'exec-path mason-bin)
-    (setenv "PATH" (concat mason-bin path-separator (getenv "PATH")))))
+;; The Emacs daemon started by systemd does not read .zshrc, so it does not
+;; see tools installed by mise (basedpyright, marksman, typescript, ...).
+(let ((shims (expand-file-name "~/.local/share/mise/shims")))
+  (when (file-directory-p shims)
+    (add-to-list 'exec-path shims)
+    (setenv "PATH" (concat shims path-separator (getenv "PATH")))))
 
 ;; ============================================================
 ;; Font (aligned with kitty/kitty.conf)
 ;; ============================================================
 (setq doom-font              (font-spec :family "DankMono Nerd Font Mono" :size 20.0)
-      doom-unicode-font      (font-spec :family "DankMono Nerd Font Mono" :size 20.0)
+      doom-symbol-font       (font-spec :family "DankMono Nerd Font Mono" :size 20.0)
       doom-big-font          (font-spec :family "DankMono Nerd Font Mono" :size 26.0)
       doom-variable-pitch-font (font-spec :family "DankMono Nerd Font"    :size 20.0))
 
@@ -197,7 +196,7 @@
 ;; Python
 ;; ============================================================
 (after! lsp-pyright
-  ;; Mason installs `basedpyright-langserver' (a pyright fork); the official
+  ;; mise installs `basedpyright-langserver' (a pyright fork); the official
   ;; `pyright-langserver' binary is absent. Without this lsp-pyright fails to
   ;; connect and only ruff remains (which lacks textDocument/completion).
   (setq lsp-pyright-langserver-command "basedpyright"

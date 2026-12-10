@@ -272,12 +272,19 @@ Scope {
         // kill left it reading forever. The pid lets spotlight.sh check that a
         // Spotlight is reading
         Process {
+            id: fifo
             running: true
             command: ["sh", "-c", 'echo "$PPID" > "$1.pid"; rm -f "$1"; mkfifo -m 600 "$1"; exec setpriv --pdeathsig TERM cat 0<> "$1"', "sh", (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/spotlight.fifo"]
             stdout: SplitParser {
                 onRead: line => win.toggle(line.replace(/^toggle ?/, ""))
             }
-            onRunningChanged: if (!running) running = true
+            onRunningChanged: if (!running) restartFifo.start()
+        }
+
+        Timer {
+            id: restartFifo
+            interval: 1000
+            onTriggered: fifo.running = true
         }
 
         // "launcher" toggles the fullscreen launcher, which shares this process

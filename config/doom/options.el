@@ -50,7 +50,8 @@
 (setq ispell-dictionary "en_US")
 ;; nvim: spelloptions = camel → split camelCase for spell-check
 (after! ispell
-  (setq ispell-extra-args (append ispell-extra-args '("--camel-case"))))
+  (when (string-match-p "aspell" ispell-program-name)
+    (setq ispell-extra-args (append ispell-extra-args '("--camel-case")))))
 
 ;; ---------- Cursorline only on the number (nvim: cursorlineopt = 'number') ----------
 ;; Doom hooks `global-hl-line-mode' into `doom-first-buffer-hook' via

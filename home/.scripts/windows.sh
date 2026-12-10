@@ -2,7 +2,7 @@
 
 # VM configuration
 WIN_USER="MyWindowsUser"
-WIN_PASS="MyWindowsPassword"
+WIN_PASS="${WIN_PASS:-$(pass show windows/rdp 2>/dev/null)}"
 WIN_IP="localhost"
 HOST_SHARE_PATH="$(xdg-user-dir PUBLICSHARE)/Windows"
 GUEST_SHARE_NAME="Linux"
@@ -36,17 +36,17 @@ fi
 notify-send "Windows 11" "Abriendo..." --icon=windows --urgency=normal
 
 # Start the RDP session
-xfreerdp3 \
-	/u:$WIN_USER /p:$WIN_PASS /v:$WIN_IP \
+xfreerdp3 /args-from:fd:3 3< <(printf '%s\n' \
+	"/u:$WIN_USER" "/p:$WIN_PASS" "/v:$WIN_IP" \
 	/t:Windows \
-	/drive:$GUEST_SHARE_NAME,$HOST_SHARE_PATH \
+	"/drive:$GUEST_SHARE_NAME,$HOST_SHARE_PATH" \
 	/sound:sys:pulse /microphone:sys:pulse \
 	+clipboard \
 	-grab-keyboard \
 	/size:${WIDTH}x${HEIGHT} \
 	/dynamic-resolution \
 	-themes -menu-anims -window-drag \
-	-fonts
+	-fonts)
 # /bpp:32 \
 # /gfx:AVC444:on,progressive:on \
 # /compression-level:0 \

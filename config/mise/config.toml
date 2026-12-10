@@ -1,9 +1,3 @@
-[env]
-# markitdown[all] (0.1.6+) pulls in azure-ai-contentunderstanding (pre-release) as a
-# transitive dependency; uv rejects it by default. "allow" is the only mode that
-# resolves it (the scoped modes don't cover transitive pre-releases). NOTE: it is global to uv.
-UV_PRERELEASE = "allow"
-
 [tools]
 agy = "latest"
 carapace = "latest"
@@ -42,6 +36,7 @@ tinymist = "latest"
 "github:vadimcn/codelldb" = { version = "latest", asset_pattern = "codelldb-linux-x64.vsix", bin_path = "extension/adapter" }
 # bash-debug ships only "untagged-*" releases; nvim-dap runs its bashDebug.js via `mise where`
 "github:rogalmic/vscode-bash-debug" = { version = "latest", asset_pattern = "bash-debug-*.vsix" }
+"pipx:basedpyright" = "latest"
 "pipx:debugpy" = "latest"
 "npm:@fsouza/prettierd" = "latest"
 "npm:@olrtg/emmet-language-server" = "latest"
@@ -54,7 +49,7 @@ tinymist = "latest"
 "github:cvsvensson/typst-redline" = "latest"
 
 [settings]
-minimum_release_age = "0"
+minimum_release_age = "3d"
 
 [settings.pipx]
 uvx = true

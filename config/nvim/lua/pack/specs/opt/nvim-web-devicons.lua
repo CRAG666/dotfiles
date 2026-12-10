@@ -1,6 +1,6 @@
 ---@type pack.spec
 return {
-  src = 'https://github.com/kyazdani42/nvim-web-devicons',
+  src = 'https://github.com/nvim-tree/nvim-web-devicons',
   data = {
     -- Defining ~1500 icon highlights takes ~7ms, keep it off the first redraw
     events = 'BufEnter',

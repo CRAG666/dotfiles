@@ -383,6 +383,19 @@ function M.build(spec, path, force)
   end
 end
 
+---Append `items` to the list in `g:<name>`, skipping duplicates
+---@param name string
+---@param items string[]
+function M.request(name, items)
+  local list = vim.g[name] or {}
+  for _, item in ipairs(items) do
+    if not vim.list_contains(list, item) then
+      list[#list + 1] = item
+    end
+  end
+  vim.g[name] = list
+end
+
 local pack_add = vim.pack.add
 
 ---Wrapper of `vim.pack.add()` that handles lazy-loading, dependencies, etc.
@@ -393,7 +406,7 @@ function M.add(specs)
 
   -- Set autocmd to build plugin on pack changed (installed/updated)
   vim.api.nvim_create_autocmd('PackChanged', {
-    group = vim.api.nvim_create_augroup('pack.build', { clear = false }),
+    group = vim.api.nvim_create_augroup('pack.build', { clear = true }),
     callback = function(args)
       if args.data.kind == 'delete' then
         return

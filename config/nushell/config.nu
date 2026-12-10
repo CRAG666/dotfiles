@@ -132,9 +132,9 @@ def fapp [] {
 
     let filename = ($selected | str trim | path basename)
 
-    let exec_line = (open $"/usr/share/applications/($filename)" | lines | find --regex '^Exec' | last)
+    let exec_line = (open $"/usr/share/applications/($filename)" | lines | where {|line| $line starts-with 'Exec=' } | last)
 
-    let command = ($exec_line | str replace '^Exec=' '' | str replace '%.' '')
+    let command = ($exec_line | str replace --regex '^Exec=' '' | str replace --all --regex ' ?%[a-zA-Z%]' '')
 
     bash -c $"nohup ($command) >/dev/null 2>&1 &"
 }
@@ -215,7 +215,9 @@ $env.config.completions.external.completer = {|place|
     } else {
         $place.command | skip 1 | prepend ($alias_expansion | split row ' ')
     }
-    let suggestions = (^$carapace_bin $spans.0 nushell ...$spans | from json)
+    let carapace = if ($carapace_bin | path exists) { $carapace_bin } else { which carapace | get 0?.path? }
+    if $carapace == null { return null }
+    let suggestions = (^$carapace $spans.0 nushell ...$spans | from json)
     if ($suggestions | default [] | any {|suggestion| $suggestion.value == ERR }) { null } else { $suggestions }
 }
 source ~/.zoxide.nu
@@ -233,56 +235,6 @@ def --env --wrapped z [...rest: string] { __zoxide_z ...$rest }
 @complete zoxide-dirs
 def --env --wrapped zi [...rest: string] { __zoxide_zi ...$rest }
 
-# ~/.zoxide.nu is sourced at parse time (z and zi above call into it), so a newer zoxide rebuilds it
-# for the next shell; --no-cmd because z and zi are defined here with completion
-let zoxide_bin = (which zoxide | get 0?.path?)
-let zoxide_init = ($env.HOME | path join .zoxide.nu)
-if $zoxide_bin != null and (
-    (not ($zoxide_init | path exists)) or (core-ls $zoxide_bin).0.modified > (core-ls $zoxide_init).0.modified
-) {
-    ^zoxide init nushell --no-cmd | save --force $zoxide_init
-}
-
-# starship's init, loaded from the vendor autoload dir after this file, with the continuation
-# prompt baked in and, while starship.toml sets no right_format, without the right prompt: each
-# is a starship run, ~18 ms per shell and ~7 ms per prompt. The jobs module skips the atuin
-# history jobs (below). Rebuilt when starship or its config (rewritten by eyes-theme) is newer.
-let starship_bin = (which starship | get 0?.path?)
-let starship_init = ($nu.data-dir | path join vendor autoload starship.nu)
-let starship_config = ($env.STARSHIP_CONFIG? | default $"($env.HOME)/.config/starship.toml" | path expand)
-if $starship_bin != null and (
-    (not ($starship_init | path exists))
-    or ([$starship_bin $starship_config] | any {|file| (core-ls $file).0.modified > (core-ls $starship_init).0.modified })
-) {
-    let continuation = (STARSHIP_SHELL=nu ^starship prompt --continuation | to nuon)
-    let no_right = if (^starship prompt --right | is-empty) { "\nexport-env { $env.PROMPT_COMMAND_RIGHT = '' }\n" } else { "" }
-    mkdir ($starship_init | path dirname)
-    (
-        ^starship init nu
-        | str replace '^/usr/bin/starship prompt --continuation' $continuation
-        | str replace --all '(job list | length)' '(job list | where description != atuin | length)'
-    ) + $no_right
-    | save -f $starship_init
-}
-
-# atuin#3929: its init.nu registers two keybindings named "atuin" and nu >=0.115
-# merges them by name (ctrl-r stops working). Its pre_execution hook waits for `atuin
-# history start` (40-80 ms) to print the entry id. We regenerate the script without its
-# hooks and keybindings and add our own: unique keybinding names, and a job that starts
-# the entry and ends it with the exit code and duration pre_prompt sends it. Drops the OSC
-# marks for atuin's pty proxy, which is not used here.
-let atuin_bin = (which atuin | get 0?.path?)
-let atuin_init = $"($env.HOME)/.local/share/atuin/init.nu"
-if $atuin_bin != null and (
-    (not ($atuin_init | path exists))
-    or ((ls $atuin_bin).0.modified > (ls $atuin_init).0.modified)
-) {
-    ^atuin init nu
-    | lines
-    | take while {|line| $line != '$env.config = ($env | default {} config).config'}
-    | str join "\n"
-    | save -f $atuin_init
-}
 source ~/.local/share/atuin/init.nu
 $env.config.hooks.pre_execution = (
     $env.config.hooks.pre_execution? | default [] | append {||
@@ -355,8 +307,10 @@ $env.config = (
     )
 )
 
-source ~/.config/nushell/theme.nu
-source ~/.config/nushell/theme-base.nu
+const theme_file = ("~/.config/nushell/theme.nu" | path expand)
+const theme_base_file = ("~/.config/nushell/theme-base.nu" | path expand)
+source (if ($theme_file | path exists) { $theme_file } else { null })
+source (if ($theme_file | path exists) { $theme_base_file } else { null })
 source ~/.config/nushell/podman.nu
 source ~/.config/nushell/git.nu
 source ~/.config/nushell/aliases.nu

@@ -10,7 +10,7 @@ require('utils.ftplugin')({
   spell = true,
 }, 'setlocal errorformat<')
 
-vim.g.ts = { 'typst' }
+require('utils.pack').request('ts', { 'typst' })
 
 -- Parse typst diagnostics (code_runner quickfix mode)
 vim.bo.errorformat =
