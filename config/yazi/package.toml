@@ -1,16 +1,16 @@
 [[plugin.deps]]
 use = "yazi-rs/plugins:no-status"
-rev = "97fc4fe"
+rev = "bebf713"
 hash = "3e023d31f29201efdac2a6ae35fedb78"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:full-border"
-rev = "97fc4fe"
+rev = "bebf713"
 hash = "17ebde15c4349f90aedbc45984b98db2"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:chmod"
-rev = "97fc4fe"
+rev = "bebf713"
 hash = "87472b05a8c420100f6a2b9cde1e7746"
 
 [[plugin.deps]]
@@ -20,7 +20,7 @@ hash = "9776f378459072b6c2875eae5addc49d"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:toggle-pane"
-rev = "97fc4fe"
+rev = "bebf713"
 hash = "5b2fbef7d1513ce38ff72623a071a5e"
 
 [[plugin.deps]]
@@ -40,7 +40,7 @@ hash = "b51195fb14479a22751230b638830097"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-enter"
-rev = "97fc4fe"
+rev = "bebf713"
 hash = "187cc58ba7ac3befd49c342129e6f1b6"
 
 [[plugin.deps]]
@@ -50,8 +50,8 @@ hash = "2bf66ad15cb2cb520bee2ff301096d86"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:mime-ext"
-rev = "97fc4fe"
-hash = "b9b3ba0d1e0067fa0b729db184b85fdd"
+rev = "bebf713"
+hash = "606a2b2f306ad947de3fc805ad9ecee3"
 
 [flavor]
 deps = []

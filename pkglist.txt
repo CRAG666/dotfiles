@@ -135,7 +135,7 @@ termusic
 
 # Web Browsers
 zen-browser-bin
-ungoogled-chromium-bin
+brave-origin-bin
 
 # Gaming
 # libretro-core-info

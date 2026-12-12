@@ -235,7 +235,9 @@ source ~/.local/share/atuin/init.nu
 $env.config.hooks.pre_execution = (
     $env.config.hooks.pre_execution? | default [] | append {||
         let cmd = (commandline)
-        if ($nu | get history-enabled?) == false or ($cmd | is-empty) or ($cmd | str starts-with $ATUIN_KEYBINDING_TOKEN) {
+        # contains, not starts-with: atuin <=18.26 starts the keybinding cmd with the
+        # token; >=18.27 embeds it as _atuin_search's first argument
+        if ($nu | get history-enabled?) == false or ($cmd | is-empty) or ($cmd | str contains $ATUIN_KEYBINDING_TOKEN) {
             return
         }
         $env.ATUIN_JOB = (job spawn --auto-kill --description atuin {
