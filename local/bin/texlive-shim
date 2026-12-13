@@ -31,6 +31,11 @@ if [ -t 0 ] && [ -t 1 ]; then
   run_flags+=(-t)
 fi
 
+# vimtex prefixes max_print_line=2000 so .log lines don't wrap mid-path
+if [ -n "${max_print_line:-}" ]; then
+  run_flags+=(-e max_print_line)
+fi
+
 mounts=(-v "$PWD:$PWD" -w "$PWD")
 
 if [ -d "$LATEX_UTILS" ]; then
