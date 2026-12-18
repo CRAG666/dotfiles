@@ -389,13 +389,16 @@ _nu_aliases_to_zsh() {
   done < $1
 }
 _init_cache nushell-aliases ~/.config/nushell/aliases.nu _nu_aliases_to_zsh ~/.config/nushell/aliases.nu
+# logo-ls, cpx and zsh-patina come from mise: until `mise install` the plain commands stay
+(( ${+commands[cpx]} )) || unalias cp 2>/dev/null
 # HACK: Command alternatives
 alias vi="NVIM_APPNAME=nvim-minimal nvim"
 alias bob='CFLAGS="-march=native" bob'
-alias ls='logo-ls'
+(( ${+commands[logo-ls]} )) && alias ls='logo-ls'
 alias grep='grep --color=auto'
 autoload -Uz add-zsh-hook
-_ls_on_chpwd() { [[ -t 1 ]] && ls }
+# Looked up when it runs: zcompile would bake in whichever ls alias existed when it compiled
+_ls_on_chpwd() { [[ -t 1 ]] && ${commands[logo-ls]:-ls} }
 add-zsh-hook chpwd _ls_on_chpwd
 alias rm='rm -i'
 alias du1='du -h -d 1 2>/dev/null | sort -hr'
@@ -495,8 +498,10 @@ _defer_zle_init() {
   _atuin_tune
   # atuin's strategy runs `atuin search` per keystroke (35-65 ms); zsh's history answers in <1 ms
   ZSH_AUTOSUGGEST_STRATEGY=(history)
-  _init_cache zsh-patina '' zsh-patina activate
-  [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/zsh-patina/daemon.sock ]] || zsh-patina start >/dev/null
+  if (( ${+commands[zsh-patina]} )); then
+    _init_cache zsh-patina '' zsh-patina activate
+    [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/zsh-patina/daemon.sock ]] || zsh-patina start >/dev/null
+  fi
   ZVM_INIT_MODE=sourcing
   source ${ZIM_HOME}/modules/zsh-vi-mode/zsh-vi-mode.zsh
   bindkey -M viins '^R' atuin-search-viins

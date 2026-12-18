@@ -1,9 +1,16 @@
 set default-list
 set script-interpreter := ['bash', '-euo', 'pipefail']
+# Script recipes are written here, not to $XDG_RUNTIME_DIR, which a su shell leaves at root's
+set tempdir := "/tmp"
 
 home := home_directory()
 src := justfile_directory()
 host := trim(read("/proc/sys/kernel/hostname"))
+uid := `id -u`
+
+# su keeps root's runtime dir and bus: point systemctl --user and gsettings at this user's
+export XDG_RUNTIME_DIR := "/run/user/" + uid
+export DBUS_SESSION_BUS_ADDRESS := "unix:path=/run/user/" + uid + "/bus"
 
 export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFIX", "/usr") + "/bin:/usr/bin/core_perl:" + home + "/.local/share/mise/shims"
 
@@ -74,11 +81,10 @@ selfhost-host:
     fi
     echo "$ip.nip.io"
 
-# Stop before installing anything when the session or the repo would make the run fail halfway
+# Start this user's systemd instance when no login started it (su), and stop before installing anything on a locked repo
 [private]
 preflight:
-    @[ "${XDG_RUNTIME_DIR:-}" = "/run/user/$(id -u)" ] && [ -S "/run/user/$(id -u)/bus" ] \
-        || { echo "Log in as $(id -un) on a TTY or the desktop, not through su or sudo: just and systemctl --user need its runtime dir" >&2; exit 1; }
+    @[ -S "$XDG_RUNTIME_DIR/bus" ] || sudo systemctl start "user@{{ uid }}.service"
     @git -C "{{ src }}" config --get filter.git-crypt.smudge >/dev/null \
         || { echo "The repo is locked: run git-crypt unlock first" >&2; exit 1; }
 
