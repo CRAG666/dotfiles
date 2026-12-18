@@ -523,6 +523,8 @@ greetd: (install-pkgs greetd_pkgs)
     sudo cp -r "{{ src }}/etc/greetd" /etc/
     sudo install -m 644 "{{ src }}"/config/quickshell/{Theme,WText,DateBlock,Halo}.qml /etc/greetd/quickshell/
     sudo install -d -o greeter -g greeter /var/lib/qs-greeter
+    # ly (CachyOS's Sway default) runs as ly@<tty>.service under multi-user.target, not as display-manager.service
+    find /etc/systemd/system -name 'ly*@*.service' -printf '%f\n' | sort -u | while read -r unit; do sudo systemctl disable "$unit"; done
     # --force replaces the display-manager.service alias another greeter (sddm, gdm) holds
     sudo systemctl enable --force greetd
 
