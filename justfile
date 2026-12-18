@@ -74,19 +74,27 @@ selfhost-host:
         echo localhost
         exit 0
     fi
-    ip=$(tailscale status --json | jq -r '[.Peer[]? | select(.HostName | ascii_downcase == "p53") | .TailscaleIPs[0]][0] // empty')
+    ip=$(tailscale status --json | jq -r '[.Peer[]? | select((.HostName | ascii_downcase) == "p53" or (.DNSName | startswith("p53."))) | .TailscaleIPs[0]][0] // empty')
     if [ -z "$ip" ]; then
         echo "The P53 is not on the tailnet: run just tailscale first" >&2
         exit 1
     fi
     echo "$ip.nip.io"
 
-# Start this user's systemd instance when no login started it (su), and stop before installing anything on a locked repo
+# Start this user's systemd instance when no login started it (su), stop before installing anything on a locked repo,
+# and keep sudo's timestamp fresh while this run lasts (a password prompt left waiting times out and fails the step)
 [private]
 preflight:
+    @sudo -v
+    @(while kill -0 {{ just_pid() }} 2>/dev/null; do sudo -n -v; sleep 60; done) >/dev/null 2>&1 &
     @[ -S "$XDG_RUNTIME_DIR/bus" ] || sudo systemctl start "user@{{ uid }}.service"
     @git -C "{{ src }}" config --get filter.git-crypt.smudge >/dev/null \
         || { echo "The repo is locked: run git-crypt unlock first" >&2; exit 1; }
+
+# Refuse to run outside a graphical session (the *-post recipes open the browser and set up Zen)
+[private]
+graphical:
+    @[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || { echo "Run this from a terminal inside the graphical session" >&2; exit 1; }
 
 # Install each etc/<file> of the repo as /etc/<file>
 [private]
@@ -112,7 +120,8 @@ install-pkgs *pkgs:
     failed=""
     if [ -n "$repo_pkgs" ]; then
         echo "==> pacman:$repo_pkgs"
-        if sudo pacman -S --needed --noconfirm $repo_pkgs; then
+        # --ask 4 answers yes to "remove the conflicting package?", which --noconfirm answers no
+        if sudo pacman -S --needed --noconfirm --ask 4 $repo_pkgs; then
             sudo pacman -D --asexplicit $repo_pkgs >/dev/null
         else
             echo "  ✗ Failed repo install"
@@ -147,8 +156,14 @@ fonts: (etc "fonts/conf.d/50-apple-family-names.conf")
 [private]
 [script]
 bootstrap-paru:
+    if [ -e /var/lib/pacman/db.lck ] && ! pgrep -x 'pacman|paru' >/dev/null; then
+        echo "==> Removing the pacman lock an interrupted run left..."
+        sudo rm /var/lib/pacman/db.lck
+    fi
+    echo "==> Refreshing the keyrings (an old ISO's keys reject newer packages)..."
+    sudo pacman -Sy --needed --noconfirm $(pacman -Qq archlinux-keyring cachyos-keyring 2>/dev/null)
     echo "==> Upgrading the system (Arch does not support partial upgrades)..."
-    sudo pacman -Syu --noconfirm
+    sudo pacman -Su --noconfirm --ask 4
     echo "==> Installing paru if necessary..."
     sudo pacman -S --needed --noconfirm paru || { echo "Error installing paru"; exit 1; }
 
@@ -169,8 +184,9 @@ keyd:
     sudo cp -r "{{ src }}/etc/keyd" /etc/keyd.new
     sudo rm -rf /etc/keyd
     sudo mv /etc/keyd.new /etc/keyd
-    {{ systemd_enable }} keyd
-    sudo keyd reload
+    sudo systemctl enable keyd
+    # restart, not enable --now + reload: right after a first start keyd's socket may not be up yet
+    sudo systemctl restart keyd
 
 # Install Arch Linux packages (pkglist.txt and pkglist-aur.txt) and apply base system configuration
 [group('base')]
@@ -288,7 +304,10 @@ user-tools:
     curl -fsSL https://raw.githubusercontent.com/chubin/cheat.sh/HEAD/share/cht.sh.txt -o "$HOME/.local/bin/cht.sh"
     chmod +x "$HOME/.local/bin/cht.sh"
     echo "==> Installing the mise tools (config/mise/config.toml)..."
-    mise install
+    # GitHub allows 60 unauthenticated API calls an hour; a logged-in gh lifts the cap
+    if token=$(gh auth token 2>/dev/null); then export GITHUB_TOKEN=$token; fi
+    # Not fatal: the system steps after this do not need them
+    mise install || echo "==> WARNING: some mise tools failed: rerun mise install" >&2
     echo "==> Installing neovim nightly with bob..."
     if command -v bob >/dev/null; then
         CFLAGS="-march=native" bob use nightly
@@ -413,7 +432,7 @@ mpv-assets:
 [script]
 harness: (stow "--restow" "harness")
     echo "==> Installing herdr-core (mise) and, if missing, herdr-app (it updates itself)..."
-    mise install aqua:herdrdev/herdr-core
+    mise install aqua:herdrdev/herdr-core || echo "==> WARNING: herdr-core failed: the herdr-app installer brings its own" >&2
     if ! command -v herdr-app >/dev/null; then
         # The installer adds its own herdr-core unless one is on PATH
         curl -fsSL https://releases.herdr.dev/app/install.sh | PATH="$(mise where aqua:herdrdev/herdr-core):$PATH" sh
@@ -616,6 +635,11 @@ zen: (zen-layout "Default (release)" "default")
 [script]
 zen-layout profile layout:
     python3 -c "import lz4" 2>/dev/null || just install-pkgs {{ zen_layout_pkgs }}
+    if ! grep -qsx 'Name={{ profile }}' "$HOME/.config/zen/profiles.ini"; then
+        # Zen creates its default profiles on its first start
+        echo "==> Starting Zen once (headless) so it creates its profiles..."
+        timeout 30 zen-browser --headless about:blank >/dev/null 2>&1 || true
+    fi
     selfhost=$(just selfhost-host)
     extra="{{ src }}/zen/hosts/{{ host }}.json"
     if [ -f "$extra" ]; then
@@ -650,6 +674,8 @@ zen-layout profile layout:
 unbound: (install-pkgs unbound_pkgs) (etc "unbound/unbound.conf")
     echo "==> Fixing /etc/unbound ownership (unbound must write the trust anchor)..."
     sudo rm -f /etc/unbound/hagezi-pro.rpz
+    # auto-trust-anchor-file must start from a valid anchor or unbound does not start; dnssec-anchors ships one
+    if [ ! -f /etc/unbound/trusted-key.key ]; then sudo install -m 644 /etc/trusted-key.key /etc/unbound/trusted-key.key; fi
     sudo chown -R unbound:unbound /etc/unbound
     # restart, not enable --now: a running unbound would keep the old config
     sudo systemctl enable unbound
@@ -732,7 +758,9 @@ sunshine: nftables (install-pkgs sunshine_pkgs)
     sudo install -m 440 "{{ src }}/etc/sudoers.d/sunshine-gpu-clocks" /etc/sudoers.d/
     systemctl --user daemon-reload
     echo "==> Enabling its user service (starts with graphical-session.target)..."
-    {{ systemd_enable_user }} app-dev.lizardbyte.app.Sunshine.service
+    systemctl --user enable app-dev.lizardbyte.app.Sunshine.service
+    # Started now only inside a graphical session: from a TTY it has no display to capture
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then systemctl --user restart app-dev.lizardbyte.app.Sunshine.service; fi
 
 # L14: Moonlight client to stream the P53 desktop + its streaming settings
 [group('apps')]
@@ -779,14 +807,15 @@ tailscale: nftables (install-pkgs tailscale_pkgs) (etc "default/tailscaled")
     sudo systemctl enable tailscaled
     sudo systemctl restart tailscaled
     echo "==> Joining the tailnet (--accept-dns=false: resolv.conf stays on the local unbound)..."
-    sudo tailscale up --accept-dns=false
+    # The P53 keeps the tailnet name p53 that `ssh p53` and selfhost-host use
+    sudo tailscale up --accept-dns=false {{ if host == "ThinkpadP53" { "--hostname=p53" } else { "" } }}
 
 # Install Syncthing and enable its user service (devices and folders are paired by hand)
 [group('network')]
 [script]
 syncthing: (install-pkgs syncthing_pkgs)
     {{ systemd_enable_user }} syncthing.service
-    for _ in {1..10}; do syncthing cli config options local-ann-enabled get >/dev/null 2>&1 && break; sleep 1; done
+    for _ in {1..30}; do syncthing cli config options local-ann-enabled get >/dev/null 2>&1 && break; sleep 1; done
     # Peers talk only over tailnet addresses: LAN discovery, relays, NAT mapping and STUN would just hit nftables
     for option in local-ann-enabled relays-enabled natenabled; do syncthing cli config options "$option" set false; done
     syncthing cli config options stun-keepalive-starts set 0
@@ -800,25 +829,35 @@ firmware *pkgs: (install-pkgs pkgs)
         sudo pacman -Rns --noconfirm linux-firmware || echo "    Kept linux-firmware: another package depends on it" >&2
     fi
 
-# Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine)
-# Network steps go last: nftables lets only unbound out on port 53, and network replaces NetworkManager (its Wi-Fi is lost)
+# p53 and l14 run the network steps last: nftables lets only unbound out on port 53, and network replaces
+# NetworkManager (its Wi-Fi is lost); the *-post recipes need the new network
+
+# Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine); then log in again, connect with impala and run p53-post
 [group('machine')]
-p53: preflight install init laptop-intel thinkpad nvidia syncthing scroll tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf") (install-pkgs dns_pkgs) unbound dnscrypt nftables ssh sunshine inaoe network
+p53: preflight install init laptop-intel thinkpad nvidia syncthing scroll tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf") (install-pkgs dns_pkgs) unbound dnscrypt nftables ssh sunshine zen inaoe network
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
-# Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale)
+# Finish the P53 on the new network: join the tailnet
 [group('machine')]
-l14: preflight install init laptop-amd thinkpad syncthing moonlight scroll tectonic latex-images (firmware l14_firmware) (install-pkgs dns_pkgs) unbound dnscrypt nftables tailscale ssh zen inaoe network
+p53-post: graphical preflight tailscale
+
+# Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale); then log in again, connect with impala and run l14-post
+[group('machine')]
+l14: preflight install init laptop-amd thinkpad syncthing moonlight scroll tectonic latex-images (firmware l14_firmware) (install-pkgs dns_pkgs) unbound dnscrypt nftables ssh network
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/L14_Gen4.png" /etc/greetd/laptop.png
 
-# Configure Termux on the Android phones: eyes colors by the hour + underline cursor
+# Finish the L14 on the new network: join the tailnet, then the Zen profiles that reach the P53's services through it
 [group('machine')]
-[script]
+l14-post: graphical preflight tailscale zen inaoe
+
+# Configure Termux on the Android phones: eyes colors by the hour + underline cursor
+# Line by line, not [script]: Termux has no /tmp, the tempdir script recipes use (stow gets Termux's)
+[group('machine')]
 phone:
     pkg install -y stow
-    just stow --restow termux
+    JUST_TEMPDIR="$PREFIX/tmp" just stow --restow termux
     ln -sfn "{{ src }}/termux/eyes-theme.sh" "$PREFIX/etc/profile.d/eyes-theme.sh"
     sh "{{ src }}/termux/eyes-theme.sh"
     termux-reload-settings
