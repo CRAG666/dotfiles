@@ -693,7 +693,8 @@ unbound: (install-pkgs unbound_pkgs) (etc "unbound/unbound.conf")
     sudo systemctl disable --now systemd-resolved 2>/dev/null || true
     just etc resolv.conf
 
-network_etc := "iwd/main.conf systemd/system/iwd.service.d/wait-wlan0.conf systemd/network/20-wired.network systemd/system/wifi-off-on-wired.service systemd/system/unbound-forward.service"
+# wifi-off-on-wired only on the L14: the P53 turns its Wi-Fi off in hardware when wired
+network_etc := "iwd/main.conf systemd/system/iwd.service.d/wait-wlan0.conf systemd/network/20-wired.network systemd/system/unbound-forward.service" + if host == "ThinkpadL14" { " systemd/system/wifi-off-on-wired.service" } else { "" }
 
 # Configure networking: iwd (wifi + own DHCP, leaves resolv.conf alone) + systemd-networkd (cable) + DNS egress probe
 [group('network')]
@@ -706,7 +707,12 @@ network: (install-pkgs network_pkgs) (etc network_etc)
     sudo rm -f /etc/NetworkManager/conf.d/{dns,wifi_backend}.conf /etc/NetworkManager/dispatcher.d/90-unbound-forward
     sudo systemctl daemon-reload
     {{ systemd_enable }} unbound-forward.service
-    {{ systemd_enable }} wifi-off-on-wired.service
+    if [ "{{ host }}" = ThinkpadL14 ]; then
+        {{ systemd_enable }} wifi-off-on-wired.service
+    else
+        sudo systemctl disable --now wifi-off-on-wired.service 2>/dev/null || true
+        sudo rm -f /etc/systemd/system/wifi-off-on-wired.service
+    fi
     echo "==> Switching from NetworkManager to iwd + systemd-networkd (skipped over SSH)..."
     if [ -z "${SSH_CONNECTION:-}" ]; then
         if pacman -Q networkmanager >/dev/null 2>&1; then

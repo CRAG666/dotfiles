@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 IMAGE=docker.io/pandoc/extra:latest
-LATEX_UTILS="$HOME/Documents/Projects/utils/latex"
+LATEX_UTILS="$HOME/Documents/Projects/writing-tools/latex"
 
 podman image exists "$IMAGE" || { echo "pandoc: image $IMAGE missing, run the pull recipe" >&2; exit 1; }
 

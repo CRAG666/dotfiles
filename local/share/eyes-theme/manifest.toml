@@ -177,4 +177,4 @@ link = [{ path = "~/.config/opencode/themes/eyes.json", target = "harness/openco
 json = [{ file = "~/.config/opencode/tui.json", key = "theme", value = "eyes", defaults = { "$schema" = "https://opencode.ai/tui.json" } }]
 
 [apps.notify]
-reload = [{ binary = "notify-send", run = ["notify-send", "-a", "eyes-theme", "Eyes theme switched", "Now in {mode} mode"] }]
+reload = [{ process = "quickshell", binary = "notify-send", run = ["notify-send", "-a", "eyes-theme", "Eyes theme switched", "Now in {mode} mode"] }]

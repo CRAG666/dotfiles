@@ -20,6 +20,6 @@ fi
 mkdir -p "$HOME/.cache/tectonic"
 mounts=(-v "$HOME/.cache/tectonic:/root/.cache/tectonic" -v "$workdir:$workdir" -w "$workdir")
 [ -d "$HOME/.local/share/tectonic" ] && mounts+=(-v "$HOME/.local/share/tectonic:/bundles:ro")
-[ -d "$HOME/Documents/Projects/utils/latex" ] && mounts+=(-v "$HOME/Documents/Projects/utils/latex:/latex:ro")
+[ -d "$HOME/Documents/Projects/writing-tools/latex" ] && mounts+=(-v "$HOME/Documents/Projects/writing-tools/latex:/latex:ro")
 
 exec podman run --rm -i --init --pull=never "${mounts[@]}" localhost/tectonic "$@"
