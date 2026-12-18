@@ -42,7 +42,7 @@ set index-active-fg           rgba(25,32,25,1)        # c_bg0
 set index-active-bg           rgba(162,205,247,1)     # c_blue0
 
 set render-loading-bg         rgba(25,32,25,1)        # c_bg0
-set render-loading-fg         rgba(159,185,161,1)     # c_ash
+set render-loading-fg         rgba(166,193,168,1)     # c_ash
 
 set highlight-color           rgba(162,205,247,0.35)  # c_blue0 semi-transparent
 set highlight-fg              rgba(228,224,204,1)     # c_fg0

@@ -66,25 +66,25 @@ Singleton {
     }
 
     // palette: each colour is a function of `d` (dark?) → eyes-dark : eyes-light
-    function fg(d)     { return d ? "#e4e0cc" : "#231d18"; }
-    function muted(d)  { return d ? "#b6b4ac" : "#3a4838"; }
-    function blue(d)   { return d ? "#a2cdf7" : "#073c6e"; }
-    function teal(d)   { return d ? "#95ded1" : "#004d44"; }
-    function green(d)  { return d ? "#bfe6a1" : "#294f01"; }
-    function pink(d)   { return d ? "#efb7db" : "#661b53"; }
+    function fg(d)     { return d ? "#e4e0cc" : "#1b201a"; }
+    function muted(d)  { return d ? "#bcbab2" : "#3a4838"; }
+    function blue(d)   { return d ? "#a2cdf7" : "#003567"; }
+    function teal(d)   { return d ? "#95ded1" : "#003d35"; }
+    function green(d)  { return d ? "#bfe6a1" : "#193e00"; }
+    function pink(d)   { return d ? "#efb7db" : "#5e134c"; }
     function orange(d) { return d ? "#ffbab1" : "#630005"; }
-    function yellow(d) { return d ? "#f1de95" : "#574a00"; }
+    function yellow(d) { return d ? "#f1de95" : "#423500"; }
     function line(d)   { return d ? Qt.rgba(0.89, 0.88, 0.80, 0.65) : Qt.rgba(0.10, 0.13, 0.10, 0.55); }
     function track(d)  { return d ? Qt.rgba(0.89, 0.88, 0.80, 0.25) : Qt.rgba(0.10, 0.13, 0.10, 0.22); }
     function shadow(d) { return d ? "#000000" : "#eef2ea"; }
-    function bg(d)     { return d ? "#192019" : "#f7dbb9"; }
-    function bgAlt(d)  { return d ? "#2c372c" : "#e6c7a3"; }
+    function bg(d)     { return d ? "#192019" : "#cfe8cc"; }
+    function bgAlt(d)  { return d ? "#2c372c" : "#e2f2e0"; }
 
     // selection colours, one picked at random per menu like rofi/colors/eyes*.txt
     function accents(d) {
         return d
-            ? ["#ffbab1", "#f7bc95", "#f4cb94", "#f1de95", "#bfe6a1", "#96d4a6", "#95ded1", "#96d4e2", "#a2cdf7", "#a8d7f0", "#d5c9fc", "#efb7db", "#adbaa9", "#667366"]
-            : ["#630005", "#5e2600", "#5f3700", "#574a00", "#294f01", "#003d1b", "#004d44", "#003e4c", "#073c6e", "#00314e", "#3f206c", "#661b53", "#473b2d", "#b1936e"];
+            ? ["#ffbab1", "#f7bc95", "#f4cb94", "#f1de95", "#bfe6a1", "#96d4a6", "#95ded1", "#96d4e2", "#a2cdf7", "#a8d7f0", "#d5c9fc", "#efb7db", "#b1bead", "#667366"]
+            : ["#630005", "#5c2400", "#532c00", "#423500", "#193e00", "#003d1b", "#003d35", "#003b49", "#003567", "#00314e", "#3f206c", "#5e134c", "#2e3a2a", "#85a183"];
     }
 
     // nvim's eyes palette (config/nvim/colors/eyes.lua), whole and by name, for
@@ -112,44 +112,44 @@ Singleton {
         red: "#ffbab1",
         yellow: "#f1de95",
         pink: "#efb7db",
-        ash: "#9fb9a1",
-        gray0: "#adbaa9",
-        gray1: "#b6b4ac",
-        gray2: "#a2afa0",
+        ash: "#a6c1a8",
+        gray0: "#b1bead",
+        gray1: "#bcbab2",
+        gray2: "#b0beae",
         winterGreen: "#253525",
         winterBlue: "#223243",
         winterRed: "#442928",
         winterYellow: "#3b3520"
     }) : ({
-        bg0: "#f7dbb9",
-        bg1: "#f2d5b2",
-        bg2: "#edcfac",
-        bg3: "#e6c7a3",
-        bg4: "#dab992",
-        bg5: "#b1936e",
-        fg0: "#231d18",
-        fg1: "#31251a",
-        fg2: "#483523",
-        green0: "#294f01",
+        bg0: "#cfe8cc",
+        bg1: "#cae5c8",
+        bg2: "#c6e2c4",
+        bg3: "#e2f2e0",
+        bg4: "#abc9a8",
+        bg5: "#85a183",
+        fg0: "#1b201a",
+        fg1: "#202b1e",
+        fg2: "#283b26",
+        green0: "#193e00",
         green1: "#003d1b",
-        green2: "#383f17",
-        teal: "#004d44",
-        blue0: "#073c6e",
+        green2: "#333a12",
+        teal: "#003d35",
+        blue0: "#003567",
         blue1: "#00314e",
         violet: "#3f206c",
-        aqua: "#003e4c",
-        orange0: "#5e2600",
-        orange1: "#5f3700",
+        aqua: "#003b49",
+        orange0: "#5c2400",
+        orange1: "#532c00",
         red: "#630005",
-        yellow: "#574a00",
-        pink: "#661b53",
-        ash: "#504531",
-        gray0: "#473b2d",
-        gray1: "#3b3931",
-        gray2: "#392e23",
-        winterGreen: "#b2e2af",
-        winterBlue: "#b3d7e9",
-        winterRed: "#f2c7c2",
+        yellow: "#423500",
+        pink: "#5e134c",
+        ash: "#293b29",
+        gray0: "#2e3a2a",
+        gray1: "#38372f",
+        gray2: "#293426",
+        winterGreen: "#b6e6b3",
+        winterBlue: "#bbe0f2",
+        winterRed: "#fbd0cb",
         winterYellow: "#e4dcab"
     })
 

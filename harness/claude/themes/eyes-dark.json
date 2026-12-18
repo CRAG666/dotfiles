@@ -6,7 +6,7 @@
     "text":        "#e4e0cc",
     "inverseText": "#192019",
     "subtle":      "#bbc7b0",
-    "inactive":    "#b6b4ac",
+    "inactive":    "#bcbab2",
     "suggestion":  "#a8d7f0",
     "permission":  "#f4cb94",
     "remember":    "#d5c9fc",
@@ -35,7 +35,7 @@
     "bashMessageBackgroundColor": "#1f271f",
     "memoryBackgroundColor":      "#3b3520",
     "composerSidebarBackground":  "#1f271f",
-    "selectionBg":                "#3a463a",
+    "selectionBg":                "#271f35",
 
     "claudeShimmer":                        "#a8d7f0",
     "promptBorderShimmer":                  "#a8d7f0",
@@ -43,7 +43,7 @@
     "claudeBlueShimmer_FOR_SYSTEM_SPINNER": "#a8d7f0",
     "warningShimmer":                       "#f4cb94",
     "permissionShimmer":                    "#f1de95",
-    "inactiveShimmer":                      "#adbaa9",
+    "inactiveShimmer":                      "#b1bead",
     "fastModeShimmer":                      "#d5c9fc",
     "autoAcceptShimmer":                    "#96d4a6",
 

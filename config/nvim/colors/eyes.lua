@@ -5,15 +5,16 @@ vim.g.colors_name = 'eyes'
 
 -- Palette {{{
 -- stylua: ignore start
--- Base: background #f7dbb9 (soft sage green, ideal for eye protection)
--- All colors are tuned for low contrast without losing legibility
+-- Base: background #cfe8cc (light green of Li et al. 2025)
+-- Light text colours keep APCA Lc >= 75 on bg0, bg2, bg3 and sel
 
 local c_bg0          -- main background
 local c_bg1          -- light alternate background
 local c_bg2          -- cursorline / colorcolumn
 local c_bg3          -- pmenu / statusline
-local c_bg4          -- selection / match
+local c_bg4          -- match / borders
 local c_bg5          -- separators / dark nontext
+local c_sel          -- selection (hue shift, keeps text contrast)
 
 local c_fg0          -- main text
 local c_fg1          -- secondary text
@@ -56,6 +57,7 @@ c_bg2        = { '#252f25', 236 }
 c_bg3        = { '#2c372c', 237 }
 c_bg4        = { '#3a463a', 238 }
 c_bg5        = { '#667366', 240 }
+c_sel        = { '#271f35', 236 }
 c_fg0        = { '#e4e0cc', 251 }
 c_fg1        = { '#d0d4be', 249 }
 c_fg2        = { '#bbc7b0', 247 }
@@ -72,45 +74,46 @@ c_orange1    = { '#f4cb94', 137 }
 c_red        = { '#ffbab1', 131 }   -- brighter, errors more visible
 c_yellow     = { '#f1de95', 179 }   -- more saturated, clear warnings
 c_pink       = { '#efb7db', 139 }
-c_ash        = { '#9fb9a1', 242 }
-c_gray0      = { '#adbaa9', 244 }
-c_gray1      = { '#b6b4ac', 243 }
-c_gray2      = { '#a2afa0', 242 }
+c_ash        = { '#a6c1a8', 242 }
+c_gray0      = { '#b1bead', 244 }
+c_gray1      = { '#bcbab2', 243 }
+c_gray2      = { '#b0beae', 242 }
 c_winterGreen  = { '#253525', 236 }
 c_winterBlue   = { '#223243', 237 }
 c_winterRed    = { '#442928', 52  }
 c_winterYellow = { '#3b3520', 236 }
 else
   -- Corrected light variant (light mode)
-  c_bg0        = { '#f7dbb9', 151 }
-  c_bg1        = { '#f2d5b2', 150 }
-  c_bg2        = { '#edcfac', 150 }
-  c_bg3        = { '#e6c7a3', 149 }
-  c_bg4        = { '#dab992', 107 }
-  c_bg5        = { '#b1936e', 65  }
-  c_fg0        = { '#231d18', 234 }   -- pure black, 9:1+
-  c_fg1        = { '#31251a', 235 }
-  c_fg2        = { '#483523', 239 }   -- raised to pass AA
-  c_green0     = { '#294f01', 28  }   -- comments (darker)
+  c_bg0        = { '#cfe8cc', 151 }
+  c_bg1        = { '#cae5c8', 150 }
+  c_bg2        = { '#c6e2c4', 150 }
+  c_bg3        = { '#e2f2e0', 149 }
+  c_bg4        = { '#abc9a8', 107 }
+  c_bg5        = { '#85a183', 65  }
+  c_sel        = { '#dfd5f5', 189 }
+  c_fg0        = { '#1b201a', 234 }   -- pure black, 9:1+
+  c_fg1        = { '#202b1e', 235 }
+  c_fg2        = { '#283b26', 239 }   -- raised to pass AA
+  c_green0     = { '#193e00', 28  }   -- comments (darker)
   c_green1     = { '#003d1b', 22  }   -- strings (darker still, distinct)
-  c_green2     = { '#383f17', 65  }
-  c_teal       = { '#004d44', 23  }   -- types (darker, bluer)
-  c_blue0      = { '#073c6e', 24  }   -- keywords
+  c_green2     = { '#333a12', 65  }
+  c_teal       = { '#003d35', 23  }   -- types (darker, bluer)
+  c_blue0      = { '#003567', 24  }   -- keywords
   c_blue1      = { '#00314e', 23  }   -- functions
   c_violet     = { '#3f206c', 54  }   -- statements
-  c_aqua       = { '#003e4c', 23  }   -- constructors (distinct from teal)
-  c_orange0    = { '#5e2600', 130 }   -- constants
-  c_orange1    = { '#5f3700', 130 }   -- numbers
+  c_aqua       = { '#003b49', 23  }   -- constructors (distinct from teal)
+  c_orange0    = { '#5c2400', 130 }   -- constants
+  c_orange1    = { '#532c00', 130 }   -- numbers
   c_red        = { '#630005', 88  }   -- errors
-  c_yellow     = { '#574a00', 58  }   -- warnings (corrected, passes AA ~4.6:1)
-  c_pink       = { '#661b53', 90  }   -- macros
-  c_ash        = { '#504531', 65  }   -- subtle comments (lightened, distinct from green1)
-  c_gray0      = { '#473b2d', 66  }
-  c_gray1      = { '#3b3931', 65  }
-  c_gray2      = { '#392e23', 64  }
-  c_winterGreen  = { '#b2e2af', 150 }
-  c_winterBlue   = { '#b3d7e9', 110 }
-  c_winterRed    = { '#f2c7c2', 174 }
+  c_yellow     = { '#423500', 58  }   -- warnings (corrected, passes AA ~4.6:1)
+  c_pink       = { '#5e134c', 90  }   -- macros
+  c_ash        = { '#293b29', 65  }   -- subtle comments (lightened, distinct from green1)
+  c_gray0      = { '#2e3a2a', 66  }
+  c_gray1      = { '#38372f', 65  }
+  c_gray2      = { '#293426', 64  }
+  c_winterGreen  = { '#b6e6b3', 150 }
+  c_winterBlue   = { '#bbe0f2', 110 }
+  c_winterRed    = { '#fbd0cb', 174 }
   c_winterYellow = { '#e4dcab', 186 }
 end
 -- stylua: ignore end
@@ -145,7 +148,7 @@ else
   vim.g.terminal_color_5  = c_violet[1]
   vim.g.terminal_color_6  = c_aqua[1]
   vim.g.terminal_color_7  = c_fg0[1]
-  vim.g.terminal_color_8  = c_bg3[1]
+  vim.g.terminal_color_8  = c_gray0[1]
   vim.g.terminal_color_9  = c_red[1]
   vim.g.terminal_color_10 = c_green0[1]
   vim.g.terminal_color_11 = c_orange1[1]
@@ -212,7 +215,7 @@ local hlgroups = {
   Added = { link = 'DiffAdded' },
   Changed = { link = 'DiffChanged' },
   Removed = { link = 'DiffRemoved' },
-  DiffText = { bg = c_bg5 },
+  DiffText = { bg = c_winterYellow },
   Directory = { fg = c_blue1 },
   EndOfBuffer = { fg = c_bg1 },
   ErrorMsg = { fg = c_red },
@@ -236,7 +239,7 @@ local hlgroups = {
   Pmenu = { bg = c_bg3, fg = c_fg1 },
   PmenuExtra = { fg = c_ash },
   PmenuSbar = { bg = c_bg4 },
-  PmenuSel = { bg = c_bg4, fg = 'NONE' },
+  PmenuSel = { bg = c_sel, fg = 'NONE' },
   PmenuThumb = { bg = c_bg5 },
   Question = { link = 'MoreMsg' },
   QuickFixLine = { bg = c_winterGreen },
@@ -256,7 +259,7 @@ local hlgroups = {
   Title = { bold = true, fg = c_blue1 },
   Underlined = { fg = c_teal, underline = true },
   VertSplit = { link = 'WinSeparator' },
-  Visual = { bg = c_bg4 },
+  Visual = { bg = c_sel },
   VisualNOS = { link = 'Visual' },
   WarningMsg = { fg = c_yellow },
   Whitespace = { fg = c_bg4 },
@@ -524,7 +527,7 @@ local hlgroups = {
   BlinkCmpLabel = { fg = c_fg2, bg = c_bg3 },
   BlinkCmpLabelMatch = { fg = c_red, bg = c_bg3 },
   BlinkCmpSource = { fg = c_gray1, bg = c_bg3 },
-  BlinkCmpMenuSelection = { fg = c_fg0, bg = c_bg5 },
+  BlinkCmpMenuSelection = { fg = c_fg0, bg = c_sel },
   BlinkCmpCustomType = { fg = c_violet, bg = c_bg3 },
   BlinkCmpKindCodeium = { fg = c_green1, bg = tint(c_green1, 0.15) },
   BlinkCmpKindCopilot = { fg = c_teal, bg = tint(c_teal, 0.15) },
@@ -620,7 +623,7 @@ if vim.go.bg == 'light' then
   hlgroups.StatusLineGitBranch = { bg = c_bg1, fg = c_ash }
   hlgroups.StatusLineHeader = { bg = c_fg0, fg = c_bg0 }
   hlgroups.StatusLineHeaderModified = { bg = c_red, fg = c_bg0 }
-  hlgroups.Visual = { bg = c_bg4 }
+  hlgroups.Visual = { bg = c_sel }
   hlgroups.WinBar = { bg = c_bg1, fg = c_fg1 }
   hlgroups.WinBarNC = { bg = c_bg2, fg = c_ash }
   hlgroups.BlinkCmpMenuSelection = { fg = c_bg0, bg = c_fg0 }

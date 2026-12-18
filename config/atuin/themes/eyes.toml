@@ -2,11 +2,11 @@
 name = "eyes"
 
 [colors]
-AlertInfo    = "#073c6e"
-AlertWarn    = "#574a00"
+AlertInfo    = "#003567"
+AlertWarn    = "#423500"
 AlertError   = "#630005"
-Annotation   = "#504531"
-Base         = "#231d18"
-Guidance     = "#483523"
+Annotation   = "#293b29"
+Base         = "#1b201a"
+Guidance     = "#283b26"
 Important    = "#3f206c"
-Title        = "#004d44"
+Title        = "#003d35"

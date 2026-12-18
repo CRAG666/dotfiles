@@ -5,22 +5,22 @@ let theme = {
   # flags and custom commands render almost invisible on dark bg).
   rosewater: "#003d1b"   # c_green1
   flamingo: "#00314e"    # c_blue1
-  pink: "#661b53"        # c_pink (FG pink)
+  pink: "#5e134c"        # c_pink (FG pink)
   mauve: "#3f206c"       # c_violet
   red: "#630005"         # c_red
-  maroon: "#5f3700"      # c_orange1 (coral-ish FG)
-  peach: "#5e2600"       # c_orange0
-  yellow: "#574a00"      # c_yellow
-  green: "#294f01"       # c_green0
-  teal: "#004d44"        # c_teal
-  sky: "#073c6e"         # c_blue0
-  sapphire: "#003e4c"    # c_aqua
-  blue: "#073c6e"        # c_blue0
-  lavender: "#661b53"    # c_pink (alias of pink)
-  text: "#231d18"        # c_fg0
-  overlay2: "#3b3931"    # c_gray1
-  surface2: "#392e23"    # c_gray2
-  base: "#f7dbb9"        # c_bg0
-  mantle: "#e6c7a3"      # c_bg3
-  crust: "#dab992"       # c_bg4
+  maroon: "#532c00"      # c_orange1 (coral-ish FG)
+  peach: "#5c2400"       # c_orange0
+  yellow: "#423500"      # c_yellow
+  green: "#193e00"       # c_green0
+  teal: "#003d35"        # c_teal
+  sky: "#003567"         # c_blue0
+  sapphire: "#003b49"    # c_aqua
+  blue: "#003567"        # c_blue0
+  lavender: "#5e134c"    # c_pink (alias of pink)
+  text: "#1b201a"        # c_fg0
+  overlay2: "#38372f"    # c_gray1
+  surface2: "#293426"    # c_gray2
+  base: "#cfe8cc"        # c_bg0
+  mantle: "#e2f2e0"      # c_bg3
+  crust: "#abc9a8"       # c_bg4
 }

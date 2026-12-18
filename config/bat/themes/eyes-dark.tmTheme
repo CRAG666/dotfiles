@@ -24,7 +24,7 @@
         <key>lineHighlight</key>
         <string>#2c372c88</string>
         <key>selection</key>
-        <string>#3a463a</string>
+        <string>#271f35</string>
         <key>selectionForeground</key>
         <string>#e4e0cc</string>
         <key>invisibles</key>
@@ -32,7 +32,7 @@
         <key>gutter</key>
         <string>#1f271f</string>
         <key>gutterForeground</key>
-        <string>#b6b4ac</string>
+        <string>#bcbab2</string>
       </dict>
     </dict>
     <dict>
@@ -45,7 +45,7 @@
         <key>fontStyle</key>
         <string>italic</string>
         <key>foreground</key>
-        <string>#9fb9a1</string>
+        <string>#a6c1a8</string>
       </dict>
     </dict>
     <dict>

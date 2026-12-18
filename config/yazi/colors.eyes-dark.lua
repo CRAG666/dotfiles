@@ -1,5 +1,5 @@
 return {
-	unmatch_fg = "#adbaa9",
+	unmatch_fg = "#b1bead",
 	match_str_fg = "#e4e0cc",
 	match_str_bg = "#253525",
 	first_match_str_fg = "#e4e0cc",

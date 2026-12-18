@@ -1,13 +1,45 @@
 {
   "aliases": {
-    "files": "fi", "contents": "fc", "clipboard": "cb", "windows": "win", "emoji": "ej", "passwords": "pw",
-    "snippets": "sn", "commands": "cmd", "bookmarks": "bm", "notes": "nt", "quicklinks": "ql", "processes": "ps",
-    "history": "bh", "tabs": "bt", "timers": "tm", "colors": "co", "notifications": "nf", "ai": "ac",
-    "marks": "mk", "spaces": "sp", "herdr": "hr", "agenda": "ag", "wallpapers": "wp", "tools": "tl", "help": "?",
-    "wifi": "wf", "bluetooth": "bl", "disks": "usb", "selection": "ua"
+    "files": "fi",
+    "contents": "fc",
+    "clipboard": "cb",
+    "windows": "win",
+    "emoji": "ej",
+    "passwords": "pw",
+    "snippets": "sn",
+    "commands": "cmd",
+    "bookmarks": "bm",
+    "notes": "nt",
+    "quicklinks": "ql",
+    "processes": "ps",
+    "history": "bh",
+    "tabs": "bt",
+    "timers": "tm",
+    "colors": "co",
+    "notifications": "nf",
+    "ai": "ac",
+    "marks": "mk",
+    "spaces": "sp",
+    "herdr": "hr",
+    "agenda": "ag",
+    "wallpapers": "wp",
+    "tools": "tl",
+    "help": "?",
+    "wifi": "wf",
+    "bluetooth": "bl",
+    "disks": "usb",
+    "selection": "ua"
   },
-  "chips": ["apps", "files", "clipboard", "windows", "passwords", "snippets", "commands"],
-  "webSearch": "https://www.google.com/search?q={query}",
+  "chips": [
+    "apps",
+    "files",
+    "clipboard",
+    "windows",
+    "passwords",
+    "snippets",
+    "commands"
+  ],
+  "webSearch": "http://searxng.100.76.157.29.nip.io:8080/search?q={query}",
   "fallbacks": ["pi", "web"],
   "ai": { "model": "openai/gpt-oss-20b", "thinking": "off" },
   "pomodoro": { "focus": 25, "break": 5, "rounds": 4 },
@@ -16,27 +48,81 @@
   "browser": ["zen-browser"],
   "tools": [
     { "title": "Email", "command": ["aerc"] },
-    { "title": "Bluetooth", "icon": "bluetooth", "command": ["bluetui"], "floating": true },
-    { "title": "Wi-Fi", "icon": "network-wireless", "command": ["impala"], "floating": true },
-    { "title": "Files", "icon": "system-file-manager", "command": ["yazi"], "floating": true },
-    { "title": "Calendar", "icon": "office-calendar", "command": ["cal", "-3", "-m"], "floating": true, "hold": true },
+    {
+      "title": "Bluetooth",
+      "icon": "bluetooth",
+      "command": ["bluetui"],
+      "floating": true
+    },
+    {
+      "title": "Wi-Fi",
+      "icon": "network-wireless",
+      "command": ["impala"],
+      "floating": true
+    },
+    {
+      "title": "Files",
+      "icon": "system-file-manager",
+      "command": ["yazi"],
+      "floating": true
+    },
+    {
+      "title": "Calendar",
+      "icon": "office-calendar",
+      "command": ["cal", "-3", "-m"],
+      "floating": true,
+      "hold": true
+    },
     { "title": "Music", "command": ["termusic"] },
-    { "title": "Volume Mixer", "icon": "audio-volume-high", "command": ["wiremix"], "floating": true }
+    {
+      "title": "Volume Mixer",
+      "icon": "audio-volume-high",
+      "command": ["wiremix"],
+      "floating": true
+    }
   ],
   "snippets": [
     { "name": "Today", "keyword": "today", "text": "{date}" },
     { "name": "Timestamp", "keyword": "ts", "text": "{date} {time}" },
-    { "name": "Markdown link", "keyword": "mdl", "text": "[{cursor}]({clipboard})" }
+    {
+      "name": "Markdown link",
+      "keyword": "mdl",
+      "text": "[{cursor}]({clipboard})"
+    }
   ],
   "quicklinks": [
-    { "name": "YouTube", "keyword": "yt", "home": "https://www.youtube.com/", "url": "https://www.youtube.com/results?search_query={query}" },
-    { "name": "GitHub", "keyword": "gh", "home": "https://github.com/", "url": "https://github.com/search?q={query}" },
-    { "name": "Arch Wiki", "keyword": "aw", "home": "https://wiki.archlinux.org/", "url": "https://wiki.archlinux.org/index.php?search={query}" },
-    { "name": "Claude", "keyword": "cl", "home": "https://claude.ai/new", "url": "https://claude.ai/new?q={query}" },
+    {
+      "name": "YouTube",
+      "keyword": "yt",
+      "home": "https://www.youtube.com/",
+      "url": "https://www.youtube.com/results?search_query={query}"
+    },
+    {
+      "name": "GitHub",
+      "keyword": "gh",
+      "home": "https://github.com/",
+      "url": "https://github.com/search?q={query}"
+    },
+    {
+      "name": "Arch Wiki",
+      "keyword": "aw",
+      "home": "https://wiki.archlinux.org/",
+      "url": "https://wiki.archlinux.org/index.php?search={query}"
+    },
+    {
+      "name": "Claude",
+      "keyword": "cl",
+      "home": "https://claude.ai/new",
+      "url": "https://claude.ai/new?q={query}"
+    },
     { "name": "WhatsApp", "keyword": "wa", "url": "https://web.whatsapp.com/" },
-    { "name": "Semantic Scholar", "keyword": "ss", "home": "https://www.semanticscholar.org/", "url": "https://www.semanticscholar.org/search?q={query}", "open": ["zen-browser", "-P", "Inaoe"] },
-    { "name": "DBLP", "keyword": "dblp", "home": "https://dblp.org/", "url": "https://dblp.org/search?q={query}", "open": ["zen-browser", "-P", "Inaoe"] },
-    { "name": "IEEE Xplore", "keyword": "ieee", "home": "https://ieeexplore.ieee.org/Xplore/home.jsp", "url": "https://ieeexplore.ieee.org/search/searchresult.jsp?queryText={query}", "open": ["zen-browser", "-P", "Inaoe"] },
+    {
+      "name": "IEEE Xplore",
+      "keyword": "ieee",
+      "home": "https://ieeexplore.ieee.org/Xplore/home.jsp",
+      "url": "https://ieeexplore.ieee.org/search/searchresult.jsp?queryText={query}",
+      "open": ["zen-browser", "-P", "Inaoe"]
+    },
     {
       "name": "Science",
       "keyword": "sci",
@@ -82,15 +168,47 @@
         "https://www.dola.com/chat"
       ]
     },
-    { "name": "Streaming", "keyword": "stream", "url": "https://entrepeliculasyseries.nz/" }
+    {
+      "name": "Streaming",
+      "keyword": "stream",
+      "url": "https://entrepeliculasyseries.nz/"
+    }
   ],
   "aiCommands": [
-    { "name": "Fix Spelling and Grammar", "output": "paste", "prompt": "Fix the spelling and grammar of the text. Keep its language, meaning and formatting. Return only the corrected text." },
-    { "name": "Improve Writing", "output": "paste", "prompt": "Improve the clarity and flow of the text without changing its meaning or language. Return only the improved text." },
-    { "name": "Make Shorter", "output": "paste", "prompt": "Make the text shorter while keeping its meaning and language. Return only the shortened text." },
-    { "name": "Translate to English", "output": "paste", "prompt": "Translate the text to English. Return only the translation." },
-    { "name": "Traducir al español", "output": "paste", "prompt": "Traduce el texto al español. Devuelve solo la traducción." },
-    { "name": "Summarize", "output": "show", "prompt": "Summarize the text in a few bullet points, in the text's own language." },
-    { "name": "Explain Code", "output": "show", "prompt": "Explain what this code does, step by step and concisely." }
+    {
+      "name": "Fix Spelling and Grammar",
+      "output": "paste",
+      "prompt": "Fix the spelling and grammar of the text. Keep its language, meaning and formatting. Return only the corrected text."
+    },
+    {
+      "name": "Improve Writing",
+      "output": "paste",
+      "prompt": "Improve the clarity and flow of the text without changing its meaning or language. Return only the improved text."
+    },
+    {
+      "name": "Make Shorter",
+      "output": "paste",
+      "prompt": "Make the text shorter while keeping its meaning and language. Return only the shortened text."
+    },
+    {
+      "name": "Translate to English",
+      "output": "paste",
+      "prompt": "Translate the text to English. Return only the translation."
+    },
+    {
+      "name": "Traducir al español",
+      "output": "paste",
+      "prompt": "Traduce el texto al español. Devuelve solo la traducción."
+    },
+    {
+      "name": "Summarize",
+      "output": "show",
+      "prompt": "Summarize the text in a few bullet points, in the text's own language."
+    },
+    {
+      "name": "Explain Code",
+      "output": "show",
+      "prompt": "Explain what this code does, step by step and concisely."
+    }
   ]
 }

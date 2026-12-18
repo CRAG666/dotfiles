@@ -485,7 +485,8 @@ class Link(Target):
     def apply(self, mode: Mode) -> None:
         if not self.path.exists():
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            link_atomic(self.path, self.target)
+            # relative, so Stow sees the link as its own
+            link_atomic(self.path, os.path.relpath(self.target, self.path.parent.resolve()))
 
     def check(self, mode: Mode) -> Iterator[Finding]:
         yield Finding.verdict(

@@ -1,7 +1,7 @@
 # eyes (dark) — forest-green palette for zsh-patina.
 
 # comments (c_ash from nvim eyes)
-"comment" = "#9fb9a1"
+"comment" = "#a6c1a8"
 
 # strings (c_green0: farther from the blue commands than c_green1)
 "string" = "#bfe6a1"
@@ -49,10 +49,10 @@ source = "#e4e0cc"
 "entity.name.function" = "#a8d7f0"
 
 # braces (c_gray1 from nvim eyes)
-"punctuation.section" = "#b6b4ac"
+"punctuation.section" = "#bcbab2"
 
 # terminators (e.g. ";;" after a case item)
-"punctuation.terminator" = "#b6b4ac"
+"punctuation.terminator" = "#bcbab2"
 
 # history expansions
 "meta.group.expansion.history" = "#ffbab1"
@@ -66,7 +66,7 @@ source = "#e4e0cc"
 "punctuation.definition.parameter" = { foreground = "#e4e0cc" }
 
 # line-continuation backslash also defaults to ANSI 7 (dim grey on dark green)
-"punctuation.separator.continuation.line" = "#b6b4ac"
+"punctuation.separator.continuation.line" = "#bcbab2"
 
 # dynamic items
 "dynamic.callable" = "#a2cdf7"

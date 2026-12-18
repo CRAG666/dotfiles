@@ -74,6 +74,14 @@ selfhost-host:
     fi
     echo "$ip.nip.io"
 
+# Stop before installing anything when the session or the repo would make the run fail halfway
+[private]
+preflight:
+    @[ "${XDG_RUNTIME_DIR:-}" = "/run/user/$(id -u)" ] && [ -S "/run/user/$(id -u)/bus" ] \
+        || { echo "Log in as $(id -un) on a TTY or the desktop, not through su or sudo: just and systemctl --user need its runtime dir" >&2; exit 1; }
+    @git -C "{{ src }}" config --get filter.git-crypt.smudge >/dev/null \
+        || { echo "The repo is locked: run git-crypt unlock first" >&2; exit 1; }
+
 # Install each etc/<file> of the repo as /etc/<file>
 [private]
 etc +files:
@@ -160,13 +168,24 @@ keyd:
 
 # Install Arch Linux packages (pkglist.txt and pkglist-aur.txt) and apply base system configuration
 [group('base')]
-install: makepkg-conf bootstrap-paru (install-pkgs `grep -hvE '^\s*(#|$)' pkglist.txt pkglist-aur.txt`) fonts system-config nftables
+install: makepkg-conf bootstrap-paru (install-pkgs `grep -hvE '^\s*(#|$)' pkglist.txt pkglist-aur.txt`) fonts system-config
 
 # Run Stow with ACTION on link groups: home, config, bin, data, systemd, harness, termux
 [private]
 [script]
 stow action +groups:
-    pkg() { mkdir -p "$2"; stow {{ action }} --dir="$1" --target="$2" "${@:3}"; }
+    pkg() {
+        mkdir -p "$2"
+        if [ "{{ action }}" = --restow ]; then
+            # The repo is the source of truth: delete whatever in the target stands where a link goes
+            { stow --restow --simulate --dir="$1" --target="$2" "${@:3}" 2>&1 || true; } \
+                | sed -nE 's/^  \* (cannot stow .+ over existing target (.+) since .+|existing target is not owned by stow: (.+))$/\2\3/p' \
+                | while IFS= read -r conflict; do
+                    if [ -n "$conflict" ]; then rm -rfv -- "$2/$conflict"; fi
+                done
+        fi
+        stow {{ action }} --dir="$1" --target="$2" "${@:3}"
+    }
     unlocked() {
         git -C "{{ src }}" config --get filter.git-crypt.smudge >/dev/null \
             || { echo "$1 holds git-crypt files and the repo is locked: run git-crypt unlock first" >&2; exit 1; }
@@ -222,7 +241,7 @@ link: (stow "--restow" link_groups)
 
 # Deploy the initial dotfiles and enable the repo's pre-commit checks
 [group('base')]
-init: theme link systemd-user user-tools yazi-plugins uosc mpv-assets harness
+init: preflight theme link systemd-user user-tools yazi-plugins uosc mpv-assets harness
     git -C "{{ src }}" config core.hooksPath githooks
 
 # List explicitly installed packages that nothing declares, and pkglist entries that are not installed
@@ -479,7 +498,8 @@ greetd: (install-pkgs greetd_pkgs)
     sudo cp -r "{{ src }}/etc/greetd" /etc/
     sudo install -m 644 "{{ src }}"/config/quickshell/{Theme,WText,DateBlock,Halo}.qml /etc/greetd/quickshell/
     sudo install -d -o greeter -g greeter /var/lib/qs-greeter
-    sudo systemctl enable greetd
+    # --force replaces the display-manager.service alias another greeter (sddm, gdm) holds
+    sudo systemctl enable --force greetd
 
 # Install packages required for Wayland
 [group('desktop')]
@@ -528,9 +548,10 @@ suspend: (etc "udev/rules.d/99-power-profile.rules" "systemd/logind.conf.d/10-li
     echo "==> Applying the power-profile auto-switch udev rule..."
     sudo udevadm control --reload || true
     sudo udevadm trigger --subsystem-match=power_supply --action=change
-    echo "==> Restarting systemd-logind to apply suspend on lid (skipped when docked)..."
+    echo "==> Reloading systemd-logind to apply suspend on lid (skipped when docked)..."
     sudo rm -f /etc/systemd/logind.conf.d/10-lid-battery.conf
-    sudo systemctl restart systemd-logind || true
+    # reload, not restart: restarting logind can end the running session
+    sudo systemctl reload systemd-logind
 
 # Configure Intel laptop (power management + Intel GPU)
 [group('hardware')]
@@ -561,7 +582,7 @@ inaoe:
     if grep -qs '^Name=Inaoe$' "$HOME/.config/zen/profiles.ini" 2>/dev/null; then
         echo "    Profile 'Inaoe' already exists, skipping..."
     else
-        zen-browser -CreateProfile "Inaoe"
+        zen-browser --headless -CreateProfile "Inaoe"
     fi
     echo "==> Configuring proxy for profile 'Inaoe'..."
     "{{ src }}/home/.scripts/configure_proxy.sh" "Inaoe"
@@ -620,15 +641,21 @@ zen-layout profile layout:
 # Configure unbound (local DNS resolver) + resolv.conf
 [group('network')]
 [script]
-unbound: (install-pkgs unbound_pkgs) (etc "resolv.conf" "unbound/unbound.conf")
-    echo "==> Disabling systemd-resolved..."
-    sudo systemctl disable --now systemd-resolved 2>/dev/null || true
+unbound: (install-pkgs unbound_pkgs) (etc "unbound/unbound.conf")
     echo "==> Fixing /etc/unbound ownership (unbound must write the trust anchor)..."
     sudo rm -f /etc/unbound/hagezi-pro.rpz
     sudo chown -R unbound:unbound /etc/unbound
     # restart, not enable --now: a running unbound would keep the old config
     sudo systemctl enable unbound
     sudo systemctl restart unbound
+    if systemctl is-active -q NetworkManager; then
+        echo "==> Keeping NetworkManager off resolv.conf until the network recipe replaces it..."
+        printf '[main]\ndns=none\n' | sudo install -Dm 644 /dev/stdin /etc/NetworkManager/conf.d/dns.conf
+        sudo systemctl reload NetworkManager
+    fi
+    echo "==> Disabling systemd-resolved and pointing resolv.conf at unbound..."
+    sudo systemctl disable --now systemd-resolved 2>/dev/null || true
+    just etc resolv.conf
 
 network_etc := "iwd/main.conf systemd/system/iwd.service.d/wait-wlan0.conf systemd/network/20-wired.network systemd/system/wifi-off-on-wired.service systemd/system/unbound-forward.service"
 
@@ -650,11 +677,17 @@ network: (install-pkgs network_pkgs) (etc network_etc)
         if pacman -Q networkmanager >/dev/null 2>&1; then
             gum confirm "Remove NetworkManager (and its dependencies)?" || { echo "Aborted"; exit 1; }
             sudo systemctl disable --now NetworkManager
-            sudo pacman -Rns --noconfirm networkmanager
+            # NetworkManager starts wpa_supplicant, which would keep the card from iwd
+            sudo systemctl disable --now wpa_supplicant 2>/dev/null || true
+            if ! sudo pacman -Rns --noconfirm networkmanager; then
+                sudo systemctl mask NetworkManager
+                echo "    Other packages need networkmanager: kept installed, masked"
+            fi
         fi
         sudo systemctl unmask NetworkManager-wait-online.service
         sudo systemctl enable systemd-networkd iwd
         sudo systemctl restart systemd-networkd iwd
+        echo "==> The Wi-Fi networks NetworkManager knew are gone: connect with impala"
     else
         echo "    SSH detected: run 'sudo systemctl disable --now NetworkManager && sudo systemctl enable --now systemd-networkd iwd' locally"
     fi
@@ -758,18 +791,19 @@ syncthing: (install-pkgs syncthing_pkgs)
 firmware *pkgs: (install-pkgs pkgs)
     if pacman -Q linux-firmware >/dev/null 2>&1; then
         echo "==> Removing the linux-firmware meta and the firmware this machine does not use..."
-        sudo pacman -Rns --noconfirm linux-firmware
+        sudo pacman -Rns --noconfirm linux-firmware || echo "    Kept linux-firmware: another package depends on it" >&2
     fi
 
 # Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine)
+# Network steps go last: nftables lets only unbound out on port 53, and network replaces NetworkManager (its Wi-Fi is lost)
 [group('machine')]
-p53: install init laptop-intel thinkpad nvidia dns tailscale syncthing ssh sunshine scroll inaoe tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf")
+p53: preflight install init laptop-intel thinkpad nvidia syncthing scroll tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf") (install-pkgs dns_pkgs) unbound dnscrypt nftables ssh sunshine inaoe network
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
 # Install for ThinkPad L14 Gen 4 (Ryzen 5, + client Moonlight, + SSH server for phone via Tailscale)
 [group('machine')]
-l14: install init laptop-amd thinkpad dns tailscale syncthing ssh moonlight scroll zen inaoe tectonic latex-images (firmware l14_firmware)
+l14: preflight install init laptop-amd thinkpad syncthing moonlight scroll tectonic latex-images (firmware l14_firmware) (install-pkgs dns_pkgs) unbound dnscrypt nftables tailscale ssh zen inaoe network
     sudo sysctl --system
     sudo install -Dm 644 "{{ src }}/etc/greetd/L14_Gen4.png" /etc/greetd/laptop.png
 

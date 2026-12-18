@@ -18,8 +18,8 @@ let theme = {
   blue: "#a2cdf7"        # c_blue0
   lavender: "#efb7db"    # c_pink (alias of pink)
   text: "#e4e0cc"        # c_fg0
-  overlay2: "#b6b4ac"    # c_gray1
-  surface2: "#a2afa0"    # c_gray2
+  overlay2: "#bcbab2"    # c_gray1
+  surface2: "#b0beae"    # c_gray2
   base: "#192019"        # c_bg0
   mantle: "#2c372c"      # c_bg3
   crust: "#3a463a"       # c_bg4

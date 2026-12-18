@@ -1,52 +1,52 @@
 #
-# Theme — forest green (based on #f7dbb9)
+# Theme — forest green (based on #cfe8cc)
 #
 
-set default-fg                rgba(35,29,24,1)        # c_fg0
-set default-bg                rgba(230,199,163,1)     # c_bg3 — frame around the pages
+set default-fg                rgba(27,32,26,1)        # c_fg0
+set default-bg                rgba(226,242,224,1)     # c_bg3 — frame around the pages
 
-set completion-bg             rgba(230,199,163,1)     # c_bg3
-set completion-fg             rgba(35,29,24,1)        # c_fg0
+set completion-bg             rgba(226,242,224,1)     # c_bg3
+set completion-fg             rgba(27,32,26,1)        # c_fg0
 set completion-highlight-bg   rgba(63,32,108,1)        # c_violet
-set completion-highlight-fg   rgba(247,219,185,1)     # c_bg0
+set completion-highlight-fg   rgba(207,232,204,1)     # c_bg0
 
-set completion-group-bg       rgba(218,185,146,1)     # c_bg4
-set completion-group-fg       rgba(49,37,26,1)        # c_fg1
+set completion-group-bg       rgba(171,201,168,1)     # c_bg4
+set completion-group-fg       rgba(32,43,30,1)        # c_fg1
 
-set statusbar-fg              rgba(49,37,26,1)        # c_fg1
-set statusbar-bg              rgba(237,207,172,1)     # c_bg2
+set statusbar-fg              rgba(32,43,30,1)        # c_fg1
+set statusbar-bg              rgba(198,226,196,1)     # c_bg2
 
-set inputbar-fg               rgba(35,29,24,1)        # c_fg0
-set inputbar-bg               rgba(242,213,178,1)     # c_bg1
+set inputbar-fg               rgba(27,32,26,1)        # c_fg0
+set inputbar-bg               rgba(202,229,200,1)     # c_bg1
 
-set notification-bg           rgba(242,213,178,1)     # c_bg1
-set notification-fg           rgba(35,29,24,1)        # c_fg0
+set notification-bg           rgba(202,229,200,1)     # c_bg1
+set notification-fg           rgba(27,32,26,1)        # c_fg0
 
-set notification-error-bg     rgba(242,213,178,1)     # c_bg1
+set notification-error-bg     rgba(202,229,200,1)     # c_bg1
 set notification-error-fg     rgba(99,0,5,1)       # c_red
 
-set notification-warning-bg   rgba(242,213,178,1)     # c_bg1
-set notification-warning-fg   rgba(87,74,0,1)         # c_yellow
+set notification-warning-bg   rgba(202,229,200,1)     # c_bg1
+set notification-warning-fg   rgba(66,53,0,1)         # c_yellow
 
 set signature-success-color   rgba(0,61,27,1)        # c_green1
-set signature-warning-color   rgba(87,74,0,1)         # c_yellow
+set signature-warning-color   rgba(66,53,0,1)         # c_yellow
 set signature-error-color     rgba(99,0,5,1)       # c_red
 
 set recolor                   "true"
-set recolor-lightcolor        rgba(247,219,185,1)     # c_bg0  — PDF background
-set recolor-darkcolor         rgba(35,29,24,1)        # c_fg0  — PDF text
+set recolor-lightcolor        rgba(207,232,204,1)     # c_bg0  — PDF background
+set recolor-darkcolor         rgba(27,32,26,1)        # c_fg0  — PDF text
 
-set index-fg                  rgba(35,29,24,1)        # c_fg0
-set index-bg                  rgba(247,219,185,1)     # c_bg0
-set index-active-fg           rgba(247,219,185,1)     # c_bg0
-set index-active-bg           rgba(7,60,110,1)       # c_blue0
+set index-fg                  rgba(27,32,26,1)        # c_fg0
+set index-bg                  rgba(207,232,204,1)     # c_bg0
+set index-active-fg           rgba(207,232,204,1)     # c_bg0
+set index-active-bg           rgba(0,53,103,1)       # c_blue0
 
-set render-loading-bg         rgba(247,219,185,1)     # c_bg0
-set render-loading-fg         rgba(80,69,49,1)        # c_ash
+set render-loading-bg         rgba(207,232,204,1)     # c_bg0
+set render-loading-fg         rgba(41,59,41,1)        # c_ash
 
-set highlight-color           rgba(7,60,110,0.30)    # c_blue0 semi-transparent
-set highlight-fg              rgba(35,29,24,1)        # c_fg0
-set highlight-active-color    rgba(87,74,0,0.45)      # c_yellow — IncSearch
+set highlight-color           rgba(0,53,103,0.30)    # c_blue0 semi-transparent
+set highlight-fg              rgba(27,32,26,1)        # c_fg0
+set highlight-active-color    rgba(66,53,0,0.45)      # c_yellow — IncSearch
 
 #
 # End Theme

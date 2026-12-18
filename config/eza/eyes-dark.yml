@@ -25,7 +25,7 @@ perms:
   other_execute: {foreground: "#96d4a6"}
   special_user_file: {foreground: "#96d4e2"}
   special_other: {foreground: "#d0d4be"}
-  attribute: {foreground: "#adbaa9"}
+  attribute: {foreground: "#b1bead"}
 
 size:
   major: {foreground: "#f7bc95"}
@@ -46,7 +46,7 @@ users:
   user_root: {foreground: "#ffbab1"}
   user_other: {foreground: "#f4cb94"}
   group_yours: {foreground: "#f7bc95"}
-  group_other: {foreground: "#adbaa9"}
+  group_other: {foreground: "#b1bead"}
   group_root: {foreground: "#ffbab1"}
 
 links:
@@ -59,7 +59,7 @@ git:
   deleted: {foreground: "#f4cb94"}
   renamed: {foreground: "#a8d7f0"}
   typechange: {foreground: "#efb7db"}
-  ignored: {foreground: "#b6b4ac"}
+  ignored: {foreground: "#bcbab2"}
   conflicted: {foreground: "#d0c890"}
 
 git_repo:
@@ -69,10 +69,10 @@ git_repo:
   git_dirty: {foreground: "#f4cb94"}
 
 security_context:
-  colon: {foreground: "#b6b4ac"}
+  colon: {foreground: "#bcbab2"}
   user: {foreground: "#d0d4be"}
   role: {foreground: "#96d4e2"}
-  typ: {foreground: "#adbaa9"}
+  typ: {foreground: "#b1bead"}
   range: {foreground: "#96d4e2"}
 
 file_type:
@@ -87,10 +87,10 @@ file_type:
   compiled: {foreground: "#95ded1"}
   source: {foreground: "#a8d7f0"}
 
-punctuation: {foreground: "#b6b4ac"}
+punctuation: {foreground: "#bcbab2"}
 date: {foreground: "#f1de95"}
 inode: {foreground: "#f7bc95"}
-blocks: {foreground: "#b6b4ac"}
+blocks: {foreground: "#bcbab2"}
 header: {foreground: "#bfe6a1"}
 octal: {foreground: "#a8d7f0"}
 flags: {foreground: "#96d4e2"}
@@ -98,4 +98,4 @@ flags: {foreground: "#96d4e2"}
 symlink_path: {foreground: "#96d4e2"}
 control_char: {foreground: "#95ded1"}
 broken_symlink: {foreground: "#ffbab1"}
-broken_path_overlay: {foreground: "#adbaa9"}
+broken_path_overlay: {foreground: "#b1bead"}

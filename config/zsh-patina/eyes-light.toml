@@ -2,32 +2,32 @@
 # Token names mirror Catppuccin's example; only hex values are eyes.
 
 # comments (c_ash from nvim eyes)
-"comment" = "#504531"
+"comment" = "#293b29"
 
 # strings (c_green0: farther from the blue commands than c_green1)
-"string" = "#294f01"
+"string" = "#193e00"
 
 # regular expressions
-"keyword.operator.regexp" = "#661b53"
+"keyword.operator.regexp" = "#5e134c"
 
 # escape characters (c_pink)
-"constant.character" = "#661b53"
+"constant.character" = "#5e134c"
 
 # constants in general (c_orange0)
-"constant" = "#5e2600"
+"constant" = "#5c2400"
 
 # numeric literals (c_pink to match nvim Number)
-"constant.numeric" = "#661b53"
+"constant.numeric" = "#5e134c"
 
 # parameters
-"variable.parameter" = "#5f3700"
+"variable.parameter" = "#532c00"
 
 # environment variables
 "variable.other" = "#630005"
 "punctuation.definition.variable" = "#630005"
 
 # commands
-"variable.function" = "#073c6e"
+"variable.function" = "#003567"
 
 # home directory ~
 "variable.language.tilde" = "#630005"
@@ -36,41 +36,41 @@
 "keyword" = "#3f206c"
 
 # general foreground color
-source = "#231d18"
+source = "#1b201a"
 
 # variable assignments
-"storage" = "#574a00"
+"storage" = "#423500"
 "storage.modifier" = "#3f206c"
 
 # support terms (e.g. double braces, let)
-"support" = "#073c6e"
-"keyword.operator" = "#004d44"
+"support" = "#003567"
+"keyword.operator" = "#003d35"
 
 # function names (c_blue1 from nvim eyes)
 "entity.name.function" = "#00314e"
 
 # braces (c_gray1 from nvim eyes)
-"punctuation.section" = "#3b3931"
+"punctuation.section" = "#38372f"
 
 # terminators (e.g. ";;" after a case item)
-"punctuation.terminator" = "#3b3931"
+"punctuation.terminator" = "#38372f"
 
 # history expansions
 "meta.group.expansion.history" = "#630005"
 
 # reset command substitutions to the theme's default foreground color
-"meta.group.expansion.command.parens" = { foreground = "#231d18" }
+"meta.group.expansion.command.parens" = { foreground = "#1b201a" }
 
 # command call wrappers and option-argument values default to ANSI 7 (too dim)
-"meta.function-call" = { foreground = "#231d18" }
-"meta.function-call.arguments" = { foreground = "#231d18" }
-"punctuation.definition.parameter" = { foreground = "#231d18" }
+"meta.function-call" = { foreground = "#1b201a" }
+"meta.function-call.arguments" = { foreground = "#1b201a" }
+"punctuation.definition.parameter" = { foreground = "#1b201a" }
 
 # line-continuation backslash also defaults to ANSI 7 (dim grey)
-"punctuation.separator.continuation.line" = "#3b3931"
+"punctuation.separator.continuation.line" = "#38372f"
 
 # dynamic items
-"dynamic.callable" = "#073c6e"
+"dynamic.callable" = "#003567"
 "dynamic.callable.missing" = "#630005"
 "dynamic.path" = { underline = true }
 
