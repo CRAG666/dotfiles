@@ -20,8 +20,10 @@ topgrade = "latest"
 "npm:@firecrawl/anydoc" = "latest"
 "github:canta2899/logo-ls" = "latest"
 "pipx:notebooklm-py" = { version = "latest", extras = "browser" }
-# tabctl install writes the mediator's versioned path into the native-messaging manifest, so rerun it on every upgrade
-"github:slastra/tabctl" = { version = "latest", asset_pattern = "tabctl-linux-amd64-*.tar.gz", rename_exe = { "tabctl-linux-amd64" = "tabctl", "tabctl-mediator-linux-amd64" = "tabctl-mediator" }, postinstall = "tabctl install --browser Firefox" }
+# tabctl install writes the mediator's versioned path into the native-messaging manifest, so rerun it on every upgrade.
+# It detects Firefox by ~/.mozilla, which Zen also reads, so a new HOME gets it first; never --browser "Zen Browser":
+# its ~/.zen would hide Zen's profiles in ~/.config/zen
+"github:slastra/tabctl" = { version = "latest", asset_pattern = "tabctl-linux-amd64-*.tar.gz", rename_exe = { "tabctl-linux-amd64" = "tabctl", "tabctl-mediator-linux-amd64" = "tabctl-mediator" }, postinstall = "mkdir -p ~/.mozilla/native-messaging-hosts && tabctl install --browser Firefox" }
 
 # Neovim LSP servers, linters and formatters the official repos lack (the rest are in pkglist.txt); mason (vim.g.mason) keeps only what neither can install
 bibtex-tidy = "latest"
