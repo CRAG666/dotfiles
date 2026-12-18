@@ -678,6 +678,8 @@ unbound: (install-pkgs unbound_pkgs) (etc "unbound/unbound.conf")
     sudo rm -f /etc/unbound/hagezi-pro.rpz
     # auto-trust-anchor-file must start from a valid anchor or unbound does not start; dnssec-anchors ships one
     if [ ! -f /etc/unbound/trusted-key.key ]; then sudo install -m 644 /etc/trusted-key.key /etc/unbound/trusted-key.key; fi
+    # unbound.conf includes forward.d/*.conf: an empty dir is fine, a missing one stops unbound
+    sudo install -d -m 755 /etc/unbound/forward.d
     sudo chown -R unbound:unbound /etc/unbound
     # restart, not enable --now: a running unbound would keep the old config
     sudo systemctl enable unbound
@@ -701,7 +703,6 @@ network: (install-pkgs network_pkgs) (etc network_etc)
     sudo systemctl mask systemd-networkd-wait-online.service
     echo "==> Installing the unbound-forward probe..."
     sudo install -Dm 755 "{{ src }}/etc/unbound/unbound-forward" /usr/local/bin/unbound-forward
-    sudo install -d -o unbound -g unbound -m 755 /etc/unbound/forward.d
     sudo rm -f /etc/NetworkManager/conf.d/{dns,wifi_backend}.conf /etc/NetworkManager/dispatcher.d/90-unbound-forward
     sudo systemctl daemon-reload
     {{ systemd_enable }} unbound-forward.service
