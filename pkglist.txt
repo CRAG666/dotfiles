@@ -41,6 +41,7 @@ rsync
 wget
 prettyping
 bob
+zig
 bat
 yazi
 ffmpeg
