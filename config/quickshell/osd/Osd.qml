@@ -112,7 +112,7 @@ Scope {
 
     FocusedPanel {
         id: win
-        readonly property real u: Math.min(screen.width / 1920, screen.height / 1080) * 1.2
+        readonly property real u: 1
         readonly property int bottomGap: Math.round(screen.height * 0.12)
         color: "transparent"
         // on top only while visible, fade-out included

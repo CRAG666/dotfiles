@@ -60,7 +60,7 @@ Column {
             dark: root.dark
             text: root.fmt(root.pos)
             font.family: Theme.mono
-            font.pixelSize: 15 * u
+            font.pixelSize: 18 * u
             color: Theme.muted(root.dark)
         }
         Rectangle {
@@ -82,7 +82,7 @@ Column {
             dark: root.dark
             text: root.fmt(root.len)
             font.family: Theme.mono
-            font.pixelSize: 15 * u
+            font.pixelSize: 18 * u
             color: Theme.muted(root.dark)
         }
     }

@@ -86,7 +86,7 @@ Item {
             text: root.subText
             color: Theme.muted(root.dark)
             font.family: root.mono ? Theme.mono : Theme.sans
-            font.pixelSize: (root.mono ? 13 : 16) * root.u
+            font.pixelSize: 16 * root.u
             font.weight: Font.DemiBold
         }
     }

@@ -1,6 +1,6 @@
 local _, state = ...
 local scroll = require("scroll")
-local TERMINAL = "rio"
+local TERMINAL = "com.mitchellh.ghostty"
 local swallowed = {}
 
 local function launcher(view)
@@ -10,15 +10,6 @@ local function launcher(view)
 	local parent = scroll.view_get_parent_view(view)
 	if parent == nil or scroll.view_get_app_id(parent) ~= TERMINAL then
 		return nil
-	end
-	-- rio windows opened from one another (Ctrl+Shift+N) share a pid, so the parent lookup returns an arbitrary one
-	local focused = scroll.focused_view()
-	if
-		focused ~= nil
-		and scroll.view_get_app_id(focused) == TERMINAL
-		and scroll.view_get_pid(focused) == scroll.view_get_pid(parent)
-	then
-		return focused
 	end
 	return parent
 end

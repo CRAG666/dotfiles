@@ -103,13 +103,13 @@ Item {
                 Label {
                     text: gridRow.modelData.section
                     color: Theme.inkSoft
-                    font.pixelSize: Spot.px(13)
+                    font.pixelSize: Spot.px(14)
                     font.weight: Font.DemiBold
                 }
                 Label {
                     text: gridRow.modelData.count
                     color: Theme.inkSoft
-                    font.pixelSize: Spot.px(13)
+                    font.pixelSize: Spot.px(14)
                 }
             }
 

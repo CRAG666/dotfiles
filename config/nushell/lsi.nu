@@ -105,8 +105,8 @@ def --env gst [] {
         "AM" => $"(ansi green)(ansi yellow)(ansi reset)",
         "M " => $"(ansi green)✎(ansi reset)",
         "D " => $"(ansi green)✖(ansi reset)",
-        "R " => $"(ansi purple)﯇(ansi reset)",
-        "UD" | "DU" => $"(ansi red)(ansi reset)",
+        "R " => $"(ansi purple)󰛈(ansi reset)",
+        "UD" | "DU" => $"(ansi red)󰅙(ansi reset)",
         _ => $row.status
       }
   }

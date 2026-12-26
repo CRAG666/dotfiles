@@ -139,7 +139,7 @@ Item {
                     text: card.notification?.summary || card.notification?.appName || ""
                     color: Theme.ink
                     font.family: Theme.menuText
-                    font.pixelSize: Math.round(13 * card.u)
+                    font.pixelSize: Math.round(14 * card.u)
                     font.weight: Font.Bold
                     renderType: Text.NativeRendering
                 }
@@ -165,7 +165,7 @@ Item {
                 color: Theme.ink
                 linkColor: Theme.accent
                 font.family: Theme.menuText
-                font.pixelSize: Math.round(13 * card.u)
+                font.pixelSize: Math.round(14 * card.u)
                 renderType: Text.NativeRendering
                 onLinkActivated: link => Quickshell.execDetached(["xdg-open", link])
             }
@@ -269,7 +269,7 @@ Item {
                 text: "✕"
                 color: Theme.ink
                 font.family: Theme.menuText
-                font.pixelSize: Math.round(9 * card.u)
+                font.pixelSize: Math.round(10 * card.u)
                 font.weight: Font.Bold
                 renderType: Text.NativeRendering
             }

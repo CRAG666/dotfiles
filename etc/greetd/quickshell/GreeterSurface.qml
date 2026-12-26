@@ -240,7 +240,7 @@ Item {
                 dark: true
                 text: "Tab session" + (root.greeter.users.length > 1 ? "  ·  ↑↓ user" : "") + "  ·  Ctrl+R restart  ·  Ctrl+P power off"
                 color: Qt.alpha(root.ink, 0.5)
-                font.pixelSize: 15 * root.u
+                font.pixelSize: 18 * root.u
                 font.letterSpacing: 1 * root.u
             }
         }

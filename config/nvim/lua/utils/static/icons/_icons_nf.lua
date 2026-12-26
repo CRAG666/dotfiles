@@ -19,8 +19,8 @@ return {
     Added = "",
     Removed = "",
     Modified = "󰄯",
-    Topdelete = "﯇",
-    Changedelete = "",
+    Topdelete = "󰛈",
+    Changedelete = "󰅙",
     Untracked = "",
   },
   debug = {

@@ -18,7 +18,7 @@ set recolor-keephue "true"
 set recolor-reverse-video true
 set render-loading false
 set scroll-page-aware true
-set font "SFProText Nerd Font Propo Medium 13"
+set font "SFProText Nerd Font Propo Medium 13.5"
 set selection-notification false
 set zoom-center true
 include ./eyes-activerc

@@ -1,7 +1,7 @@
 {
   "id": "root",
   "type": "column",
-  "titlebar": "none",
+  "titlebar": "system",
   "terminal_padding": [
     4,
     4

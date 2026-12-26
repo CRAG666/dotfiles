@@ -44,7 +44,7 @@ Scope {
 
     FocusedPanel {
         id: win
-        readonly property real u: Math.min(screen.width / 1920, screen.height / 1080) * 1.2
+        readonly property real u: 1
         mapped: root.uses.length > 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay

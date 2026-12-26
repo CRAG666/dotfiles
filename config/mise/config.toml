@@ -32,7 +32,7 @@ shellcheck = "latest"
 tinymist = "latest"
 "aqua:mattn/efm-langserver" = "latest"
 "github:ltex-plus/ltex-ls-plus" = "latest"
-"github:WGUNDERWOOD/tex-fmt" = "latest"
+"aqua:jolars/badness" = "latest"
 "github:Samsung/netcoredbg" = "latest"
 "github:microsoft/vscode-js-debug" = { version = "latest", asset_pattern = "js-debug-dap-*.tar.gz" }
 "github:vadimcn/codelldb" = { version = "latest", asset_pattern = "codelldb-linux-x64.vsix", bin_path = "extension/adapter" }
@@ -49,6 +49,7 @@ tinymist = "latest"
 "cargo:https://github.com/ColinTenaguillo/sonora-tui" = "branch:main"
 "pipx:tiddl" = "latest"
 "github:cvsvensson/typst-redline" = "latest"
+"npm:citecheck" = "latest"
 
 [settings]
 minimum_release_age = "3d"

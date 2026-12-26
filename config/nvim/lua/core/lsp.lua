@@ -121,7 +121,8 @@ end
 -- Keymaps
 do
   -- stylua: ignore start
-  vim.keymap.set({ 'n' }, 'gq;', function() vim.lsp.buf.format() end, { desc = 'Format buffer' })
+  -- bibtex_tidy formats bib; badness shares its client with tex and would reformat after it
+  vim.keymap.set({ 'n' }, 'gq;', function() vim.lsp.buf.format({ filter = function(c) return not (c.name == 'badness' and vim.bo.filetype == 'bib') end }) end, { desc = 'Format buffer' })
   vim.keymap.set({ 'n', 'x' }, 'g/', function() vim.lsp.buf.references() end, { desc = 'Go to references' })
   vim.keymap.set({ 'n', 'x' }, 'g.', function() vim.lsp.buf.implementation() end, { desc = 'Go to implementation' })
   vim.keymap.set({ 'n', 'x' }, '<Leader><', function() vim.lsp.buf.incoming_calls() end, { desc = 'Show incoming calls' })

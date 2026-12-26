@@ -243,7 +243,7 @@ Item {
                     textFormat: host.query ? Text.StyledText : Text.PlainText
                     text: host.query ? host.marked(row.modelData.title.slice(0, 200).replace(/\s+/g, " ")) : row.modelData.title.slice(0, 200).replace(/\s+/g, " ")
                     color: row.isCurrent ? Theme.selectionText : Theme.ink
-                    font.pixelSize: Spot.px(15)
+                    font.pixelSize: Spot.px(16)
                 }
                 Label {
                     id: rowSubtitle
@@ -254,7 +254,7 @@ Item {
                     elide: Text.ElideRight
                     text: row.spread ? row.modelData.hint ?? "" : ""
                     color: row.isCurrent ? Qt.alpha(Theme.selectionText, 0.75) : Theme.inkSoft
-                    font.pixelSize: Spot.px(15)
+                    font.pixelSize: Spot.px(16)
                 }
                 TextMetrics {
                     id: subtitleMetrics
@@ -290,7 +290,7 @@ Item {
                         text: row.modelData.expression ?? ""
                         color: row.isCurrent ? Theme.selectionText : Theme.ink
                         font.family: Theme.menu
-                        font.pixelSize: Spot.px(24)
+                        font.pixelSize: Spot.px(22)
                         font.weight: Font.Bold
                     }
                     Label {
@@ -311,7 +311,7 @@ Item {
                         text: row.modelData.title
                         color: row.isCurrent ? Theme.selectionText : Theme.ink
                         font.family: Theme.menu
-                        font.pixelSize: Spot.px(24)
+                        font.pixelSize: Spot.px(22)
                         font.weight: Font.Bold
                     }
                     Label {

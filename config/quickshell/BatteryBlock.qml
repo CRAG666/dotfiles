@@ -41,7 +41,7 @@ Column {
         dark: root.dark
         text: SysInfo.batStatus.toUpperCase()
         color: Theme.muted(root.dark)
-        font.pixelSize: 14 * root.u
+        font.pixelSize: 18 * root.u
         font.letterSpacing: 3 * root.u
     }
 }

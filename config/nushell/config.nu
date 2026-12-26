@@ -34,7 +34,7 @@ $env.config.table = {
     }
 }
 
-alias rm = rm -ti
+alias rm = rm -t
 
 def vi [...args] {
     $env.NVIM_APPNAME = "nvim-minimal"

@@ -1043,14 +1043,6 @@ Scope {
             onTriggered: win.notice = ""
         }
 
-        // 1.2× macOS Spotlight's points on a 1920×1080 screen, following the logical
-        // size of the screen it opens on (not the window's: hidden, it is 1×1)
-        Binding {
-            target: Spot
-            property: "scale"
-            value: Math.min(win.screen.width / 1920, win.screen.height / 1080) * 1.2
-        }
-
         color: "transparent"
         WlrLayershell.layer: shown ? WlrLayer.Overlay : WlrLayer.Background
         WlrLayershell.namespace: "qs-spotlight"
@@ -1284,7 +1276,7 @@ Scope {
                         wrapMode: Text.Wrap
                         text: win.notice
                         color: Theme.eyes.blue1
-                        font.pixelSize: Spot.px(13)
+                        font.pixelSize: Spot.px(14)
                         font.weight: Font.DemiBold
                     }
                 }

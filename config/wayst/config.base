@@ -1,0 +1,8 @@
+# Looks like the ghostty setup: DankMono at the same grid, 4 px padding, no decorations,
+# underline cursor. The colors are appended by eyes-theme (colors.eyes*).
+font = "DankMono Nerd Font Mono"
+font-color = "Noto Color Emoji"
+font-size = 14
+decorations = none
+padding = false:4
+cursor-style = underline:false

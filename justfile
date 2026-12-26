@@ -18,7 +18,7 @@ export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFI
 hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils wl-kbptr hyprpolkitagent hyprshot pwvucontrol betterbird-bin"
 
 # AUR: xdg-desktop-portal-termfilechooser-hunkyburrito-git
-wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland rio cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
+wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
 
 # AUR: sway-scroll
 scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr"
@@ -534,6 +534,7 @@ greetd: (install-pkgs greetd_pkgs)
 wayland: greetd (install-pkgs wayland_pkgs)
     echo "==> Enabling Electron/Chromium flags for Wayland..."
     "{{ src }}/wayland/enable-electron-flags.sh"
+    {{ systemd_enable_user }} app-com.mitchellh.ghostty.service
 
 # Configure Hyprland (Wayland)
 [group('desktop')]
@@ -560,10 +561,10 @@ scroll: wayland (install-pkgs scroll_pkgs)
     gs interface cursor-size 30
     gs interface icon-theme 'Macjaro'
     gs interface gtk-theme 'Adwaita'
-    gs interface font-name 'SFProText Nerd Font Propo 14'
-    gs interface document-font-name 'SFProText Nerd Font Propo 14'
-    gs interface monospace-font-name 'SFMono Nerd Font Mono 13'
-    gs wm.preferences titlebar-font 'SFProText Nerd Font Propo Bold 15'
+    gs interface font-name 'SFProText Nerd Font Propo 13.5'
+    gs interface document-font-name 'SFProText Nerd Font Propo 13.5'
+    gs interface monospace-font-name 'SFMono Nerd Font Mono 13.5'
+    gs wm.preferences titlebar-font 'SFProText Nerd Font Propo Bold 13.5'
     gs interface font-antialiasing 'rgba'
     gs interface font-hinting 'full'
     gs wm.preferences button-layout ':'

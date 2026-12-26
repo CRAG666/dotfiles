@@ -66,6 +66,6 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8 * u
         WText { id: uptimeGlyph; anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: ""; font.family: Theme.mono; font.pixelSize: 16 * root.u; color: Theme.yellow(root.dark) }
-        WText { id: uptimeText; anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: SysInfo.uptime; font.pixelSize: 14 * root.u }
+        WText { id: uptimeText; anchors.verticalCenter: parent.verticalCenter; dark: root.dark; text: SysInfo.uptime; font.pixelSize: 18 * root.u }
     }
 }

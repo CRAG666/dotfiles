@@ -1,0 +1,7 @@
+# Fallback for projects without a badness.toml; never merged with one
+
+[format]
+# Match `textwidth` in config/nvim/after/ftplugin/tex.lua
+line-width = 88
+# Keep acceptable authored breaks so an edit does not rewrap the whole paragraph
+wrap = "stable"

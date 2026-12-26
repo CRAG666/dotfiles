@@ -78,3 +78,14 @@ open: schema.md types event as int; I treat nonzero as event. Confirm.
 - Rerun A2 myself: exit 0. Passed.
 - Open decision: nonzero means event. Accepted; written into T3's contract.
 - T3 launched with T1 and T2 accepted. T2's handoff is not evidence that the pipeline works end to end; that is A1 of T3.
+
+## Variant: the same request in a det project
+
+If the repo has a `det.toml`, the map collapses. `det` allows one writer per project and puts tests before code, so T1, T2 and T3 cannot run as three parallel workers there.
+
+| task | outcome | writes | acceptance |
+| --- | --- | --- | --- |
+| T1 | `tasks/cox-pipeline.md`: behaviour and contract of loader and model | `tasks/cox-pipeline.md` (you write it) | you read it against the request |
+| T2 | pipeline built by `det run tasks/cox-pipeline.md` | whatever each phase allows | exit 0, then `det test` reports nothing fails |
+
+Launch T2 in the background and wait for it to exit. Accept from `.det/log.jsonl`: effort reached per phase, denied edits, surviving bugs, disputes, cost. Details: `references/det.md`.

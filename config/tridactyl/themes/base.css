@@ -13,7 +13,7 @@
   --tridactyl-cmdl-font-family: var(--font);
   --tridactyl-cmplt-font-family: var(--font);
   --tridactyl-hintspan-font-family: var(--font);
-  --tridactyl-hintspan-font-size: 18px;
+  --tridactyl-hintspan-font-size: 21px;
   /* Hint character tags */
   --tridactyl-hintspan-fg: var(--bg) !important;
   --tridactyl-hintspan-bg: var(--green) !important;
@@ -37,7 +37,7 @@
   color: var(--tridactyl-fg);
   border: 0px !important;
   background: var(--tridactyl-bg);
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 /* COMPLETIONS */
 #completions {
@@ -45,19 +45,19 @@
   background: var(--tridactyl-bg);
   overflow: auto;
   order: 2;
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 #completions table tr .title,
 #completions table tr td.excmd {
   color: var(--blue);
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 #completions .sectionHeader {
   background: var(--tridactyl-bg);
   border: 0px !important;
   font-weight: bold;
   color: var(--peach);
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 #cmdline_iframe {
   box-shadow: rgba(0, 0, 0, 0.5) 0px 0px 22px !important;
@@ -69,23 +69,23 @@
   bottom: 0 !important;
   background: var(--tridactyl-bg) !important;
   border: 0px !important;
-  font-size: 12pt !important;
+  font-size: 13.5pt !important;
   font-weight: 200 !important;
 }
 #completions .focused {
   background: var(--bg);
   color: var(--green);
   font-weight: bold;
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 #completions .focused td.title {
   color: var(--pink);
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 #completions .focused .url {
   background: var(--bg);
   color: var(--green);
-  font-size: 22px !important;
+  font-size: 24px !important;
 }
 
 /* Active hint while you are typing the letters (after pressing F and onwards) */

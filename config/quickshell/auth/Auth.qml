@@ -98,7 +98,7 @@ Scope {
 
     FocusedPanel {
         id: win
-        readonly property real u: Math.min(screen.width / 1920, screen.height / 1080) * 1.2
+        readonly property real u: 1
         mapped: agent.isActive || root.pin !== null
         onVisibleChanged: if (visible) fadeIn.restart()
         color: "transparent"
@@ -116,7 +116,7 @@ Scope {
         component Label: Text {
             color: Theme.ink
             font.family: Theme.menuText
-            font.pixelSize: Math.round(13 * win.u)
+            font.pixelSize: Math.round(14 * win.u)
             textFormat: Text.PlainText
             renderType: Text.NativeRendering
         }
@@ -249,7 +249,7 @@ Scope {
                         selectionColor: Theme.selection
                         selectedTextColor: Theme.selectionText
                         font.family: Theme.menuText
-                        font.pixelSize: Math.round(13 * win.u)
+                        font.pixelSize: Math.round(14 * win.u)
                         renderType: Text.NativeRendering
                         onTextEdited: root.wrong = false
                         onAccepted: root.submit()

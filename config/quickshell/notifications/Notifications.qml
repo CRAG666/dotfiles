@@ -131,7 +131,7 @@ Scope {
 
     FocusedPanel {
         id: win
-        readonly property real u: Math.min(screen.width / 1920, screen.height / 1080) * 1.2
+        readonly property real u: 1
         readonly property bool active: root.shown.length > 0
         // room for the cards' shadow on the left
         readonly property int gutter: Math.round(30 * u)

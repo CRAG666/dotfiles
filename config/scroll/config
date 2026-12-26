@@ -10,10 +10,10 @@ set $down  J
 set $up    K
 set $right L
 # Dunst / TUI helpers
-set $term rio
+set $term ghostty +new-window
 set $spotlight ~/.config/quickshell/spotlight/spotlight.sh
 set $vol ~/.config/quickshell/osd/vol
-set $RUN_TUI_DIALOG rio --app-id=rio.dialog
+set $RUN_TUI_DIALOG ghostty --class=ghostty.dialog
 
 ### Startup execs
 
@@ -51,7 +51,7 @@ set $CURSORSIZE 30
 seat seat0 xcursor_theme Adwaita $CURSORSIZE
 seat seat0 hide_cursor when-typing enable
 
-font pango:SFProText Nerd Font Propo 14
+font pango:SFProText Nerd Font Propo 13.5
 
 ### Outputs
 
@@ -209,16 +209,16 @@ gesture_scroll_friction 5
     bindsym $mod+Shift+Right move workspace to output right
 
 # Workspaces
-    bindsym $mod+1 workspace number 1
-    bindsym $mod+2 workspace number 2
-    bindsym $mod+3 workspace number 3
-    bindsym $mod+4 workspace number 4
-    bindsym $mod+5 workspace number 5
-    bindsym $mod+6 workspace number 6
-    bindsym $mod+7 workspace number 7
-    bindsym $mod+8 workspace number 8
-    bindsym $mod+9 workspace number 9
-    bindsym $mod+0 workspace number 10
+    bindsym $mod+1 lua $lua_scripts/workspace_number.lua 1
+    bindsym $mod+2 lua $lua_scripts/workspace_number.lua 2
+    bindsym $mod+3 lua $lua_scripts/workspace_number.lua 3
+    bindsym $mod+4 lua $lua_scripts/workspace_number.lua 4
+    bindsym $mod+5 lua $lua_scripts/workspace_number.lua 5
+    bindsym $mod+6 lua $lua_scripts/workspace_number.lua 6
+    bindsym $mod+7 lua $lua_scripts/workspace_number.lua 7
+    bindsym $mod+8 lua $lua_scripts/workspace_number.lua 8
+    bindsym $mod+9 lua $lua_scripts/workspace_number.lua 9
+    bindsym $mod+0 lua $lua_scripts/workspace_number.lua 10
     bindsym $mod+Shift+1 move --no-auto-back-and-forth container to workspace number 1; workspace --no-auto-back-and-forth number 1
     bindsym $mod+Shift+2 move --no-auto-back-and-forth container to workspace number 2; workspace --no-auto-back-and-forth number 2
     bindsym $mod+Shift+3 move --no-auto-back-and-forth container to workspace number 3; workspace --no-auto-back-and-forth number 3
@@ -308,7 +308,7 @@ gesture_scroll_friction 5
         bindsym  t jump trailmark; mode default
         bindsym  Shift+t jump trailmark all; mode default
         bindsym  j jump; mode default
-        bindsym  k jump criteria [app_id="rio"]; mode default
+        bindsym  k jump criteria [app_id="com.mitchellh.ghostty"]; mode default
         bindsym  z jump criteria [app_id="zen"]; mode default
         bindsym Escape mode "default"
     }
@@ -722,9 +722,7 @@ bindgesture pinch:4:outward cycle_size h next
 bindgesture pinch:4:inward cycle_size h prev
 
 # Window rules
-# rio commits its own [window] size after mapping now and then, so this must match it
-set $dialog_size 1800 px 1000 px
-for_window [app_id="rio.dialog"] floating enable, resize set $dialog_size, move position center
+for_window [app_id="ghostty.dialog"] floating enable, resize set 80ppt 80ppt
 
 # Picture-in-Picture
 for_window [title="(?i)^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$"] floating enable, sticky enable, resize set 25ppt 25ppt, move position 73ppt 72ppt

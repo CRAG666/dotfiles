@@ -85,7 +85,7 @@ Item {
                 wrapMode: Text.Wrap
                 text: preview.info?.title ?? ""
                 font.family: Theme.menu
-                font.pixelSize: preview.info?.document ? Spot.px(24) : Spot.px(20)
+                font.pixelSize: Spot.px(22)
                 font.weight: Font.Bold
             }
             Label {
@@ -133,7 +133,7 @@ Item {
                     color: preview.info?.mono ? Theme.eyes.green1 : Theme.ink
                     linkColor: Theme.eyes.blue0
                     font.family: preview.info?.mono ? Theme.mono : Theme.menuText
-                    font.pixelSize: preview.info?.mono ? Spot.px(11) : preview.info?.document ? Spot.px(14) : Spot.px(13)
+                    font.pixelSize: preview.info?.mono ? Spot.px(11) : preview.info?.document ? Spot.px(16) : Spot.px(14)
                     onLinkActivated: link => Spot.open(link)
                 }
             }

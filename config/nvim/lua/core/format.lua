@@ -7,7 +7,6 @@ local dedicated_formatters = {
   prettierd = true,
   prettier_d = true,
   shfmt = true,
-  tex_fmt = true,
   bibtex_tidy = true,
 }
 

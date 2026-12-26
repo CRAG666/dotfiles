@@ -43,8 +43,8 @@
   "fallbacks": ["pi", "web"],
   "ai": { "model": "openai/gpt-oss-20b", "thinking": "off" },
   "pomodoro": { "focus": 25, "break": 5, "rounds": 4 },
-  "terminal": ["rio", "-e"],
-  "floatingTerminal": ["rio", "--app-id=rio.dialog", "-e"],
+  "terminal": ["ghostty", "+new-window", "-e"],
+  "floatingTerminal": ["ghostty", "--class=ghostty.dialog", "-e"],
   "browser": ["zen-browser"],
   "tools": [
     { "title": "Email", "command": ["aerc"] },

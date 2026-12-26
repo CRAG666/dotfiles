@@ -37,7 +37,7 @@ Item {
             anchors.centerIn: parent
             text: host.tag
             color: Theme.accentText
-            font.pixelSize: Spot.px(13)
+            font.pixelSize: Spot.px(14)
             font.weight: Font.DemiBold
         }
     }
@@ -55,7 +55,7 @@ Item {
         selectionColor: Theme.selection
         selectedTextColor: Theme.selectionText
         font.family: Theme.menu
-        font.pixelSize: Spot.px(21)
+        font.pixelSize: Spot.px(22)
         renderType: Text.NativeRendering
         echoMode: host.formField?.secret ? TextInput.Password : TextInput.Normal
         onTextChanged: host.jumpToAlias(text)

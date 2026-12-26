@@ -88,6 +88,7 @@ config/xdg-desktop-portal-termfilechooser/.last_selected
 /config/nushell/theme.nu
 /config/tridactyl/themes/theme.css
 /config/starship.toml
+/config/wayst/config
 /config/yazi/flavors/eyes.yazi
 /config/yazi/colors.lua
 /config/termusic/tui.toml

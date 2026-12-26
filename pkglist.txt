@@ -114,7 +114,6 @@ markdown-oxide
 ruff
 shfmt
 stylua
-texlab
 ty
 typstyle
 
@@ -154,6 +153,7 @@ brave-origin-bin
 podman
 podman-compose
 pacman-contrib
+rebuild-detector
 nushell
 freerdp
 age

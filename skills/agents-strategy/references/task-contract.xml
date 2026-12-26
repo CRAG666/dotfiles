@@ -2,8 +2,9 @@
 <assignment id="REPLACE_TASK_ID" status="template">
   <preflight>
     Replace applicable placeholders, remove irrelevant fields, and set status
-    to ready before sending. Configure model, thinking, tools, and working
-    directory in the actual launch call; XML does not configure the runtime.
+    to ready before sending. Configure model, thinking, tools, permission mode,
+    and working directory in the actual launch call; XML does not configure the
+    runtime. Start at the lowest thinking effort that could work.
   </preflight>
   <role>
     REPLACE_WORKER_NAME_AND_BOUNDED_RESPONSIBILITY.
@@ -37,6 +38,8 @@
     <operations>REPLACE_RELEVANT_READ_BUILD_RENDER_OR_OTHER_LIMITS</operations>
     <queries>REPLACE_SERVICE_QUERY_OWNER_AND_LIMIT_OR_ZERO</queries>
     <retries>REPLACE_RETRY_REPAIR_LIMITS_AND_QUALIFYING_FAILURES</retries>
+    <enforced>REPLACE_LIMITS_A_HOOK_OR_GATE_WILL_REJECT_WITH_THEIR_NUMBERS_OR_NONE</enforced>
+    <end_rule>REPLACE_WHEN_OPEN_ENDED_WORK_STOPS_OR_REMOVE</end_rule>
     <prohibited>REPLACE_LIKELY_REDUNDANT_OR_UNAUTHORIZED_OPERATIONS</prohibited>
     <tracking>Preserve completed checks and budget usage across compaction.</tracking>
   </budget>
@@ -63,5 +66,6 @@
     locations, actual checks and results, unresolved decisions, and operation
     counts against budgets. State limitations and any redundant work. Do not
     claim tests, inspections, billing, or savings without supporting evidence.
+    Report only this: no narration of the work.
   </handoff>
 </assignment>

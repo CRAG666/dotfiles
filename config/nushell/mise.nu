@@ -119,7 +119,7 @@ export def --env --wrapped main [command?: string, ...rest: string] {
         let result = with-env { __MISE_DIFF: "" } { ^mise $command ...$rest | complete }
         $result.stderr | lines | where $it !~ __MISE_DIFF | each { print -e $in } | ignore
         if $result.exit_code != 0 { return }
-        for var in ($result.stdout | from csv --noheaders --no-infer | rename op name value) {
+        for var in ($result.stdout | from csv --noheaders | rename op name value) {
             if $var.op == "set" { load-env {$var.name: $var.value} } else { hide-env -i $var.name }
         }
         $env._MISE_PROJECT = "refresh"
