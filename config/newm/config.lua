@@ -119,7 +119,9 @@ end
 -- Appearance
 background = { path = false } -- awww, started below
 corner_radius = 0
-anim_time = 0.25
+anim_time = 0.5
+anim_curve = "jelly"
+anim_squash = 0.06
 view = {
 	padding = 6,
 	corner_radius = 15,
@@ -130,7 +132,13 @@ focus = {
 	width = 3,
 	distance = 3,
 	color = colors.focused .. "ff",
-	gradient = { primary = colors.focused .. "ff", secondary = colors.second .. "ff", angle = 45 },
+	gradient = {
+		primary = colors.focused .. "ff",
+		secondary = colors.second .. "ff",
+		angle = 45,
+		loop = true,
+		loop_time = 6,
+	},
 }
 blocks = {
 	font = "SFProText Nerd Font Propo",
@@ -161,7 +169,20 @@ local floating = {
 local floating_titles =
 	{ "Open File", "Save File", "Choose Files", "Save As", "Confirm to replace files", "File Operation Progress" }
 
-view.rules = function(window)
+-- Pictures and videos keep their colors, and are displayed directly in fullscreen
+local opaque = { "mpv", "imv", "zen", "firefox", "chrom", "brave", "moonlight", "swappy", "satty" }
+
+local function is_opaque(window)
+	local app_id = (window.app_id or ""):lower()
+	for _, name in ipairs(opaque) do
+		if app_id:find(name, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+local function placement(window)
 	local title = window.title or ""
 	if title:lower():find("^picture[-%s]?in[-%s]?picture") then
 		return { float = true, float_size = { 0.25, 0.25 }, float_pos = { 0.86, 0.86 } }
@@ -175,6 +196,16 @@ view.rules = function(window)
 			return { float = true }
 		end
 	end
+	return {}
+end
+
+view.rules = function(window)
+	local rules = placement(window)
+	if not is_opaque(window) then
+		rules.opacity = 0.88
+		rules.blur = { radius = 5, passes = 3 }
+	end
+	return rules
 end
 
 local marks = { firefox = "b", zen = "b", chromium = "b", nvim = "e", yazi = "f", btop = "s" }
