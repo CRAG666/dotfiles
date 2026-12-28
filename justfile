@@ -549,7 +549,7 @@ hypr: wayland (install-pkgs hypr_pkgs)
 
 # Add newm to the greeter (Wayland); newm itself is built from ~/Git/newm
 [group('desktop')]
-newm: wayland
+newm: wayland (install-pkgs "xdg-desktop-portal-wlr")
     sudo install -Dm 644 "{{ src }}/wayland/sessions/newm-auto.desktop" /usr/share/wayland-sessions/newm-auto.desktop
 
 # Configure Scroll (Wayland) and its GTK look
