@@ -1,4 +1,5 @@
--- There is one endless wall instead of workspaces, blocks take their place. A mode is a sequence: Super+f, then f.
+-- There is one endless wall instead of workspaces, blocks take their place.
+-- Order: programs, input, monitors, appearance, shell, windows, layouts, what the keys do, keys
 local brightness = require("brightness")
 local colors = require("colors")
 local wallpaper = require("wallpaper")
@@ -18,6 +19,7 @@ end
 
 local hostname = first_line("/proc/sys/kernel/hostname")
 
+-- Input
 wm = {
 	enable_xwayland = true,
 	encourage_csd = false,
@@ -145,11 +147,9 @@ blocks = {
 	font = "SFProText Nerd Font Propo",
 	colors = { colors.focused, colors.selected, colors.urgent, colors.pinned, colors.second, colors.sticky },
 }
-
-scratchpad = { minimize = true }
 jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", font_size = 100, color = colors.focused .. "00" }
 
--- The shell is quickshell, idling is up to swayidle
+-- Shell: quickshell, idling is up to swayidle
 panels = {
 	lock = { action = lock },
 	launcher = { action = spotlight },
@@ -157,7 +157,42 @@ panels = {
 energy = { idle_times = {} }
 enable_unlock_command = false
 
+-- Neither dim, lock nor suspend with something fullscreen, or with caffeine
+local caffeine = false
+local function update_idle()
+	local fullscreen = false
+	for _, workspace in ipairs(newm.workspaces()) do
+		fullscreen = fullscreen or workspace.fullscreen
+	end
+	newm.inhibit_idle(caffeine or fullscreen)
+end
+newm.on("fullscreen", update_idle)
+on_reconfigure = update_idle
+
+local function toggle_caffeine()
+	caffeine = not caffeine
+	update_idle()
+	newm.spawn(("notify-send -t 2000 'Caffeine %s'"):format(caffeine and "on" or "off"))
+end
+
+on_startup = function()
+	newm.spawn("dbus-update-activation-environment --systemd --all && systemctl --user start sway-session.target")
+	newm.spawn("wl-paste --type text --watch cliphist store")
+	newm.spawn("wl-paste --type image --watch cliphist store")
+	wallpaper.start()
+	newm.spawn(spotlight .. " start")
+	newm.spawn("quickshell -n -d -p " .. home .. "/.config/quickshell/lock.qml")
+	newm.spawn("swayidle -w")
+	newm.spawn("rfkill block bluetooth")
+	if hostname == "ThinkpadP53" then
+		newm.spawn("systemctl --user start podman.socket")
+		newm.spawn(home .. "/Git/selfhost/instances.sh")
+	end
+end
+
 -- Windows
+scratchpad = { minimize = true }
+
 local floating = {
 	["ghostty.dialog"] = { 0.8, 0.8 },
 	imv = { 0.8, 0.8 },
@@ -231,86 +266,6 @@ newm.on("window_open", function(window)
 	end
 end)
 
-on_startup = function()
-	newm.spawn("dbus-update-activation-environment --systemd --all && systemctl --user start sway-session.target")
-	newm.spawn("wl-paste --type text --watch cliphist store")
-	newm.spawn("wl-paste --type image --watch cliphist store")
-	wallpaper.start()
-	newm.spawn(spotlight .. " start")
-	newm.spawn("quickshell -n -d -p " .. home .. "/.config/quickshell/lock.qml")
-	newm.spawn("swayidle -w")
-	newm.spawn("rfkill block bluetooth")
-	if hostname == "ThinkpadP53" then
-		newm.spawn("systemctl --user start podman.socket")
-		newm.spawn(home .. "/Git/selfhost/instances.sh")
-	end
-end
-
--- Keys
-key_bindings = {}
-local function bind(keys, action, ...)
-	local arguments = table.pack(...)
-	table.insert(key_bindings, {
-		keys,
-		function()
-			action(table.unpack(arguments))
-		end,
-	})
-end
-local function run(keys, command)
-	bind(keys, newm.spawn, command)
-end
-
--- The window used in block n, or its first one. Once more goes back to the block before
-local block, block_before
-newm.on("window_focus", function(window)
-	if window.block and window.block ~= block then
-		block, block_before = window.block, block
-	end
-end)
-
-local function go_to_block(n)
-	local focused = newm.find_focused_view()
-	if focused and focused.block == n then
-		n = block_before
-	end
-	for _, window in ipairs(newm.views()) do
-		if window.block == n then
-			return newm.focus_view(window)
-		end
-	end
-end
-
-bind("L-q", newm.close_focused_view)
-bind("L-A-r", newm.update_config)
-
-for key, direction in pairs({ h = { -1, 0 }, j = { 0, 1 }, k = { 0, -1 }, l = { 1, 0 } }) do
-	bind("L-" .. key, newm.move, table.unpack(direction))
-	bind("L-S-" .. key, newm.move_focused_view, table.unpack(direction))
-	bind("L-A-" .. key, newm.resize_focused_view, table.unpack(direction))
-	bind("L-r " .. key, newm.resize_focused_view, table.unpack(direction))
-	bind("L-w " .. key, newm.merge_focused_block, table.unpack(direction))
-end
-for key, direction in pairs({ u = { -1, -1 }, o = { 1, -1 }, m = { -1, 1 }, period = { 1, 1 } }) do
-	bind("L-" .. key, newm.move, table.unpack(direction))
-end
-
--- Outputs
-bind("L-C-h", newm.move_workspace, -1)
-bind("L-C-l", newm.move_workspace, 1)
-bind("L-C-j", newm.change_focused_view_workspace, -1)
-bind("L-C-k", newm.change_focused_view_workspace, 1)
-
--- Blocks
-for n = 1, 10 do
-	bind("L-" .. n % 10, go_to_block, n)
-end
-bind("L-Left", newm.go_to_next_block, -1)
-bind("L-Right", newm.go_to_next_block, 1)
-bind("L-z", newm.go_to_next_block, 1)
-bind("L-g", newm.group_focused_view)
-bind("L-G", newm.dissolve_focused_block)
-
 -- Layouts, applied again whenever a window comes or goes. Not if there are blocks, or once windows are moved or resized by hand
 local function grid(rows)
 	return function(windows)
@@ -371,16 +326,11 @@ end
 
 newm.on("window_open", arrange_untouched)
 newm.on("window_close", arrange_untouched)
+
 local function set_layout(new)
 	layout = new
 	arrange()
 end
-for rows = 2, 5 do
-	bind("L-y " .. rows, set_layout, grid(rows))
-end
-bind("L-y m", set_layout, main)
-bind("L-y o", set_layout, nil)
-bind("L-y r", arrange)
 
 -- Windows wanting attention get it
 newm.on("window_urgent", newm.focus_view)
@@ -393,11 +343,27 @@ if on_l14 then
 	end)
 end
 
--- Overview and zoom
-bind("L-", newm.toggle_overview) -- Super on its own
-bind("L-minus", newm.basic_scale, 1)
-bind("L-equal", newm.basic_scale, -1)
-bind("L-t", newm.move_in_stack, 1)
+-- What the keys do
+
+-- The window used in block n, or its first one. Once more goes back to the block before
+local block, block_before
+newm.on("window_focus", function(window)
+	if window.block and window.block ~= block then
+		block, block_before = window.block, block
+	end
+end)
+
+local function go_to_block(n)
+	local focused = newm.find_focused_view()
+	if focused and focused.block == n then
+		n = block_before
+	end
+	for _, window in ipairs(newm.views()) do
+		if window.block == n then
+			return newm.focus_view(window)
+		end
+	end
+end
 
 -- Jump to a window by typing its label
 local function jump_to(matches)
@@ -427,6 +393,86 @@ local function first_of_each_block()
 	end
 end
 
+local function toggle_mark()
+	local focused = newm.find_focused_view()
+	if focused and focused.marks[1] then
+		newm.unmark(focused.marks[1])
+	else
+		newm.spawn(spotlight .. " mark-add")
+	end
+end
+
+local function screenshot_output()
+	for _, output in ipairs(newm.outputs()) do
+		if output.workspace == newm.get_active_workspace() then
+			return newm.spawn(("newmctl screenshot - output:%s | swappy -f -"):format(output.name))
+		end
+	end
+end
+
+-- Keys: L is Super, C Ctrl, A Alt, S or a capital letter Shift. "L-y m" is Super+y, then m
+key_bindings = {}
+local function bind(keys, action, ...)
+	local arguments = table.pack(...)
+	table.insert(key_bindings, {
+		keys,
+		function()
+			action(table.unpack(arguments))
+		end,
+	})
+end
+local function run(keys, command)
+	bind(keys, newm.spawn, command)
+end
+
+-- Directions, from afar they are about blocks: Focus, change places, merge
+for key, direction in pairs({ h = { -1, 0 }, j = { 0, 1 }, k = { 0, -1 }, l = { 1, 0 } }) do
+	bind("L-" .. key, newm.move, table.unpack(direction))
+	bind("L-S-" .. key, newm.move_focused_view, table.unpack(direction))
+	bind("L-C-" .. key, newm.resize_focused_view, table.unpack(direction))
+end
+
+-- Outputs: go to it, take the window along
+bind("L-A-h", newm.move_workspace, -1)
+bind("L-A-l", newm.move_workspace, 1)
+bind("L-A-j", newm.change_focused_view_workspace, -1)
+bind("L-A-k", newm.change_focused_view_workspace, 1)
+
+-- View
+bind("L-", newm.toggle_overview) -- Super on its own
+bind("L-comma", newm.basic_scale, 1)
+bind("L-period", newm.basic_scale, -1)
+bind("L-Tab", newm.move_next_view, 1)
+bind("L-t", newm.move_in_stack, 1)
+
+-- Window
+bind("L-q", newm.close_focused_view)
+bind("L-f", newm.toggle_fullscreen)
+bind("L-F", newm.toggle_focused_view_floating)
+bind("L-p", newm.pin_focused_view, "left")
+bind("L-P", newm.pin_focused_view, "right")
+bind("L-d", newm.toggle_scratchpad)
+bind("L-D", newm.move_to_scratchpad)
+bind("L-i", toggle_mark)
+
+-- Blocks
+for n = 1, 10 do
+	bind("L-" .. n % 10, go_to_block, n)
+end
+bind("L-w", newm.go_to_next_block, -1)
+bind("L-e", newm.go_to_next_block, 1)
+bind("L-g", newm.group_focused_view)
+bind("L-G", newm.dissolve_focused_block)
+
+-- Layouts
+for rows = 2, 5 do
+	bind("L-y " .. rows, set_layout, grid(rows))
+end
+bind("L-y m", set_layout, main)
+bind("L-y o", set_layout, nil)
+bind("L-y r", arrange)
+
+-- Jump
 bind("L-semicolon j", newm.jump)
 bind("L-semicolon semicolon", newm.jump, "tiled")
 bind("L-semicolon colon", newm.jump, "tiled", false)
@@ -444,25 +490,7 @@ bind("L-semicolon w", function()
 	jump_to(first_of_each_block())
 end)
 
--- Scratchpad, pinned windows, marks
-bind("L-d", newm.toggle_scratchpad)
-bind("L-D", newm.move_to_scratchpad)
-bind("L-p", newm.pin_focused_view, "left")
-bind("L-P", newm.pin_focused_view, "right")
-bind("L-i", function()
-	local focused = newm.find_focused_view()
-	if focused and focused.marks[1] then
-		newm.unmark(focused.marks[1])
-	else
-		newm.spawn(spotlight .. " mark-add")
-	end
-end)
-
-bind("L-f", newm.toggle_fullscreen)
-bind("L-F", newm.toggle_focused_view_floating)
-
 -- Programs
-run("L-Escape", lock)
 run("L-Return", term)
 run("XF86Mail", term .. " --title=aerc -e aerc")
 run("XF86Search", os.getenv("BROWSER") or "xdg-open about:blank")
@@ -491,6 +519,11 @@ for keys, program in pairs({ XF86Launch5 = "wiremix", XF86AudioPreset = "wiremix
 	run(keys, ("%s --title=%s -e %s"):format(dialog, program, program))
 end
 
+-- System
+run("L-Escape", lock)
+bind("L-A-r", newm.update_config)
+bind("L-C", toggle_caffeine)
+
 -- Multimedia, also while locked
 local volume = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ %s && pw-play " .. home .. "/.config/quickshell/osd/vol.wav"
 run("XF86AudioRaiseVolume", volume:format("5%+"))
@@ -503,32 +536,8 @@ run("XF86AudioPlay", "playerctl --all-players play-pause")
 bind("XF86MonBrightnessUp", brightness.change, 1)
 bind("XF86MonBrightnessDown", brightness.change, -1)
 
--- Neither dim, lock nor suspend with something fullscreen, or with caffeine
-local caffeine = false
-local function update_idle()
-	local fullscreen = false
-	for _, workspace in ipairs(newm.workspaces()) do
-		fullscreen = fullscreen or workspace.fullscreen
-	end
-	newm.inhibit_idle(caffeine or fullscreen)
-end
-newm.on("fullscreen", update_idle)
-on_reconfigure = update_idle
-
-bind("L-C", function()
-	caffeine = not caffeine
-	update_idle()
-	newm.spawn(("notify-send -t 2000 'Caffeine %s'"):format(caffeine and "on" or "off"))
-end)
-
 -- Screenshots: region, full, output, window
 run("Print s", [[grim -g "$(slurp -d)" - | swappy -f -]])
 run("Print f", "grim - | swappy -f -")
 run("Print w", "newmctl screenshot - active | swappy -f -")
-bind("Print o", function()
-	for _, output in ipairs(newm.outputs()) do
-		if output.workspace == newm.get_active_workspace() then
-			return newm.spawn(("newmctl screenshot - output:%s | swappy -f -"):format(output.name))
-		end
-	end
-end)
+bind("Print o", screenshot_output)
