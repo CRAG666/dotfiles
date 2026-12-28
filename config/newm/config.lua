@@ -147,7 +147,7 @@ blocks = {
 }
 
 scratchpad = { minimize = true }
-jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", color = colors.focused .. "00", float_size = 44 }
+jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", font_size = 100, color = colors.focused .. "00" }
 
 -- The shell is quickshell, idling is up to swayidle
 panels = {
