@@ -137,6 +137,9 @@ blocks = {
 	colors = { colors.focused, colors.selected, colors.urgent, colors.pinned, colors.second, colors.sticky },
 }
 
+scratchpad = { minimize = true }
+jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", color = colors.focused .. "f0" }
+
 -- The shell is quickshell, idling is up to swayidle
 panels = {
 	lock = { action = lock },
@@ -173,6 +176,27 @@ view.rules = function(window)
 		end
 	end
 end
+
+local marks = { firefox = "b", zen = "b", chromium = "b", nvim = "e", yazi = "f", btop = "s" }
+local sharing = {
+	"^Firefox .+ Sharing Indicator$",
+	"^Firefox .+ Indicador de compartición$",
+	"is sharing your screen",
+	"is sharing a window",
+}
+
+newm.on("window_open", function(window)
+	for name, mark in pairs(marks) do
+		if window.app_id:find(name, 1, true) then
+			newm.mark(mark, window)
+		end
+	end
+	for _, title in ipairs(sharing) do
+		if window.title:find(title) then
+			return newm.move_to_scratchpad(window)
+		end
+	end
+end)
 
 on_startup = function()
 	newm.spawn("dbus-update-activation-environment --systemd --all && systemctl --user start sway-session.target")
@@ -254,7 +278,7 @@ bind("L-z", newm.go_to_next_block, 1)
 bind("L-g", newm.group_focused_view)
 bind("L-G", newm.dissolve_focused_block)
 
--- Layouts, applied again whenever a window comes or goes. Not if there are blocks, these are arranged by hand
+-- Layouts, applied again whenever a window comes or goes. Not if there are blocks, or once windows are moved or resized by hand
 local function grid(rows)
 	return function(windows)
 		for n, window in ipairs(windows) do
@@ -271,6 +295,11 @@ local function main(windows)
 end
 
 local layout = grid(2)
+local places = {}
+
+local function place(window)
+	return ("%g %g %g %g"):format(window.i, window.j, window.w, window.h)
+end
 
 local function arrange()
 	local windows = {}
@@ -291,11 +320,24 @@ local function arrange()
 		end)
 		layout(windows)
 		newm.arrange(windows)
+		places = {}
+		for _, window in ipairs(windows) do
+			places[window.id] = place(window)
+		end
 	end
 end
 
-newm.on("window_open", arrange)
-newm.on("window_close", arrange)
+local function arrange_untouched()
+	for _, window in ipairs(newm.views(newm.get_active_workspace())) do
+		if window.tiled and places[window.id] and places[window.id] ~= place(window) then
+			return
+		end
+	end
+	arrange()
+end
+
+newm.on("window_open", arrange_untouched)
+newm.on("window_close", arrange_untouched)
 local function set_layout(new)
 	layout = new
 	arrange()
@@ -322,8 +364,66 @@ end
 bind("L-Tab", newm.toggle_overview)
 bind("L-minus", newm.basic_scale, 1)
 bind("L-equal", newm.basic_scale, -1)
-bind("L-semicolon", newm.move_next_view, 1)
 bind("L-t", newm.move_in_stack, 1)
+
+-- Jump to a window by typing its label
+local function jump_to(matches)
+	local focused, windows = newm.find_focused_view(), {}
+	for _, window in ipairs(newm.views()) do
+		if matches(window, focused) then
+			table.insert(windows, window)
+		end
+	end
+	newm.jump(windows)
+end
+
+local function from_program(name)
+	return function(window)
+		return window.app_id == name
+	end
+end
+
+local function first_of_each_block()
+	local seen = {}
+	return function(window)
+		local first = window.block and not seen[window.block]
+		if first then
+			seen[window.block] = true
+		end
+		return first
+	end
+end
+
+bind("L-semicolon j", newm.jump)
+bind("L-semicolon semicolon", newm.jump, "tiled")
+bind("L-semicolon colon", newm.jump, "tiled", false)
+bind("L-semicolon a", newm.jump, "all", false)
+bind("L-semicolon A", newm.jump, "all")
+bind("L-semicolon f", newm.jump, "floating", false)
+bind("L-semicolon F", newm.jump, "floating")
+bind("L-semicolon s", newm.jump, "scratchpad")
+bind("L-semicolon k", jump_to, from_program("com.mitchellh.ghostty"))
+bind("L-semicolon z", jump_to, from_program("zen"))
+bind("L-semicolon c", jump_to, function(window, focused)
+	return focused and window.block == focused.block
+end)
+bind("L-semicolon w", function()
+	jump_to(first_of_each_block())
+end)
+
+-- Scratchpad, pinned windows, marks
+bind("L-d", newm.toggle_scratchpad)
+bind("L-D", newm.move_to_scratchpad)
+bind("L-p", newm.pin_focused_view, "left")
+bind("L-P", newm.pin_focused_view, "right")
+bind("L-i", function()
+	local focused = newm.find_focused_view()
+	if focused and focused.marks[1] then
+		newm.unmark(focused.marks[1])
+	else
+		newm.spawn(spotlight .. " mark-add")
+	end
+end)
 
 bind("L-f f", newm.toggle_fullscreen)
 bind("L-F", newm.toggle_focused_view_floating)
@@ -341,7 +441,7 @@ for keys, mode in pairs({
 	XF86Launch7 = "run",
 	XF86Open = "launcher",
 	Find = "windows",
-	["L-apostrophe"] = "windows",
+	["L-apostrophe"] = "marks",
 	XF86Tools = "tools",
 	XF86Favorites = "bookmarks",
 	["L-b"] = "quicklinks",
