@@ -5,8 +5,8 @@ import "js/search.js" as Search
 
 // Clipboard history (cliphist) plus pinned entries kept by the helper, with
 // image thumbnails decoded once into the cache and a text / image / link
-// filter. Enter pastes into the focused window, Shift+Enter pastes as plain
-// text, Ctrl+P pins or unpins, Ctrl+X deletes.
+// filter. Enter pastes into the focused window, Ctrl+P pins or unpins, Ctrl+X
+// deletes.
 Scope {
     id: root
     property var host
@@ -43,7 +43,7 @@ Scope {
         const image = type === "image" ? preview.match(/binary data (.+?) (\w+) (\d+x\d+)/) : null;
         const title = image ? `Image ${image[3]}` : preview;
         const hint = image ? `${image[2]} · ${image[1]}` : type === "link" ? "Link" : "";
-        return { id: line.slice(0, tab), line, preview, type, image: !!image, title, hint, haystack: Search.fold(title + " " + hint) };
+        return { id: line.slice(0, tab), line, preview, type, image: !!image, format: image?.[2], title, hint, haystack: Search.fold(title + " " + hint) };
     }
 
     // the pinned rows, made once a load
@@ -77,7 +77,7 @@ Scope {
     }
 
     function describe(item) {
-        const actions = [["Enter", "Paste"], ...(item.type === "image" ? [] : [["Shift+Enter", "Paste as plain text"]]), ["Ctrl+C", "Copy"], ["Ctrl+P", item.kind === "pin" ? "Unpin" : "Pin"], ["Ctrl+X", "Delete"]];
+        const actions = [["Enter", "Paste"], ["Ctrl+C", "Copy"], ["Ctrl+P", item.kind === "pin" ? "Unpin" : "Pin"], ["Ctrl+X", "Delete"]];
         if (item.type === "image")
             return { image: item.thumb, title: item.title, subtitle: item.hint, actions };
         const text = item.kind === "pin" ? item.pin.text : peekKey === item.key ? peekText : item.entry.preview;
@@ -96,9 +96,12 @@ Scope {
         });
     }
 
-    // `paste` sends the paste shortcut once the content is on the clipboard
-    function toClipboard(item, plain, paste) {
-        const target = plain && item.type !== "image" ? " --type text/plain" : "";
+    // `paste` sends the paste shortcut once the content is on the clipboard.
+    // wl-copy is told the type: guessing takes it up to 350 ms, and code it takes
+    // for something else is not offered as text
+    function toClipboard(item, paste) {
+        const type = item.type !== "image" ? "text/plain" : item.entry?.format ? "image/" + item.entry.format : "";
+        const target = type && ` --type ${type}`;
         const source = item.kind === "pin" ? `wl-copy${target} < "$1"` : `cliphist decode "$1" | wl-copy${target}`;
         const argument = item.kind === "pin" ? item.pin.path : item.entry.id;
         if (paste)
@@ -107,13 +110,13 @@ Scope {
             Quickshell.execDetached(["sh", "-c", source, "sh", argument]);
     }
 
-    function activate(item, keys) {
-        toClipboard(item, keys.shift, true);
+    function activate(item) {
+        toClipboard(item, true);
         return true;
     }
 
     function copy(item) {
-        toClipboard(item, false, false);
+        toClipboard(item, false);
     }
 
     function pin(args) {

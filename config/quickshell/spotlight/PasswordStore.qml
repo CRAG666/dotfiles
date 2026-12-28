@@ -11,7 +11,7 @@ Scope {
     readonly property string passCopy: `
 pw=$(pass show -- "$1") || { notify-send -u critical "pass" "Could not decrypt $1"; exit 1; }
 pw=$(printf '%s\\n' "$pw" | head -n1)
-printf %s "$pw" | wl-copy --sensitive
+printf %s "$pw" | wl-copy --sensitive --type text/plain
 notify-send -i passwordsafe "Password copied for 30 seconds"
 sleep 30
 [ "$(wl-paste -n 2>/dev/null)" = "$pw" ] && wl-copy --clear && notify-send -i passwordsafe "Password cleared from the clipboard"`

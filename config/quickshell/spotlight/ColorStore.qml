@@ -36,7 +36,7 @@ Scope {
             return true;
         }
         Spot.whenHidden(["sh", "-c", `color=$(grim -g "$(slurp -p)" -t ppm - | magick - -depth 8 -format '#%[hex:p{0,0}]' info:) || exit 0
-printf %s "$color" | wl-copy
+printf %s "$color" | wl-copy --type text/plain
 printf '%s\\n' "$color" >> "$1"
 notify-send -i color-picker "Color picked" "$color"`, "sh", file.path]);
         return true;
