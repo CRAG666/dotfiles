@@ -145,7 +145,9 @@ focus = {
 }
 blocks = {
 	font = "SFProText Nerd Font Propo",
-	colors = { colors.focused, colors.selected, colors.urgent, colors.pinned, colors.second, colors.sticky },
+	font_size = 22,
+	-- Bright in either theme, what is behind the windows is always dark
+	colors = { "#4aa8ff", "#5fd068", "#ffb02e", "#ff6b6b", "#c58bff", "#2fd3c0" },
 }
 jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", font_size = 100, color = colors.focused .. "00" }
 
@@ -345,6 +347,20 @@ end
 
 -- What the keys do
 
+-- Only blocks with a name have a title. Until there is a better one (newmctl name-block) it is the program
+local function name_new_block()
+	local focused = newm.find_focused_view()
+	if focused and focused.block and not focused.block_name then
+		newm.name_block(focused.app_id:match("[^.]+$"))
+	end
+end
+
+-- Blocks change once the animation before is over
+local function change_block(action, ...)
+	action(...)
+	newm.after(anim_time + 0.1, name_new_block)
+end
+
 -- The window used in block n, or its first one. Once more goes back to the block before
 local block, block_before
 newm.on("window_focus", function(window)
@@ -429,7 +445,7 @@ end
 for key, direction in pairs({ h = { -1, 0 }, j = { 0, 1 }, k = { 0, -1 }, l = { 1, 0 } }) do
 	bind("L-" .. key, newm.move, table.unpack(direction))
 	bind("L-S-" .. key, newm.move_focused_view, table.unpack(direction))
-	bind("L-C-" .. key, newm.resize_focused_view, table.unpack(direction))
+	bind("L-C-" .. key, change_block, newm.resize_focused_view, table.unpack(direction))
 end
 
 -- Outputs: go to it, take the window along
@@ -461,7 +477,7 @@ for n = 1, 10 do
 end
 bind("L-w", newm.go_to_next_block, -1)
 bind("L-e", newm.go_to_next_block, 1)
-bind("L-g", newm.group_focused_view)
+bind("L-g", change_block, newm.group_focused_view)
 bind("L-G", newm.dissolve_focused_block)
 
 -- Layouts
