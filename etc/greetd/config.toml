@@ -8,7 +8,9 @@ vt = 1
 
 # `agreety` is the bundled agetty/login-lookalike. You can replace `/bin/sh`
 # with whatever you want started, such as `sway`.
-command = "scroll --config /etc/greetd/scroll"
+# The greeter user's home is /, newm and Quickshell keep their caches in
+# /var/lib/qs-greeter. scroll takes over if newm is missing or fails.
+command = "sh -c 'HOME=/var/lib/qs-greeter start-newm -c /etc/greetd/newm.lua || scroll --config /etc/greetd/scroll'"
 
 # The user to run the command as. The privileges this user must have depends
 # on the greeter. A graphical greeter may for example require the user to be

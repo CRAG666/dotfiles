@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Hyprland Crag
 Comment=An intelligent dynamic tiling Wayland compositor
-Exec=/usr/local/bin/hypr-run.sh -a
+Exec=/usr/local/bin/wayland-run.sh hyprland
 Type=Application
 DesktopNames=Hyprland
 Keywords=tiling;wayland;compositor;

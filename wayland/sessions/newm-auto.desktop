@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=newm (auto battery/AC)
+Comment=A touchpad and touchscreen focused wayland compositor
+Exec=/usr/local/bin/wayland-run.sh newm
+Type=Application
+DesktopNames=newm

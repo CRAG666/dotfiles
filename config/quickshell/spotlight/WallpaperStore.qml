@@ -7,15 +7,16 @@ import "js/search.js" as Search
 // Wallpapers in ~/Pictures/wallpaperCicle, each with a square thumbnail cached
 // as <md5 of the path>.sqre and a 960x720 preview, both JPEG (Qt reads no
 // WebP here) and made once from one decode. The current one comes first;
-// Enter applies one through awwwallpaper.sh.
+// Enter applies one through awwwallpaper.sh, or the
+// `setWallpaper` of the compositor in spotlight.json.
 Scope {
     id: root
     property var host
     readonly property string folder: Spot.home + "/Pictures/wallpaperCicle"
     readonly property string thumbDir: Spot.home + "/.cache/wallpapers/thumbnails"
     readonly property string previewDir: Spot.cacheDir + "/wallpapers"
-    readonly property string current: listing.items[0] ?? ""
-    readonly property var wallpapers: listing.items.slice(1).sort((a, b) => a.localeCompare(b))
+    readonly property string current: Theme.wall
+    readonly property var wallpapers: listing.items.slice().sort((a, b) => a.localeCompare(b))
     property int thumbsReady: 0
     // whether this listing's thumbnails and previews were all made
     property bool rendered: false
@@ -75,7 +76,7 @@ Scope {
         if (keys.ctrl)
             Spot.open(item.path);
         else
-            Quickshell.execDetached(["sh", "-c", '"$1" -s "$2" && notify-send -a Spotlight -i "$3" Wallpaper "${2##*/}"', "sh", Spot.home + "/.config/awww/awwwallpaper.sh", item.path, thumbOf(item.path).slice("file://".length)]);
+            Quickshell.execDetached(["sh", "-c", 'path=$1 thumb=$2; shift 2; "$@" "$path" && notify-send -a Spotlight -i "$thumb" Wallpaper "${path##*/}"', "sh", item.path, thumbOf(item.path).slice("file://".length), ...host.desktop.setWallpaper]);
         return true;
     }
 
@@ -83,10 +84,10 @@ Scope {
         Spot.copy(item.path);
     }
 
-    // first line: the current wallpaper (wall.set); then every image in the folder
+    // every image in the folder
     Source {
         id: listing
-        command: ["sh", "-c", 'readlink -f "$HOME/.config/awww/wall.set"; fd --type f -e jpg -e jpeg -e png -e gif -e bmp -e tiff -e svg -e webp . "$1"', "sh", root.folder]
+        command: ["sh", "-c", 'fd --type f -e jpg -e jpeg -e png -e gif -e bmp -e tiff -e svg -e webp . "$1"', "sh", root.folder]
         parse: output => output.split("\n").filter(line => line)
     }
 

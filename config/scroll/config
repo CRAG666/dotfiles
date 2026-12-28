@@ -660,6 +660,7 @@ bindsym $mod+Shift+u exec $spotlight selection # Universal Actions: the selectio
 bindsym XF86Launch5 exec $RUN_TUI_DIALOG --title=wiremix -e wiremix # F14 / + V
 bindsym XF86Launch8 exec $spotlight wifi # F17 x + N
 bindsym XF86Launch9 exec $spotlight bluetooth # F18 / + B
+bindsym F19 exec $RUN_TUI_DIALOG --title=btop -e btop
 bindsym XF86Explorer exec $RUN_TUI_DIALOG --title=yazi -e yazi # / + G
 
 # Credentials / Notes

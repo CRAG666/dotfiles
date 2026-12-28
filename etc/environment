@@ -1,0 +1,5 @@
+# Only for machines with an NVIDIA GPU, read by every login (sessions, tty, ssh)
+# Zen decodes video with NVDEC only when its decoder process runs without a sandbox
+MOZ_DISABLE_RDD_SANDBOX=1
+# CUDA and NVDEC do not force the GPU to its highest clocks
+CUDA_DISABLE_PERF_BOOST=1

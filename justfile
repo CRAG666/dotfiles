@@ -534,24 +534,28 @@ greetd: (install-pkgs greetd_pkgs)
 wayland: greetd (install-pkgs wayland_pkgs)
     echo "==> Enabling Electron/Chromium flags for Wayland..."
     "{{ src }}/wayland/enable-electron-flags.sh"
+    echo "==> Installing the session launcher..."
+    sudo install -m 755 "{{ src }}/wayland/scripts/wayland-run.sh" /usr/local/bin/
+    sudo rm -f /usr/local/bin/{scroll,hypr}-run.sh
     {{ systemd_enable_user }} app-com.mitchellh.ghostty.service
 
 # Configure Hyprland (Wayland)
 [group('desktop')]
 [script]
 hypr: wayland (install-pkgs hypr_pkgs)
-    echo "==> Installing hypr-run script..."
-    sudo install -m 755 "{{ src }}/wayland/scripts/hypr-run.sh" /usr/local/bin/
     echo "==> Installing Hyprland sessions..."
     sudo install -Dm 644 "{{ src }}/wayland/sessions/hyprland-crag.desktop" \
         /usr/share/wayland-sessions/hyprland-crag.desktop
+
+# Add newm to the greeter (Wayland); newm itself is built from ~/Git/newm
+[group('desktop')]
+newm: wayland
+    sudo install -Dm 644 "{{ src }}/wayland/sessions/newm-auto.desktop" /usr/share/wayland-sessions/newm-auto.desktop
 
 # Configure Scroll (Wayland) and its GTK look
 [group('desktop')]
 [script]
 scroll: wayland (install-pkgs scroll_pkgs)
-    echo "==> Installing scroll-run script..."
-    sudo install -m 755 "{{ src }}/wayland/scripts/scroll-run.sh" /usr/local/bin/
     echo "==> Installing Scroll session..."
     sudo install -Dm 644 "{{ src }}/wayland/sessions/scroll-auto.desktop" \
         /usr/share/wayland-sessions/scroll-auto.desktop
@@ -597,9 +601,9 @@ thinkpad: (etc "udev/rules.d/99-battery-threshold.rules" "udev/rules.d/99-micmut
     sudo udevadm control --reload || true
     sudo udevadm trigger --subsystem-match=leds --sysname-match=platform::micmute --action=add
 
-# Configure NVIDIA drivers (+ NVIDIA-only Scroll session)
+# Configure NVIDIA drivers (+ NVIDIA-only Scroll session and video decoding in Zen)
 [group('hardware')]
-nvidia: (install-pkgs nvidia_pkgs)
+nvidia: (install-pkgs nvidia_pkgs) (etc "environment")
     sudo install -Dm 644 "{{ src }}/wayland/sessions/scroll-nvidia.desktop" /usr/share/wayland-sessions/scroll-nvidia.desktop
 
 # Create the zen-browser "Inaoe" profile, apply zen/inaoe.json + install its .desktop launcher

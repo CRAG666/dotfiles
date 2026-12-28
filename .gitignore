@@ -10,6 +10,9 @@ config/nushell/history.*
 config/awww/wall.ctl
 config/awww/wall.set
 config/awww/wall.thumb.png*
+# The same for newm
+config/newm/wall.set
+config/newm/wall.thumb.png
 config/quickshell/theme.state
 config/quickshell/theme.state.tmp
 
@@ -109,9 +112,6 @@ config/xdg-desktop-portal-termfilechooser/.last_selected
 # jj — per-repo state it writes next to its config
 /config/jj/*
 !/config/jj/config.toml
-
-# hypr-run.sh: GPU file generated at login
-/config/hypr/gpu.conf
 
 # Spotlight: live databases live in ~/.local/share/spotlight-data, only the SQL dumps are tracked
 /local/share/spotlight/*.db

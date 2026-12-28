@@ -5,7 +5,8 @@ import "js/search.js" as Search
 import qs
 
 // Commands: power, dark mode, wallpaper, caffeine, screenshots and window
-// management; the terminal tools (XF86Tools opens them as the "tools" view);
+// management, those only one compositor has from spotlight.json's `desktops`;
+// the terminal tools (XF86Tools opens them as the "tools" view);
 // play / pause / next for the active player; and an entry per view with its
 // alias. Commands marked `confirm` need a second Enter.
 Scope {
@@ -21,7 +22,7 @@ Scope {
         { title: "Shut Down", icon: "system-shutdown", command: ["systemctl", "poweroff"], confirm: true },
         { title: "Log Out", icon: "system-log-out", command: ["scrollmsg", "exit"], confirm: true },
         { title: "Toggle Dark Mode", icon: "weather-clear-night", command: ["eyes-theme", "toggle"] },
-        { title: "Next Wallpaper", icon: "preferences-desktop-wallpaper", command: [Spot.home + "/.config/awww/awwwallpaper.sh", "-n"] },
+        { title: "Next Wallpaper", icon: "preferences-desktop-wallpaper", command: host.desktop.nextWallpaper },
         { title: "Toggle Caffeine", icon: "caffeine", command: ["sh", "-c", 'if pkill swayidle; then notify-send -t 2000 "Caffeine on"; else swayidle -w & notify-send -t 2000 "Caffeine off"; fi'] },
         { title: "Screenshot Area", icon: "applets-screenshooter", command: ["sh", "-c", 'grim -g "$(slurp -d)" - | swappy -f -'], offScreen: true },
         // tesseract reads the area in every language it has data for
@@ -32,23 +33,13 @@ Scope {
         { title: "Close Window", icon: "window-close", command: ["scrollmsg", "kill"] },
         { title: "Toggle Fullscreen", icon: "view-fullscreen", command: ["scrollmsg", "fullscreen", "toggle"] },
         { title: "Toggle Floating", icon: "window-new", command: ["scrollmsg", "floating", "toggle"] },
-        ...[["1/3", "0.33333333"], ["1/2", "0.5"], ["2/3", "0.66666667"], ["Full", "1.0"]].map(([name, fraction]) => ({ title: `Window Width ${name}`, icon: "view-dual", command: ["scrollmsg", "set_size", "h", fraction] })),
-        { title: "Center Column", icon: "format-justify-center", command: ["scrollmsg", "align", "center"] },
-        { title: "Center Window", icon: "format-justify-center", command: ["scrollmsg", "align", "middle"] },
-        { title: "Reset Column Alignment", icon: "format-justify-fill", command: ["scrollmsg", "align", "reset"] },
-        { title: "Fit Visible Columns", icon: "zoom-fit-best", command: ["scrollmsg", "fit_size", "h", "visible", "proportional"] },
-        { title: "Fit All Columns Equally", icon: "zoom-fit-best", command: ["scrollmsg", "fit_size", "h", "all", "equal"] },
         { title: "Pin Column Left", icon: "window-pin", command: ["scrollmsg", "pin", "beginning"] },
         { title: "Pin Column Right", icon: "window-pin", command: ["scrollmsg", "pin", "end"] },
-        { title: "Workspace Overview", icon: "view-grid", command: ["scrollmsg", "scale_workspace", "overview"] },
-        { title: "All Workspaces Overview", icon: "view-grid", command: ["scrollmsg", "scale_workspaces", "toggle"] },
         { title: "Jump to Window", icon: "go-jump", command: ["scrollmsg", "jump"] },
-        { title: "Transpose Layout", icon: "object-rotate-right", command: ["scrollmsg", "layout_transpose"] },
         { title: "Move Window to Scratchpad", icon: "go-down", command: ["scrollmsg", "move", "scratchpad"] },
         { title: "Show Scratchpad", icon: "go-up", command: ["scrollmsg", "scratchpad", "show"] },
         ...["Left", "Right"].map(side => ({ title: `Move Window to ${side} Monitor`, icon: "video-display", command: ["scrollmsg", "move", "container", "to", "output", side.toLowerCase()] })),
-        ...["Left", "Right"].map(side => ({ title: `Move Workspace to ${side} Monitor`, icon: "video-display", command: ["scrollmsg", "move", "workspace", "to", "output", side.toLowerCase()] })),
-        ...Array.from({ length: 9 }, (_, index) => ({ title: `Move Window to Workspace ${index + 1}`, icon: "go-next", command: ["scrollmsg", "move", "--no-auto-back-and-forth", "container", "to", "workspace", String(index + 1)] }))
+        ...host.desktop.commands
     ]
 
     readonly property MprisPlayer player: {

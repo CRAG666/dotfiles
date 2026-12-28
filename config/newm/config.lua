@@ -1,6 +1,7 @@
 -- There is one endless wall instead of workspaces, blocks take their place. A mode is a sequence: Super+f, then f.
 local brightness = require("brightness")
 local colors = require("colors")
+local wallpaper = require("wallpaper")
 
 local home = os.getenv("HOME")
 local term = "ghostty +new-window"
@@ -117,7 +118,7 @@ if on_l14 then
 end
 
 -- Appearance
-background = { path = false } -- awww, started below
+background = { path = wallpaper.path, anim = false, transition = "grow" }
 corner_radius = 0
 anim_time = 0.5
 anim_curve = "jelly"
@@ -146,7 +147,7 @@ blocks = {
 }
 
 scratchpad = { minimize = true }
-jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", color = colors.focused .. "f0" }
+jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", color = colors.focused .. "00", float_size = 44 }
 
 -- The shell is quickshell, idling is up to swayidle
 panels = {
@@ -234,7 +235,7 @@ on_startup = function()
 	newm.spawn("dbus-update-activation-environment --systemd --all && systemctl --user start sway-session.target")
 	newm.spawn("wl-paste --type text --watch cliphist store")
 	newm.spawn("wl-paste --type image --watch cliphist store")
-	newm.spawn(home .. "/.config/awww/awwwallpaper.sh")
+	wallpaper.start()
 	newm.spawn(spotlight .. " start")
 	newm.spawn("quickshell -n -d -p " .. home .. "/.config/quickshell/lock.qml")
 	newm.spawn("swayidle -w")
@@ -457,7 +458,7 @@ bind("L-i", function()
 	end
 end)
 
-bind("L-f f", newm.toggle_fullscreen)
+bind("L-f", newm.toggle_fullscreen)
 bind("L-F", newm.toggle_focused_view_floating)
 
 -- Programs

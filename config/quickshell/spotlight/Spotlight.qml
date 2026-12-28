@@ -68,7 +68,7 @@ Scope {
             { mode: "notifications", tone: "teal", title: "Notifications", placeholder: "Search Notifications", icon: "preferences-system-notifications", sections: tokens => [["Notifications", notifications.items(tokens)], ["Commands", notifications.commandItems(tokens)]] },
             { mode: "ai", tone: "green1", title: "AI Commands", placeholder: "Search AI Commands", icon: "", glyph: "✦", sections: tokens => [["AI Commands", ranked(ai.commandItems(tokens), tokens)]] },
             { mode: "run", tone: "violet", preview: false, title: "Run Command", placeholder: "Type a command", icon: "system-run", open: () => run.load(), sections: (tokens, raw) => [["Run", run.items(raw, true)]] },
-            { mode: "marks", tone: "orange1", title: "Scroll Marks", placeholder: "Search marks or type a new one", icon: "bookmark-new", open: () => windows.reload(), sections: (tokens, raw) => [["Marks", marks.items(tokens, raw)]] },
+            { mode: "marks", tone: "orange1", title: "Marks", placeholder: "Search marks or type a new one", icon: "bookmark-new", open: () => windows.reload(), sections: (tokens, raw) => [["Marks", marks.items(tokens, raw)]] },
             { mode: "spaces", tone: "teal", title: "Scroll Spaces", placeholder: "Search spaces or type a new name", icon: "view-grid", open: () => spaces.load(), sections: (tokens, raw) => [["Spaces", spaces.items(tokens, raw)]] },
             { mode: "share", tone: "violet", title: "Share Screen", placeholder: "Search monitors and windows", icon: "video-display", open: () => windows.load(), sections: tokens => sharing.sections(tokens) },
             { mode: "herdr", tone: "teal", title: "Herdr", placeholder: "Search Herdr agents, spaces, tabs and panes", icon: "utilities-terminal", open: () => { herdr.load(); windows.load(); files.loadFrequent(); }, sections: tokens => [["Agents", herdr.agentItems(tokens)], ["Spaces", herdr.workspaceItems(tokens)], ["Tabs", herdr.tabItems(tokens)], ["Panes", herdr.paneItems(tokens)], ["Herdr", herdr.commandItems(tokens)]] },
@@ -81,7 +81,7 @@ Scope {
             { mode: "disks", tone: "aqua", preview: false, title: "Disks", placeholder: "Search external drives", icon: "drive-removable-media", open: () => disks.load(), sections: tokens => [["Volumes", disks.items(tokens)]] },
             { mode: "selection", tone: "violet", preview: "answers", title: "Universal Actions", placeholder: "Search actions for the selection", icon: "edit-select-all", sections: tokens => universal.sections(tokens) },
             { mode: "help", tone: "aqua", title: "Spotlight Help", placeholder: "Search shortcuts and features", icon: "help-about", sections: tokens => [["Help", help.items(tokens)]] }
-        ].map(view => Object.assign({}, view, { alias: userConfig.aliases[view.mode] }))
+        ].filter(view => !desktop.hiddenViews.includes(view.mode)).map(view => Object.assign({}, view, { alias: userConfig.aliases[view.mode] }))
         // mode → view and alias → view, so a keystroke looks a view up without a scan
         readonly property var viewByMode: {
             const index = Object.create(null);
@@ -167,7 +167,9 @@ Scope {
 
         readonly property string clipboardText: clipboardOut.text
         readonly property string selectedText: selectionOut.text
-        property var userConfig: ({ aliases: {}, ai: { model: "", thinking: "" }, chips: [], fallbacks: [], webSearch: "", pomodoro: { focus: 25, break: 5, rounds: 4 }, terminal: [], floatingTerminal: [], browser: [], tools: [], snippets: [], quicklinks: [], aiCommands: [] })
+        // what differs between compositors, by the name the session gives itself
+        readonly property var desktop: Object.assign({ commands: [], hiddenViews: [], setWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-s"], nextWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-n"] }, userConfig.desktops[(Quickshell.env("XDG_CURRENT_DESKTOP") ?? "").split(":")[0]])
+        property var userConfig: ({ desktops: {}, aliases: {}, ai: { model: "", thinking: "" }, chips: [], fallbacks: [], webSearch: "", pomodoro: { focus: 25, break: 5, rounds: 4 }, terminal: [], floatingTerminal: [], browser: [], tools: [], snippets: [], quicklinks: [], aiCommands: [] })
         property string mode: ""   // "" searches everything, else the mode of one of `views`
         property alias search: bar.field
         readonly property string query: search.text.trim()
