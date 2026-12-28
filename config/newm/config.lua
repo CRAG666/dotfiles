@@ -201,7 +201,7 @@ end
 
 view.rules = function(window)
 	local rules = placement(window)
-	if not is_opaque(window) then
+	if window.role ~= "layer" and not is_opaque(window) then
 		rules.opacity = 0.88
 		rules.blur = { radius = 5, passes = 3 }
 	end
