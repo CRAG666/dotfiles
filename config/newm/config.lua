@@ -208,6 +208,7 @@ view.rules = function(window)
 	return rules
 end
 
+-- By program, those in a terminal by the title it is started with
 local marks = { firefox = "b", zen = "b", chromium = "b", nvim = "e", yazi = "f", btop = "s" }
 local sharing = {
 	"^Firefox .+ Sharing Indicator$",
@@ -218,7 +219,7 @@ local sharing = {
 
 newm.on("window_open", function(window)
 	for name, mark in pairs(marks) do
-		if window.app_id:find(name, 1, true) then
+		if window.app_id:find(name, 1, true) or window.title == name then
 			newm.mark(mark, window)
 		end
 	end
@@ -392,7 +393,7 @@ if on_l14 then
 end
 
 -- Overview and zoom
-bind("L-Tab", newm.toggle_overview)
+bind("L-", newm.toggle_overview) -- Super on its own
 bind("L-minus", newm.basic_scale, 1)
 bind("L-equal", newm.basic_scale, -1)
 bind("L-t", newm.move_in_stack, 1)
