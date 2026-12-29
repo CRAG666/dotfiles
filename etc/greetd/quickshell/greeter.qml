@@ -4,7 +4,7 @@ import Quickshell.Services.Greetd
 import Quickshell.Wayland
 import QtQuick
 
-// greetd greeter, run as the greeter user by /etc/greetd/newm.lua (or scroll) in place of
+// greetd greeter, run as the greeter user by /etc/greetd/newm.lua in place of
 // ReGreet. `just wayland` installs it in /etc/greetd/quickshell together with
 // Theme, WText, DateBlock and Halo from config/quickshell, so it looks like the
 // lock screen, and the cursive font they use. Users come from /etc/passwd,
