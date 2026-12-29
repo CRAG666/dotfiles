@@ -1,12 +1,10 @@
 {
   "theme": "eyes",
   "defaultProvider": "nvidia",
-  "defaultModel": "nvidia/nemotron-3-ultra-550b-a55b",
+  "defaultModel": "poolside/laguna-xs-2.1",
   "packages": [
     "npm:pi-web-access",
     "npm:pi-zentui",
-    "npm:pi-ollama-cloud",
-    "npm:pi-herdr-agents",
     "npm:@bacnh85/pi-notebooklm"
   ]
 }

@@ -6,7 +6,8 @@ Usage: zen_layout.py <profile-name> <layout.json>
 The layout lists spaces (matched by name) with their essentials and pinned URLs.
 Pinned tabs in the same container and host are reused; pinned tabs the layout
 does not list become normal tabs. Essentials past the per-container limit are
-pinned instead. Spaces take Zen's default theme so the userChrome.css next to
+pinned instead. Spaces the layout does not list are removed and their tabs move
+to its first space. Spaces take Zen's default theme so the userChrome.css next to
 the layout colors them, each with its eyes `accent`. shortcuts.json next to the
 layout rebinds Zen shortcuts by id and disables any other one on the same keys.
 The profile must be closed: Zen rewrites its session on exit.
@@ -232,10 +233,17 @@ def main() -> None:
         wanted += [
             (space, url, False) for url in entry["essentials"][fits:] + entry["pinned"]
         ]
-    session["spaces"] = layout_spaces + list(spaces_by_name.values())
+    removed = {space["uuid"] for space in session.get("spaces", [])} - accents.keys()
+    session["spaces"] = layout_spaces
     wanted.sort(key=lambda item: not item[2])
 
     tabs = session.get("tabs", [])
+    first = layout_spaces[0]["uuid"]
+    for item, key in [(tab, "zenWorkspace") for tab in tabs] + [
+        (folder, "workspaceId") for folder in session.get("folders", [])
+    ]:
+        if item.get(key) in removed:
+            item[key] = first
     pinned = [tab for tab in tabs if tab.get("pinned")]
     managed = []
     for space, url, essential in wanted:

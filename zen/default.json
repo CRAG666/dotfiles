@@ -1,8 +1,8 @@
 {
   "spaces": [
     {
-      "name": "Space",
-      "icon": "🎉",
+      "name": "Local",
+      "icon": "🏠",
       "container": 0,
       "accent": "green0",
       "essentials": [

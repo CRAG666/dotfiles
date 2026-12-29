@@ -5,7 +5,7 @@ Configs for the AI coding harnesses, installed with `just harness`
 
 | Directory  | Install target       | Method                          |
 | ---------- | -------------------- | ------------------------------- |
-| `pi/`      | `~/.pi/agent/`       | symlinks (per file) + copy of `settings.json` |
+| `pi/`      | `~/.pi/agent/`       | symlinks (per file)             |
 | `claude/`  | `~/.claude/`         | symlinks (per file) + copy of `settings.json` |
 | `opencode/`| `~/.config/opencode/`| per-file symlinks (config only)     |
 
@@ -31,22 +31,25 @@ and `opencode/AGENTS.md` are symlinks to it, so `just harness` installs the
 same file as `~/.pi/agent/APPEND_SYSTEM.md`, `~/.claude/CLAUDE.md` and
 `~/.config/opencode/AGENTS.md`.
 
-## Why copies instead of symlinks for settings.json
+## settings.json
 
-Both pi and `eyes-theme` rewrite `settings.json` in place: pi updates
-`lastChangelogVersion`, and `local/bin/eyes-theme` sets the fixed `theme` key
-(atomic replace) whenever it differs. A symlink would be replaced by those
-writes, so these two files install as **copies** (first existing copy is kept
-as `settings.json.bak`). Edit them here and re-run `just harness`: it merges
-the repo file over the installed one, so the repo wins and the keys only the
-installed file has stay. To drop a key, remove it from both.
+pi's is a symlink like the rest: pi and `eyes-theme` both write through it, so
+what you change inside pi (model, `pi install`) shows up in `git diff`. So do
+`lastChangelogVersion` and `extensionChangelogVersions` when pi or a package
+updates.
+
+Claude's is a **copy**, because Claude Code saves `/model` and `/effort` there
+(the first existing copy is kept as `settings.json.bak`). Edit it here and
+re-run `just harness`: it merges the repo file over the installed one, so the
+repo wins and the keys only the installed file has stay. To drop a key, remove
+it from both. The effort (`effortLevel`, `modelSettings`) stays out of the repo:
+each machine keeps its own.
 
 ## What stays untracked (machine-local)
 
 - pi: `auth.json`, `models-store.json`, `trust.json`, `sessions/`, `npm/`,
   `extensions/`
-- claude: `settings.local.json` (secrets – copy it from
-  `settings.local.json.example`), `.credentials.json`, `history.jsonl`,
+- claude: `settings.local.json`, `.credentials.json`, `history.jsonl`,
   `sessions/`, `projects/`
 - opencode (runtime, lives only in the real `~/.config/opencode`):
   `node_modules/`, `package*.json` (npm deps for its plugins), `plugins/`,

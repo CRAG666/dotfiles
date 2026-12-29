@@ -437,24 +437,18 @@ harness: (stow "--restow" "harness")
         # The installer adds its own herdr-core unless one is on PATH
         curl -fsSL https://releases.herdr.dev/app/install.sh | PATH="$(mise where aqua:herdrdev/herdr-core):$PATH" sh
     fi
-    # eyes-theme and pi rewrite settings.json with an atomic replace, which turns a link into a file: install copies,
-    # merged so the keys only the installed file has survive (the repo wins on the rest)
-    for harness in "claude $HOME/.claude" "pi $HOME/.pi/agent"; do
-        tracked="{{ src }}/harness/${harness%% *}/settings.json"
-        installed="${harness#* }/settings.json"
-        if [ -f "$installed" ] && [ ! -L "$installed" ]; then
-            if [ ! -f "$installed.bak" ]; then cp -v "$installed" "$installed.bak"; fi
-            merged=$(jq -s '.[0] * .[1]' "$installed" "$tracked")
-            install -m 644 /dev/stdin "$installed" <<<"$merged"
-        else
-            install -m 644 "$tracked" "$installed"
-        fi
-    done
-    "{{ src }}/local/bin/agents-skills" add {{ shared_skills }}
-    if [ ! -f "$HOME/.claude/settings.local.json" ]; then
-        cp -v "{{ src }}/harness/claude/settings.local.json.example" "$HOME/.claude/settings.local.json"
-        echo "    WARNING: set your ANTHROPIC_AUTH_TOKEN in ~/.claude/settings.local.json"
+    # Claude saves /model and /effort in settings.json: install a copy, merged so the keys only the installed file has
+    # survive (the repo wins on the rest)
+    tracked="{{ src }}/harness/claude/settings.json"
+    installed="$HOME/.claude/settings.json"
+    if [ -f "$installed" ] && [ ! -L "$installed" ]; then
+        if [ ! -f "$installed.bak" ]; then cp -v "$installed" "$installed.bak"; fi
+        merged=$(jq -s '.[0] * .[1]' "$installed" "$tracked")
+        install -m 644 /dev/stdin "$installed" <<<"$merged"
+    else
+        install -m 644 "$tracked" "$installed"
     fi
+    "{{ src }}/local/bin/agents-skills" add {{ shared_skills }}
 
 # Link the user unit files and enable eyes-theme (timer + boot)
 [group('base')]
@@ -606,7 +600,7 @@ thinkpad: (etc "udev/rules.d/99-battery-threshold.rules" "udev/rules.d/99-micmut
 nvidia: (install-pkgs nvidia_pkgs) (etc "environment")
     sudo install -Dm 644 "{{ src }}/wayland/sessions/scroll-nvidia.desktop" /usr/share/wayland-sessions/scroll-nvidia.desktop
 
-# Create the zen-browser "Inaoe" profile, apply zen/inaoe.json + install its .desktop launcher
+# Create the zen-browser "Inaoe" profile, ask for the proxy LDAP login and save it there, apply zen/inaoe.json + install its .desktop launcher
 [group('apps')]
 [script]
 inaoe:
@@ -616,7 +610,7 @@ inaoe:
     else
         zen-browser --headless -CreateProfile "Inaoe"
     fi
-    echo "==> Configuring proxy for profile 'Inaoe'..."
+    echo "==> Configuring proxy for profile 'Inaoe' (asks for your LDAP user and password)..."
     "{{ src }}/home/.scripts/configure_proxy.sh" "Inaoe"
     echo "==> Applying its essentials + pinned tabs..."
     just zen-layout Inaoe inaoe
