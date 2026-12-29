@@ -18,10 +18,10 @@ export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFI
 hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils wl-kbptr hyprpolkitagent hyprshot pwvucontrol betterbird-bin"
 
 # AUR: xdg-desktop-portal-termfilechooser-hunkyburrito-git
-wayland_pkgs := "wtype wl-clipboard swayidle qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify awww"
+wayland_pkgs := "wl-clipboard qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify"
 
 # AUR: sway-scroll
-scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr"
+scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr awww swayidle wtype"
 
 nvidia_pkgs := "linux-cachyos-nvidia-open egl-wayland nvidia-prime nvidia-utils cuda nvtop libva-nvidia-driver opencl-nvidia nvidia-container-toolkit"
 
