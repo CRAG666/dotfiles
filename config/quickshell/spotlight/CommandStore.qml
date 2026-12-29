@@ -20,25 +20,14 @@ Scope {
         { title: "Hibernate", icon: "system-hibernate", command: ["systemctl", "hibernate"], confirm: true },
         { title: "Restart", icon: "system-reboot", command: ["systemctl", "reboot"], confirm: true },
         { title: "Shut Down", icon: "system-shutdown", command: ["systemctl", "poweroff"], confirm: true },
-        { title: "Log Out", icon: "system-log-out", command: ["scrollmsg", "exit"], confirm: true },
         { title: "Toggle Dark Mode", icon: "weather-clear-night", command: ["eyes-theme", "toggle"] },
         { title: "Next Wallpaper", icon: "preferences-desktop-wallpaper", command: host.desktop.nextWallpaper },
         { title: "Toggle Caffeine", icon: "caffeine", command: host.desktop.caffeine },
         { title: "Screenshot Area", icon: "applets-screenshooter", command: ["sh", "-c", 'grim -g "$(slurp -d)" - | swappy -f -'], offScreen: true },
         // tesseract reads the area in every language it has data for
         { title: "Copy Text from Screen", icon: "edit-copy", words: "ocr live text recognize", command: ["sh", "-c", 'area=$(slurp -d) || exit 0; text=$(grim -g "$area" - | tesseract stdin stdout -l "$(tesseract --list-langs 2> /dev/null | tail -n +2 | grep -vx osd | paste -sd+)" 2> /dev/null | tr -d "\\f"); if [ -n "$(printf %s "$text" | tr -d "[:space:]")" ]; then printf %s "$text" | wl-copy --type text/plain; notify-send -t 3000 -i edit-copy "Text copied" "$(printf %s "$text" | head -c 200)"; else notify-send -t 3000 -i edit-copy "No text found"; fi'], offScreen: true },
-        { title: "Screenshot Screen", icon: "applets-screenshooter", command: ["sh", "-c", 'grim -o "$(scrollmsg -t get_outputs | jq -r ".[] | select(.focused) | .name")" - | swappy -f -'], offScreen: true },
         { title: "Empty Trash", icon: "user-trash-full", command: ["gio", "trash", "--empty"], confirm: true },
         { title: "Edit Aliases, Snippets, Quicklinks and AI Commands", icon: "accessories-text-editor", command: [...host.userConfig.terminal, ...Spot.editor(Spot.configFile)] },
-        { title: "Close Window", icon: "window-close", command: ["scrollmsg", "kill"] },
-        { title: "Toggle Fullscreen", icon: "view-fullscreen", command: ["scrollmsg", "fullscreen", "toggle"] },
-        { title: "Toggle Floating", icon: "window-new", command: ["scrollmsg", "floating", "toggle"] },
-        { title: "Pin Column Left", icon: "window-pin", command: ["scrollmsg", "pin", "beginning"] },
-        { title: "Pin Column Right", icon: "window-pin", command: ["scrollmsg", "pin", "end"] },
-        { title: "Jump to Window", icon: "go-jump", command: ["scrollmsg", "jump"] },
-        { title: "Move Window to Scratchpad", icon: "go-down", command: ["scrollmsg", "move", "scratchpad"] },
-        { title: "Show Scratchpad", icon: "go-up", command: ["scrollmsg", "scratchpad", "show"] },
-        ...["Left", "Right"].map(side => ({ title: `Move Window to ${side} Monitor`, icon: "video-display", command: ["scrollmsg", "move", "container", "to", "output", side.toLowerCase()] })),
         ...host.desktop.commands
     ]
 

@@ -3,7 +3,7 @@ import Quickshell.Io
 import QtQuick
 import "js/search.js" as Search
 
-// Open windows from Scroll's tree, each with a snapshot: grim -T captures a
+// Open windows from scroll's tree or newm's list, each with a snapshot: grim -T captures a
 // toplevel through ext-image-copy-capture (off-screen ones too), all in
 // parallel, once per opening. It saves the full size as JPEG and Image scales
 // it while decoding: grim's own -s 0.35 took ~420 of the ~470 ms a window
@@ -103,11 +103,29 @@ Scope {
         const children = (node.nodes ?? []).concat(node.floating_nodes ?? []);
         if (!children.length && node.pid > 0) {
             const rect = node.window_rect ?? node.rect;
-            found.push({ id: node.id, ident: node.foreign_toplevel_identifier ?? "", title: node.name ?? "", appId: node.app_id ?? node.window_properties?.class ?? "", workspace: here, marks: node.marks ?? [], focused: node.focused, size: Math.round(rect.width * factor) + "x" + Math.round(rect.height * factor) });
+            found.push({ id: node.id, ident: node.foreign_toplevel_identifier ?? "", title: node.name ?? "", appId: node.app_id ?? node.window_properties?.class ?? "", workspace: here, marks: node.marks ?? [], focused: node.focused, pid: node.pid, size: Math.round(rect.width * factor) + "x" + Math.round(rect.height * factor) });
         }
         for (let index = 0; index < children.length; index++)
             windowsIn(children[index], here, factor, found);
         return found;
+    }
+
+    // [windows, outputs] of newm, which have no tree
+    function windowsOf([windows, outputs]) {
+        const scales = Object.create(null);
+        for (let index = 0; index < outputs.length; index++)
+            scales[outputs[index].name] = outputs[index].scale;
+        return windows.map(window => {
+            const scale = scales[window.outputs[0]] ?? outputs[0]?.scale ?? 1;
+            return { id: window.id, ident: window.foreign_toplevel_identifier ?? "", title: window.title ?? "", appId: window.app_id ?? "", workspace: window.workspace ?? "", marks: window.marks ?? [], focused: window.active, pid: window.pid, size: Math.round(window.size.width * scale) + "x" + Math.round(window.size.height * scale) };
+        });
+    }
+
+    function parse(output) {
+        if (!output.trim())
+            return [];
+        const found = JSON.parse(output);
+        return Array.isArray(found) ? windowsOf(found) : windowsIn(found, "", 1);
     }
 
     // the windows as items, their icon looked up and the text they are found
@@ -126,7 +144,7 @@ Scope {
     }
 
     // "Quit <app>" closes every window of a running app, "Quit All Apps" every
-    // window (asking twice): scroll's kill asks each politely, as closing does.
+    // window (asking twice), asking each politely, as closing does.
     // Made once a tree change, so a keystroke only matches them
     readonly property var quitList: {
         const counts = Object.create(null);
@@ -160,20 +178,21 @@ Scope {
     }
 
     function activate(item, keys) {
-        // the windows are looked up when it runs, so ones opened since the list loaded close too
         if (item.kind === "quit") {
-            Quickshell.execDetached(["sh", "-c", `scrollmsg -t get_tree | jq -r --arg app "$1" '.. | objects | select(.pid? > 0 and ((.nodes // []) | length) == 0 and ($app == "" or (.app_id // .window_properties.class) == $app)) | .id' | while read -r id; do scrollmsg "[con_id=$id] kill" > /dev/null; done`, "sh", item.appId ?? ""]);
+            for (const window of list)
+                if (!item.appId || window.appId === item.appId)
+                    Quickshell.execDetached(Spot.windowCommand("close", window.id));
             return true;
         }
-        Quickshell.execDetached(["scrollmsg", `[con_id=${item.window.id}] focus`]);
+        Quickshell.execDetached(Spot.windowCommand("focus", item.window.id));
         return true;
     }
 
     Source {
         id: tree
         maxAge: 1500
-        command: ["scrollmsg", "-t", "get_tree"]
-        parse: output => output.trim() ? root.windowsIn(JSON.parse(output), "", 1) : []
+        command: Spot.desktop?.windows.list ?? []
+        parse: output => root.parse(output)
         onItemsChanged: root.captureShown()
     }
 

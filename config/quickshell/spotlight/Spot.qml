@@ -18,9 +18,11 @@ Singleton {
     readonly property string helper: home + "/.config/quickshell/spotlight/helper"
     // Spotlight's window sets it from the size of the screen it opens on
     property real scale: 1
-    // how to type on this desktop, in shell words: `text` reads the standard input,
-    // `keys` takes the others. Spotlight's window sets it from the configuration
-    property var typing
+    // what differs between compositors, Spotlight's window sets it from the
+    // configuration. `typing` is in shell words: `text` reads the standard input,
+    // `keys` takes the others. `windows` are commands, {} is the window or mark
+    property var desktop
+    readonly property var typing: desktop?.typing
     readonly property var terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "ghostty.dialog"]
 
     // bound from the start: ToplevelManager learns the windows only once first
@@ -77,6 +79,12 @@ Singleton {
 
     function dateTime(milliseconds) {
         return new Date(milliseconds).toLocaleString(Qt.locale(), Locale.ShortFormat);
+    }
+
+    // within a longer word {} is between double quotes of a scroll command, where
+    // a ";" or "," cannot start a second one
+    function windowCommand(name, target) {
+        return desktop.windows[name].map(word => word === "{}" ? String(target) : word.replace("{}", () => String(target).replace(/["\\]/g, "\\$&")));
     }
 
     // type into the window that had focus once Spotlight is gone, then walk the

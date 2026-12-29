@@ -62,7 +62,7 @@ Scope {
             { mode: "quicklinks", tone: "blue0", preview: false, title: "Quicklinks", placeholder: "Search Quicklinks", icon: "web-browser", sections: (tokens, raw) => [["Quicklinks", ranked(web.quicklinkItems(tokens, raw), tokens)]] },
             { mode: "processes", tone: "orange1", preview: false, title: "Kill Process", placeholder: "Search Processes", icon: "utilities-system-monitor", open: () => processes.refresh(), sections: tokens => [["Processes", processes.items(tokens)]] },
             { mode: "history", tone: "blue0", preview: false, title: "Search Browser History", icon: "web-browser", open: () => browser.loadHistory(), sections: tokens => [["History", browser.historyItems(tokens)]] },
-            { mode: "tabs", tone: "blue0", preview: false, title: "Search Browser Tabs", icon: "web-browser", open: () => browser.loadTabs(), sections: tokens => browser.tabSections(tokens) },
+            { mode: "tabs", tone: "blue0", preview: false, title: "Search Browser Tabs", icon: "web-browser", open: () => { browser.loadTabs(); windows.load(); }, sections: tokens => browser.tabSections(tokens) },
             { mode: "timers", tone: "yellow", preview: false, title: "Timers", placeholder: "Type a duration: 10m tea", icon: "alarm-clock", sections: (tokens, raw) => [["Timers", timers.items(tokens, raw, true)]] },
             { mode: "colors", tone: "pink", title: "Color History", placeholder: "Search Colors", icon: "color-picker", sections: tokens => [["Colors", colors.items(tokens)]] },
             { mode: "notifications", tone: "teal", title: "Notifications", placeholder: "Search Notifications", icon: "preferences-system-notifications", sections: tokens => [["Notifications", notifications.items(tokens)], ["Commands", notifications.commandItems(tokens)]] },
@@ -168,8 +168,8 @@ Scope {
         readonly property string clipboardText: clipboardOut.text
         readonly property string selectedText: selectionOut.text
         // what differs between compositors, by the name the session gives itself
-        readonly property var desktop: Object.assign({ commands: [], hiddenViews: [], setWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-s"], nextWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-n"], caffeine: ["sh", "-c", 'if pkill swayidle; then notify-send -t 2000 "Caffeine on"; else swayidle -w & notify-send -t 2000 "Caffeine off"; fi'], typing: { text: "wtype -", keys: "wtype", paste: "-M ctrl v -m ctrl", terminalPaste: "-M ctrl -M shift v -m shift -m ctrl", left: "-k Left" } }, userConfig.desktops[(Quickshell.env("XDG_CURRENT_DESKTOP") ?? "").split(":")[0]])
-        onDesktopChanged: Spot.typing = desktop.typing
+        readonly property var desktop: Object.assign({ commands: [], hiddenViews: [], setWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-s"], nextWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-n"], caffeine: ["sh", "-c", 'if pkill swayidle; then notify-send -t 2000 "Caffeine on"; else swayidle -w & notify-send -t 2000 "Caffeine off"; fi'], typing: { text: "wtype -", keys: "wtype", paste: "-M ctrl v -m ctrl", terminalPaste: "-M ctrl -M shift v -m shift -m ctrl", left: "-k Left" }, windows: { list: ["scrollmsg", "-t", "get_tree"], focus: ["scrollmsg", "[con_id={}] focus"], close: ["scrollmsg", "[con_id={}] kill"], mark: ["scrollmsg", 'mark --add "{}"'], unmark: ["scrollmsg", 'unmark "{}"'], unmarkAll: ["scrollmsg", "[con_id={}] unmark"] } }, userConfig.desktops[(Quickshell.env("XDG_CURRENT_DESKTOP") ?? "").split(":")[0]])
+        onDesktopChanged: Spot.desktop = desktop
         property var userConfig: ({ desktops: {}, aliases: {}, ai: { model: "", thinking: "" }, chips: [], fallbacks: [], webSearch: "", pomodoro: { focus: 25, break: 5, rounds: 4 }, terminal: [], floatingTerminal: [], browser: [], tools: [], snippets: [], quicklinks: [], aiCommands: [] })
         property string mode: ""   // "" searches everything, else the mode of one of `views`
         property alias search: bar.field
@@ -951,6 +951,7 @@ Scope {
         BrowserStore {
             id: browser
             host: win
+            windows: windows
         }
         TimerStore {
             id: timers

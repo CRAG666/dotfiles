@@ -9,6 +9,7 @@ import "js/search.js" as Search
 Scope {
     id: root
     property var host
+    property var windows
 
     function loadHistory() {
         history.load();
@@ -50,8 +51,10 @@ Scope {
     function activate(item, keys) {
         if (item.kind === "visit")
             Quickshell.execDetached([...host.userConfig.browser, "-P", item.page.profile, item.page.url]);
-        else
-            Quickshell.execDetached(["sh", "-c", 'tabctl activate --focused "$1" && scrollmsg "[pid=$2] focus"', "sh", item.page.id, String(item.page.pid)]);
+        else {
+            const window = windows.list.find(window => window.pid === item.page.pid);
+            Quickshell.execDetached(["sh", "-c", 'tabctl activate --focused "$1" && shift && "$@"', "sh", item.page.id, ...(window ? Spot.windowCommand("focus", window.id) : ["true"])]);
+        }
         return true;
     }
 

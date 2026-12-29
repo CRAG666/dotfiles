@@ -157,7 +157,7 @@ Scope {
     function raiseApp() {
         const window = windows.list.find(window => window.appId === "herdr-app");
         if (window)
-            Quickshell.execDetached(["scrollmsg", `[con_id=${window.id}] focus`]);
+            Quickshell.execDetached(Spot.windowCommand("focus", window.id));
         else
             Quickshell.execDetached([Spot.home + "/.local/bin/herdr-app"]);
     }

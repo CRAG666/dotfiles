@@ -3,25 +3,13 @@ import Quickshell.Io
 import QtQuick
 import "js/search.js" as Search
 
-// Scroll marks (auto_marks.lua sets some per app): Enter jumps to the marked
+// Marks of windows: Enter jumps to the marked
 // window, typing a name that isn't a mark yet offers to add it to the focused
 // window, Ctrl+X removes one (press twice).
 Scope {
     id: root
     property var host
     property var windows
-
-    // a mark as one quoted argument of a scroll command: unquoted, a ";" or ","
-    // in it would start a second command ("x;kill" closing the window)
-    function quoted(mark) {
-        return '"' + mark.replace(/["\\]/g, "\\$&") + '"';
-    }
-
-    // con_mark is a regex, so the name is escaped to match literally
-    function criteria(mark) {
-        const literal = mark.replace(/[.*+?^$(){}|[\]\\"]/g, "\\$&");
-        return `[con_mark="^${literal}$"]`;
-    }
 
     // every mark with its window, its window's icon and the text it is found by
     // folded, the focused window's first and then by name, the marks taken and
@@ -66,14 +54,14 @@ Scope {
         return list;
     }
 
-    // $mod+i on an unmarked window opens Spotlight straight into this form
+    // the key for marks on an unmarked window opens Spotlight straight into this form
     function promptAdd() {
         host.openForm({
             title: "Add Mark",
             closeOnCancel: true,
             fields: [{ key: "mark", label: "Mark for the focused window", value: "" }],
             submit: values => {
-                Quickshell.execDetached(["scrollmsg", "mark --add " + root.quoted(values.mark.replace(/\s+/g, "-"))]);
+                Quickshell.execDetached(Spot.windowCommand("mark", values.mark.replace(/\s+/g, "-")));
                 return true;
             }
         });
@@ -90,14 +78,14 @@ Scope {
 
     function activate(item, keys) {
         if (item.kind === "mark") {
-            Quickshell.execDetached(["scrollmsg", criteria(item.mark) + " focus"]);
+            Quickshell.execDetached(Spot.windowCommand("focus", item.window.id));
             return true;
         }
         if (item.kind === "markAdd") {
-            Quickshell.execDetached(["scrollmsg", "mark --add " + quoted(item.mark)]);
+            Quickshell.execDetached(Spot.windowCommand("mark", item.mark));
             return true;
         }
-        job.exec(["scrollmsg", item.window.marks.map(mark => "unmark " + quoted(mark)).join("; ")]);
+        job.exec(Spot.windowCommand("unmarkAll", item.window.id));
         return false;
     }
 
@@ -107,7 +95,7 @@ Scope {
 
     function act(item, action) {
         if (item.kind === "mark" && action === "delete")
-            job.exec(["scrollmsg", "unmark " + quoted(item.mark)]);
+            job.exec(Spot.windowCommand("unmark", item.mark));
         return false;
     }
 
