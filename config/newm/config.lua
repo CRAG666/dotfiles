@@ -2,22 +2,19 @@
 -- Order: programs, input, monitors, appearance, shell, windows, layouts, what the keys do, keys
 local brightness = require("brightness")
 local colors = require("colors")
+local utils = require("utils")
 local wallpaper = require("wallpaper")
 
-local home = os.getenv("HOME")
+local home = utils.home
+local quickshell = home .. "/.config/quickshell"
 local term = "ghostty +new-window"
 local dialog = "ghostty --class=ghostty.dialog"
-local spotlight = home .. "/.config/quickshell/spotlight/spotlight.sh"
-local lock = home .. "/.config/quickshell/lock.sh"
+local spotlight = quickshell .. "/spotlight/spotlight.sh"
+local lock = quickshell .. "/lock.sh"
 
-local function first_line(path)
-	local file = assert(io.open(path))
-	local line = file:read("l")
-	file:close()
-	return line
-end
-
-local hostname = first_line("/proc/sys/kernel/hostname")
+local hostname = utils.read_line("/proc/sys/kernel/hostname")
+local on_l14 = hostname == "ThinkpadL14"
+local on_p53 = hostname == "ThinkpadP53"
 
 -- Input
 wm = {
@@ -44,15 +41,11 @@ wm = {
 
 -- Monitors
 local ktc = "Shenzhen KTC Technology Group H32S17 0x00000001"
-local on_l14 = hostname == "ThinkpadL14"
 
 local function is_docked()
-	for _, output in ipairs(newm.outputs()) do
-		if output.description == ktc then
-			return true
-		end
-	end
-	return false
+	return utils.find(newm.outputs(), function(output)
+		return output.description == ktc
+	end) ~= nil
 end
 
 -- The panel of the laptop is off while the KTC is there
@@ -96,7 +89,7 @@ local docked = is_docked()
 outputs = outputs_for(docked)
 
 -- Closing the lid does not suspend while docked. Ends with newm
-local keep_awake = "tail --pid=" .. first_line("/proc/self/stat"):match("%d+") .. " -f /dev/null"
+local keep_awake = "tail --pid=" .. utils.read_line("/proc/self/stat"):match("%d+") .. " -f /dev/null"
 
 newm.on("outputs", function()
 	if is_docked() ~= docked then
@@ -120,6 +113,7 @@ if on_l14 then
 end
 
 -- Appearance
+local font = "SFProText Nerd Font Propo"
 background = { path = wallpaper.path, depth = 1, transition = "grow" }
 corner_radius = 0
 anim_time = 0.5
@@ -133,25 +127,22 @@ view = {
 }
 local border = { colors.focused .. "ff", colors.second .. "ff" }
 local root_border = { "#ff2d2dff", "#ff8a00ff" }
-focus = {
-	width = 8,
-	distance = 3,
-	color = border[1],
-	gradient = {
-		primary = border[1],
-		secondary = border[2],
-		angle = 45,
-		loop = true,
-		loop_time = 6,
-	},
-}
+local function border_colors(pair)
+	return { color = pair[1], gradient = { primary = pair[1], secondary = pair[2] } }
+end
+focus = border_colors(border)
+focus.width = 8
+focus.distance = 3
+focus.gradient.angle = 45
+focus.gradient.loop = true
+focus.gradient.loop_time = 6
 blocks = {
-	font = "SFProText Nerd Font Propo",
+	font = font,
 	font_size = 22,
 	-- Bright in either theme, what is behind the windows is always dark
 	colors = { "#4aa8ff", "#5fd068", "#ffb02e", "#ff6b6b", "#c58bff", "#2fd3c0" },
 }
-jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", font_size = 100, color = colors.focused .. "00" }
+jump = { keys = "asdfqwer", font = font, font_size = 100, color = colors.focused .. "00" }
 
 -- Shell: quickshell
 panels = {
@@ -169,7 +160,7 @@ local function power_screens(state)
 end
 
 local function on_idle(event)
-	if event == "idle-lock" and hostname ~= "ThinkpadP53" then
+	if event == "idle-lock" and not on_p53 then
 		screens_off = true
 		newm.after(300, function()
 			if screens_off then
@@ -190,18 +181,17 @@ energy = {
 -- Neither dim, lock nor suspend with something fullscreen, or with caffeine
 local caffeine = false
 local function update_idle()
-	local fullscreen = false
-	for _, workspace in ipairs(newm.workspaces()) do
-		fullscreen = fullscreen or workspace.fullscreen
-	end
-	newm.inhibit_idle(caffeine or fullscreen)
+	local fullscreen = utils.find(newm.workspaces(), function(workspace)
+		return workspace.fullscreen
+	end)
+	newm.inhibit_idle(caffeine or fullscreen ~= nil)
 end
 newm.on("fullscreen", update_idle)
 
 local function toggle_caffeine()
 	caffeine = not caffeine
 	update_idle()
-	newm.spawn(("notify-send -t 2000 'Caffeine %s'"):format(caffeine and "on" or "off"))
+	utils.notify("-t", "2000", "Caffeine " .. (caffeine and "on" or "off"))
 end
 
 on_startup = function()
@@ -210,9 +200,9 @@ on_startup = function()
 	newm.spawn("wl-paste --type image --watch cliphist store")
 	wallpaper.start()
 	newm.spawn(spotlight .. " start")
-	newm.spawn("quickshell -n -d -p " .. home .. "/.config/quickshell/lock.qml")
+	newm.spawn("quickshell -n -d -p " .. quickshell .. "/lock.qml")
 	newm.spawn("rfkill block bluetooth")
-	if hostname == "ThinkpadP53" then
+	if on_p53 then
 		newm.spawn("systemctl --user start podman.socket")
 		newm.spawn(home .. "/Git/selfhost/instances.sh")
 	end
@@ -236,16 +226,6 @@ local floating_titles =
 -- Pictures and videos keep their colors, and are displayed directly in fullscreen
 local opaque = { "mpv", "imv", "zen", "firefox", "chrom", "brave", "moonlight", "swappy", "satty" }
 
-local function is_opaque(window)
-	local app_id = (window.app_id or ""):lower()
-	for _, name in ipairs(opaque) do
-		if app_id:find(name, 1, true) then
-			return true
-		end
-	end
-	return false
-end
-
 local function placement(window)
 	local title = window.title or ""
 	if title:lower():find("^picture[-%s]?in[-%s]?picture") then
@@ -255,17 +235,12 @@ local function placement(window)
 	if size then
 		return { float = true, float_size = size[1] and size, float_pos = { 0.5, 0.5 } }
 	end
-	for _, name in ipairs(floating_titles) do
-		if title:find(name, 1, true) then
-			return { float = true }
-		end
-	end
-	return {}
+	return { float = utils.has_any(title, floating_titles) or nil }
 end
 
 view.rules = function(window)
 	local rules = placement(window)
-	if window.role ~= "layer" and not is_opaque(window) then
+	if window.role ~= "layer" and not utils.has_any((window.app_id or ""):lower(), opaque) then
 		rules.opacity = 0.88
 		rules.blur = { radius = 5, passes = 3 }
 	end
@@ -287,69 +262,46 @@ newm.on("window_open", function(window)
 			newm.mark(mark, window)
 		end
 	end
-	for _, title in ipairs(sharing) do
-		if window.title:find(title) then
-			return newm.move_to_scratchpad(window)
-		end
+	local is_sharing = utils.find(sharing, function(pattern)
+		return window.title:find(pattern)
+	end)
+	if is_sharing then
+		newm.move_to_scratchpad(window)
 	end
 end)
 
 -- Layouts, applied again whenever a window comes or goes. Not if there are blocks, or once windows are moved or resized by hand
-local function grid(rows)
-	return function(windows)
-		for n, window in ipairs(windows) do
-			window.i, window.j, window.w, window.h = (n - 1) // rows, (n - 1) % rows, 1, 1
-		end
-	end
-end
-
-local function main(windows)
-	for n, window in ipairs(windows) do
-		window.i, window.j, window.w, window.h = 1, n - 2, 1, 1
-	end
-	windows[1].i, windows[1].j, windows[1].h = 0, 0, math.max(1, #windows - 1)
-end
-
-local layout = grid(2)
+local layout = utils.grid(2)
 local places = {}
 
-local function place(window)
-	return ("%g %g %g %g"):format(window.i, window.j, window.w, window.h)
-end
-
-local function arrange()
-	local windows = {}
-	for _, window in ipairs(newm.views(newm.get_active_workspace())) do
-		if window.block then
-			return
-		end
-		if window.tiled then
-			table.insert(windows, window)
-		end
+local function arrange(windows)
+	windows = windows or newm.views(newm.get_active_workspace())
+	local has_blocks = utils.find(windows, function(window)
+		return window.block
+	end)
+	local tiled = utils.filter(windows, function(window)
+		return window.tiled
+	end)
+	if not layout or has_blocks or #tiled == 0 then
+		return
 	end
-	if layout and #windows > 0 then
-		table.sort(windows, function(a, b)
-			if a.i ~= b.i then
-				return a.i < b.i
-			end
-			return a.j < b.j or a.j == b.j and a.id < b.id
-		end)
-		layout(windows)
-		newm.arrange(windows)
-		places = {}
-		for _, window in ipairs(windows) do
-			places[window.id] = place(window)
-		end
+	table.sort(tiled, utils.is_before)
+	layout(tiled)
+	newm.arrange(tiled)
+	places = {}
+	for _, window in ipairs(tiled) do
+		places[window.id] = utils.place(window)
 	end
 end
 
 local function arrange_untouched()
-	for _, window in ipairs(newm.views(newm.get_active_workspace())) do
-		if window.tiled and places[window.id] and places[window.id] ~= place(window) then
-			return
-		end
+	local windows = newm.views(newm.get_active_workspace())
+	local touched = utils.find(windows, function(window)
+		return window.tiled and places[window.id] and places[window.id] ~= utils.place(window)
+	end)
+	if not touched then
+		arrange(windows)
 	end
-	arrange()
 end
 
 newm.on("window_open", arrange_untouched)
@@ -361,7 +313,7 @@ local function set_layout(new)
 end
 
 local function set_grid(rows)
-	set_layout(grid(rows))
+	set_layout(utils.grid(rows))
 end
 
 -- Windows wanting attention get it
@@ -389,7 +341,7 @@ local function update_border(window)
 	local wanted = is_root(window) and root_border or border
 	if window.focused and wanted ~= current_border then
 		current_border = wanted
-		newm.set({ focus = { color = wanted[1], gradient = { primary = wanted[1], secondary = wanted[2] } } })
+		newm.set({ focus = border_colors(wanted) })
 	end
 end
 newm.on("window_focus", update_border)
@@ -409,41 +361,29 @@ local projects = {
 	d = { name = "dotfiles", path = home .. "/Git/dotfiles", url = "https://github.com/CRAG666/dotfiles" },
 }
 
-local function open_window(command)
-	local known = {}
-	for _, window in ipairs(newm.views()) do
-		known[window.id] = true
-	end
-	newm.spawn(command)
-	for _ = 1, 100 do
-		newm.sleep(0.1)
-		for _, window in ipairs(newm.views()) do
-			if not known[window.id] then
-				return window
-			end
-		end
-	end
-end
+-- Blocks change once the animation before is over
+local settle_time = anim_time + 0.1
 
 local function open_project(project)
-	for _, window in ipairs(newm.views()) do
-		if window.block_name == project.name then
-			return newm.focus_view(window)
-		end
+	local open = utils.find(newm.views(), function(window)
+		return window.block_name == project.name
+	end)
+	if open then
+		return newm.focus_view(open)
 	end
-	local terminal = ("%s --working-directory='%s'"):format(term, project.path)
-	local editor = open_window(("%s --title=nvim -e %s/.local/share/bob/nvim-bin/nvim ."):format(terminal, home))
+	local terminal = term .. " --working-directory=" .. utils.quote(project.path)
+	local editor = utils.open_window(("%s --title=nvim -e %s/.local/share/bob/nvim-bin/nvim ."):format(terminal, home))
 	if not editor then
-		return newm.spawn(("notify-send 'No window for %s'"):format(project.name))
+		return utils.notify("No window for " .. project.name)
 	end
 	newm.focus_view(editor)
-	newm.sleep(anim_time + 0.1)
+	newm.sleep(settle_time)
 	newm.group_focused_view()
-	newm.sleep(anim_time + 0.1)
+	newm.sleep(settle_time)
 	newm.name_block(project.name)
 	-- Windows opened from within a block belong to it
-	open_window(terminal)
-	open_window(("zen-browser --new-window '%s'"):format(project.url))
+	utils.open_window(terminal)
+	utils.open_window("zen-browser --new-window " .. utils.quote(project.url))
 	newm.focus_view(editor)
 end
 
@@ -457,10 +397,9 @@ local function name_new_block()
 	end
 end
 
--- Blocks change once the animation before is over
 local function change_block(action, ...)
 	action(...)
-	newm.after(anim_time + 0.1, name_new_block)
+	newm.after(settle_time, name_new_block)
 end
 
 local function rename_block()
@@ -468,7 +407,7 @@ local function rename_block()
 	if focused and focused.block then
 		newm.spawn(spotlight .. " block-name")
 	else
-		newm.spawn("notify-send -t 2000 'Not in a block' 'Super+g makes one'")
+		utils.notify("-t", "2000", "Not in a block", "Super+g makes one")
 	end
 end
 
@@ -485,22 +424,17 @@ local function go_to_block(n)
 	if focused and focused.block == n then
 		n = block_before
 	end
-	for _, window in ipairs(newm.views()) do
-		if window.block == n then
-			return newm.focus_view(window)
-		end
+	local window = utils.find(newm.views(), function(window)
+		return window.block == n
+	end)
+	if window then
+		newm.focus_view(window)
 	end
 end
 
 -- Jump to a window by typing its label
 local function jump_to(matches)
-	local focused, windows = newm.find_focused_view(), {}
-	for _, window in ipairs(newm.views()) do
-		if matches(window, focused) then
-			table.insert(windows, window)
-		end
-	end
-	newm.jump(windows)
+	newm.jump(utils.filter(newm.views(), matches))
 end
 
 local function jump_to_program(name)
@@ -510,7 +444,8 @@ local function jump_to_program(name)
 end
 
 local function jump_in_block()
-	jump_to(function(window, focused)
+	local focused = newm.find_focused_view()
+	jump_to(function(window)
 		return focused and window.block == focused.block
 	end)
 end
@@ -537,10 +472,12 @@ local function toggle_mark()
 end
 
 local function screenshot_output()
-	for _, output in ipairs(newm.outputs()) do
-		if output.workspace == newm.get_active_workspace() then
-			return newm.spawn(("newmctl screenshot - output:%s | swappy -f -"):format(output.name))
-		end
+	local workspace = newm.get_active_workspace()
+	local output = utils.find(newm.outputs(), function(output)
+		return output.workspace == workspace
+	end)
+	if output then
+		newm.spawn(("newmctl screenshot - output:%s | swappy -f -"):format(output.name))
 	end
 end
 
@@ -603,7 +540,7 @@ end
 for rows = 2, 5 do
 	bind("L-y " .. rows, set_grid, rows)
 end
-bind("L-y m", set_layout, main)
+bind("L-y m", set_layout, utils.main)
 bind("L-y o", set_layout)
 bind("L-y r", arrange)
 
@@ -656,7 +593,7 @@ bind("L-A-r", newm.update_config)
 bind("L-C", toggle_caffeine)
 
 -- Multimedia, also while locked
-local volume = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ %s && pw-play " .. home .. "/.config/quickshell/osd/vol.wav"
+local volume = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ %s && pw-play " .. quickshell .. "/osd/vol.wav"
 run("XF86AudioRaiseVolume", volume:format("5%+"))
 run("XF86AudioLowerVolume", volume:format("5%-"))
 run("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")

@@ -1,15 +1,14 @@
 -- The wallpaper, drawn by newm: wall.set links to the image. Quickshell gets its colors in theme.state
+local utils = require("utils")
+local quote = utils.quote
+
 local wallpaper = {}
 
-local home = os.getenv("HOME")
+local home = utils.home
 local folder = home .. "/Pictures/wallpaperCicle"
 local thumbnail = home .. "/.config/newm/wall.thumb.png"
 local state = home .. "/.config/quickshell/theme.state"
 wallpaper.path = home .. "/.config/newm/wall.set"
-
-local function quote(text)
-	return "'" .. text:gsub("'", "'\\''") .. "'"
-end
 
 local function brightness(name, crop)
 	return ([[\( +clone %s -resize 1x1 -format '%s=%%[fx:0.2126*r+0.7152*g+0.0722*b]\n' -write info: +delete \)]]):format(crop, name)
@@ -46,9 +45,7 @@ local function update_colors()
 		table.insert(lines, "wall=" .. image)
 		table.insert(lines, "thumb=" .. thumbnail)
 		-- Quickshell must never read it half done
-		local file = assert(io.open(state .. ".tmp", "w"))
-		file:write(table.concat(lines, "\n"), "\n")
-		file:close()
+		utils.write(state .. ".tmp", table.concat(lines, "\n"), "\n")
 		assert(os.rename(state .. ".tmp", state))
 	end)
 end

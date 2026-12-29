@@ -1,22 +1,13 @@
 -- One level for all screens: the panel with brightnessctl, monitors with DDC
 local newm = require("newm")
+local utils = require("utils")
 
 local STEPS = 16
 local LAST_BUS = 63
 local runtime = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
-local state = (os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/brightness"
+local state = (os.getenv("XDG_STATE_HOME") or utils.home .. "/.local/state") .. "/brightness"
 
-local function read(path)
-	local file = io.open(path)
-	if not file then
-		return nil
-	end
-	local line = file:read("l")
-	file:close()
-	return line
-end
-
-local level = tonumber(read(state)) or 50
+local level = tonumber(utils.read_line(state)) or 50
 local applied, applying, buses
 
 local function ddc(bus, multiplier, command)
@@ -30,20 +21,12 @@ local function ddc(bus, multiplier, command)
 	return status == 0
 end
 
-local function exists(path)
-	local file = io.open(path)
-	if file then
-		file:close()
-	end
-	return file ~= nil
-end
-
 -- Only those of a graphics card: others are the touchpad or sensors
 local function find_buses()
 	local found = {}
 	for bus = 0, LAST_BUS do
 		local parent = ("/sys/class/i2c-dev/i2c-%d/device/../"):format(bus)
-		if (exists(parent .. "drm") or exists(parent .. "edid")) and ddc(bus, ".05", "getvcp 10") then
+		if (utils.exists(parent .. "drm") or utils.exists(parent .. "edid")) and ddc(bus, ".05", "getvcp 10") then
 			table.insert(found, bus)
 		end
 	end
@@ -75,11 +58,9 @@ end
 
 -- Quickshell is the one reading the fifo, without it this would wait forever
 local function show()
-	local pid = read(runtime .. "/osd.fifo.pid")
-	if pid and read("/proc/" .. pid .. "/comm") == "quickshell" then
-		local fifo = assert(io.open(runtime .. "/osd.fifo", "w"))
-		fifo:write("brightness ", level, "\n")
-		fifo:close()
+	local pid = utils.read_line(runtime .. "/osd.fifo.pid")
+	if pid and utils.read_line("/proc/" .. pid .. "/comm") == "quickshell" then
+		utils.write(runtime .. "/osd.fifo", "brightness ", level, "\n")
 	end
 end
 
@@ -87,9 +68,7 @@ local brightness = {}
 
 function brightness.set(percent)
 	level = math.max(0, math.min(100, percent))
-	local file = assert(io.open(state, "w"))
-	file:write(level, "\n")
-	file:close()
+	utils.write(state, level, "\n")
 	show()
 	apply()
 end
@@ -106,10 +85,9 @@ function brightness.restore()
 	for _ = 1, 6 do
 		applied, buses = nil, nil
 		apply()
-		local external = false
-		for _, output in ipairs(newm.outputs()) do
-			external = external or not output.name:find("^eDP")
-		end
+		local external = utils.find(newm.outputs(), function(output)
+			return not output.name:find("^eDP")
+		end)
 		if not external or buses and #buses > 0 then
 			return
 		end

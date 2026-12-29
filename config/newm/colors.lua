@@ -1,4 +1,6 @@
 -- The accents of eyes and eyes-dark, whichever eyes-theme has chosen
+local utils = require("utils")
+
 local themes = {
 	light = {
 		focused = "#003567",
@@ -18,9 +20,4 @@ local themes = {
 	},
 }
 
-local file = io.open(os.getenv("HOME") .. "/.config/eyes/mode")
-local mode = file and file:read("l")
-if file then
-	file:close()
-end
-return themes[mode] or themes.dark
+return themes[utils.read_line(utils.home .. "/.config/eyes/mode")] or themes.dark
