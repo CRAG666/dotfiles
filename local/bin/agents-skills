@@ -8,7 +8,8 @@ usage() {
 Usage: agents-skills [-l] [add|rm SKILL...]
 
 Links skills from $SKILLS_SRC into ~/.agents/skills, the Agent Skills
-directory pi reads; ~/.claude/skills links to it for claude and opencode.
+directory pi and opencode read, and links each one from ~/.claude/skills,
+the only one claude reads.
 
   -l      use ./.agents/skills and ./.claude/skills instead
   add     link the named skills
@@ -22,33 +23,26 @@ die() {
   exit 1
 }
 
-ensure_link() {
-  mkdir -p "$DEST"
-  if [[ -L $LINK ]]; then
-    [[ $(readlink -f "$LINK") == "$(readlink -f "$DEST")" ]] || die "$LINK links to $(readlink -f "$LINK"), expected $DEST"
-    return 0
+split_claude_dir() {
+  [[ -L $CLAUDE_DEST ]] || return 0
+  [[ $(readlink -f "$CLAUDE_DEST") == "$(readlink -f "$DEST")" ]] || die "$CLAUDE_DEST links to $(readlink -f "$CLAUDE_DEST"), expected $DEST"
+  rm "$CLAUDE_DEST"
+  mkdir "$CLAUDE_DEST"
+  local skill_file
+  for skill_file in "$DEST"/*/SKILL.md; do
+    [[ -f $skill_file ]] || continue
+    link_claude "$(basename "${skill_file%/SKILL.md}")"
+  done
+  echo "$CLAUDE_DEST is now a directory with one link per skill"
+}
+
+link_claude() {
+  local link=$CLAUDE_DEST/$1
+  if [[ ! -e $link && ! -L $link ]]; then
+    ln -s "../../.agents/skills/$1" "$link"
+  elif [[ $(readlink -f "$link") != "$(readlink -f "$DEST/$1")" ]]; then
+    echo "skip $1 for claude: $link already exists" >&2
   fi
-  if [[ -d $LINK ]]; then
-    local item conflicts=()
-    shopt -s nullglob dotglob
-    for item in "$LINK"/*; do
-      if [[ ! -L $item ]]; then
-        conflicts+=("${item##*/}")
-      elif [[ -e $DEST/${item##*/} || -L $DEST/${item##*/} ]]; then
-        rm "$item"
-      else
-        mv "$item" "$DEST/"
-      fi
-    done
-    shopt -u nullglob dotglob
-    ((${#conflicts[@]} == 0)) || die "move or delete these real entries of $LINK first: ${conflicts[*]}"
-    rmdir "$LINK"
-  elif [[ -e $LINK ]]; then
-    die "$LINK exists and is not a directory or link"
-  fi
-  mkdir -p "${LINK%/*}"
-  ln -s "$DEST" "$LINK"
-  echo "$LINK -> $DEST"
 }
 
 is_linked() {
@@ -56,25 +50,31 @@ is_linked() {
 }
 
 add() {
-  ensure_link
+  split_claude_dir
+  mkdir -p "$DEST" "$CLAUDE_DEST"
   local skill
   for skill; do
     [[ -f $SKILLS_SRC/$skill/SKILL.md ]] || die "no skill '$skill' in $SKILLS_SRC"
-    if is_linked "$skill"; then
-      continue
-    elif [[ -e $DEST/$skill || -L $DEST/$skill ]]; then
-      echo "skip $skill: $DEST/$skill already exists" >&2
-    else
+    if ! is_linked "$skill"; then
+      if [[ -e $DEST/$skill || -L $DEST/$skill ]]; then
+        echo "skip $skill: $DEST/$skill already exists" >&2
+        continue
+      fi
       ln -s "$SKILLS_SRC/$skill" "$DEST/$skill"
       echo "+ $skill"
     fi
+    link_claude "$skill"
   done
 }
 
 remove() {
+  split_claude_dir
   local skill
   for skill; do
     if is_linked "$skill"; then
+      if [[ -L $CLAUDE_DEST/$skill && $(readlink -f "$CLAUDE_DEST/$skill") == "$SKILLS_SRC/$skill" ]]; then
+        rm "$CLAUDE_DEST/$skill"
+      fi
       rm "$DEST/$skill"
       echo "- $skill"
     else
@@ -98,7 +98,7 @@ pick() {
   local preview=cat
   command -v bat >/dev/null && preview='bat --style=plain --color=always'
   local picked key
-  picked=$(list | fzf --multi --expect=ctrl-r --delimiter='\t' --nth=2,3 \
+  picked=$(list | fzf --multi --expect=ctrl-r --delimiter='\t' --nth=2 --tiebreak=index \
     --header="Tab mark · Enter add · Ctrl-R remove · ✓ linked in $DEST" \
     --preview="$preview $SKILLS_SRC/{2}/SKILL.md" --preview-window=right,55%,wrap) || exit 0
   key=$(head -n1 <<<"$picked")
@@ -111,10 +111,10 @@ pick() {
 }
 
 DEST=$HOME/.agents/skills
-LINK=$HOME/.claude/skills
+CLAUDE_DEST=$HOME/.claude/skills
 if [[ ${1-} == -l ]]; then
   DEST=$PWD/.agents/skills
-  LINK=$PWD/.claude/skills
+  CLAUDE_DEST=$PWD/.claude/skills
   shift
 fi
 
