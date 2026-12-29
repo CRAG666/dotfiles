@@ -1,6 +1,7 @@
 [Desktop Entry]
 Name=Inaoe
-Exec=zen-browser -P "Inaoe" --no-remote
+Exec=zen-browser -P "Inaoe" --name zen-inaoe --no-remote
+StartupWMClass=zen-inaoe
 Terminal=false
 Type=Application
 Icon=Inaoe

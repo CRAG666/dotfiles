@@ -719,6 +719,8 @@ class Reload(ABC):
         match spec:
             case {"process": str(process), "signal": str(name)}:
                 return SignalReload(process, Signals[name])
+            case {"gsettings": [str(schema), str(key), str(value)]}:
+                return GSettingReload(schema, key, value)
             case {"run": [*run]}:
                 return CommandReload(
                     run=tuple(run),
@@ -731,6 +733,9 @@ class Reload(ABC):
 
     @abstractmethod
     def jobs(self, context: ReloadContext) -> Iterator[Job]: ...
+
+    def is_current(self, mode: Mode) -> bool:
+        return True
 
     def check(self, context: ReloadContext) -> Iterator[Finding]:
         yield from ()
@@ -789,6 +794,48 @@ class CommandReload(Reload):
             yield Finding(
                 Level.WARN, f"{self.program} is not installed: reloading {self.process or self.program} does nothing"
             )
+
+
+@dataclass(frozen=True, slots=True)
+class GSettingReload(Reload):
+    schema: str
+    key: str
+    value: str
+
+    def call(self, action: str, *values: str) -> str:
+        argv = ["gsettings", action, self.schema, self.key, *values]
+        return subprocess.run(argv, check=True, capture_output=True, text=True, timeout=30).stdout.strip().strip("'")
+
+    def expected(self, mode: Mode) -> str:
+        return self.value.format(mode=mode)
+
+    def is_current(self, mode: Mode) -> bool:
+        return shutil.which("gsettings") is None or self.call("get") == self.expected(mode)
+
+    def write(self, mode: Mode) -> None:
+        self.call("set", self.expected(mode))
+        if self.is_current(mode):
+            return
+        # dconf-service skips a value equal to its cached one, even if another bus replaced the file
+        self.call("reset")
+        self.call("set", self.expected(mode))
+        if not self.is_current(mode):
+            raise subprocess.SubprocessError(f"{self.key} is still {self.call('get')}")
+
+    def jobs(self, context: ReloadContext) -> Iterator[Job]:
+        if shutil.which("gsettings"):
+            yield Job(f"gsettings {self.key} {self.expected(context.mode)}", partial(self.write, context.mode))
+
+    def check(self, context: ReloadContext) -> Iterator[Finding]:
+        if shutil.which("gsettings") is None:
+            yield Finding(Level.WARN, f"gsettings is not installed: {self.key} is not set")
+            return
+        expected = self.expected(context.mode)
+        yield Finding.verdict(
+            self.is_current(context.mode),
+            f"{self.key}={expected}",
+            f"{self.key} is not {expected} (run: eyes-theme reapply)",
+        )
 
 
 TARGET_KINDS: Mapping[str, Callable[[Table], Target]] = {
@@ -897,6 +944,7 @@ class Switcher:
             and self.store.file.exists()
             and self.store.read() is mode
             and all(target.is_present() for target in self.manifest.targets)
+            and all(reload.is_current(mode) for reload in self.manifest.reloads)
         )
 
     def apply(self, mode: Mode) -> None:
