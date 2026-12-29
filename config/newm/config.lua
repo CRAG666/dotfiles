@@ -549,9 +549,9 @@ bind("L-f", newm.toggle_fullscreen)
 bind("L-F", newm.toggle_focused_view_floating)
 bind("L-p", newm.pin_focused_view, "left")
 bind("L-P", newm.pin_focused_view, "right")
-bind("L-d", newm.toggle_scratchpad)
-bind("L-D", newm.move_to_scratchpad)
-bind("L-i", toggle_mark)
+bind("L-s", newm.toggle_scratchpad)
+bind("L-S", newm.move_to_scratchpad)
+bind("L-m", toggle_mark)
 
 -- Blocks
 for n = 1, 10 do
@@ -583,7 +583,7 @@ bind("L-semicolon A", newm.jump, "all")
 bind("L-semicolon f", newm.jump, "floating", false)
 bind("L-semicolon F", newm.jump, "floating")
 bind("L-semicolon s", newm.jump, "scratchpad")
-bind("L-semicolon k", jump_to, from_program("com.mitchellh.ghostty"))
+bind("L-semicolon t", jump_to, from_program("com.mitchellh.ghostty"))
 bind("L-semicolon z", jump_to, from_program("zen"))
 bind("L-semicolon c", jump_to, function(window, focused)
 	return focused and window.block == focused.block
