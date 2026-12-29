@@ -80,6 +80,7 @@
       "setWallpaper": ["sh", "-c", "newmctl -q eval \"require('wallpaper').set([=[$1]=])\"", "sh"],
       "nextWallpaper": ["newmctl", "-q", "eval", "require('wallpaper').next()"],
       "caffeine": ["newmctl", "-q", "press_binding", "L-C"],
+      "typing": {"text": "newmctl -q window active type -", "keys": "newmctl -q window active key", "paste": "ctrl+v", "terminalPaste": "ctrl+shift+v", "left": "Left"},
       "commands": [
         {"title": "Overview", "icon": "view-grid", "command": ["newmctl", "toggle_overview"]},
         {"title": "Zoom In", "icon": "zoom-in", "command": ["newmctl", "basic_scale", "-1"]},

@@ -18,6 +18,9 @@ Singleton {
     readonly property string helper: home + "/.config/quickshell/spotlight/helper"
     // Spotlight's window sets it from the size of the screen it opens on
     property real scale: 1
+    // how to type on this desktop, in shell words: `text` reads the standard input,
+    // `keys` takes the others. Spotlight's window sets it from the configuration
+    property var typing
     readonly property var terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "ghostty.dialog"]
 
     // bound from the start: ToplevelManager learns the windows only once first
@@ -27,7 +30,7 @@ Singleton {
     // the paste shortcut for the focused window (terminals take Ctrl+Shift+V),
     // read once Spotlight is hidden (whenHidden) and the window is active again
     function pasteKeys() {
-        return terminals.includes(activeWindow?.appId) ? "wtype -M ctrl -M shift v -m shift -m ctrl" : "wtype -M ctrl v -m ctrl";
+        return `${typing.keys} ${terminals.includes(activeWindow?.appId) ? typing.terminalPaste : typing.paste}`;
     }
 
     // `tokens` come from Search.tokens; `loose` false keeps to exact matches
@@ -81,11 +84,12 @@ Singleton {
     function type(text) {
         const marker = "{cursor}";
         const at = text.indexOf(marker);
-        const command = ["sh", "-c", 'wtype -- "$1"; shift; [ $# -eq 0 ] || wtype "$@"', "sh", text.split(marker).join("")];
         const lefts = at < 0 ? 0 : [...text.slice(at + marker.length).split(marker).join("")].length;
-        for (let step = 0; step < lefts; step++)
-            command.push("-k", "Left");
-        whenHidden(command);
+        let script = `printf %s "$1" | ${typing.text}`;
+        // newmctl takes at most 64 words
+        for (let left = lefts; left > 0; left -= 50)
+            script += `\n${typing.keys} ${Array(Math.min(left, 50)).fill(typing.left).join(" ")}`;
+        whenHidden(["sh", "-c", script, "sh", text.split(marker).join("")]);
     }
 
     // runs `command` once Spotlight is off the screen and the keyboard is back

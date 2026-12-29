@@ -168,7 +168,8 @@ Scope {
         readonly property string clipboardText: clipboardOut.text
         readonly property string selectedText: selectionOut.text
         // what differs between compositors, by the name the session gives itself
-        readonly property var desktop: Object.assign({ commands: [], hiddenViews: [], setWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-s"], nextWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-n"], caffeine: ["sh", "-c", 'if pkill swayidle; then notify-send -t 2000 "Caffeine on"; else swayidle -w & notify-send -t 2000 "Caffeine off"; fi'] }, userConfig.desktops[(Quickshell.env("XDG_CURRENT_DESKTOP") ?? "").split(":")[0]])
+        readonly property var desktop: Object.assign({ commands: [], hiddenViews: [], setWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-s"], nextWallpaper: [Spot.home + "/.config/awww/awwwallpaper.sh", "-n"], caffeine: ["sh", "-c", 'if pkill swayidle; then notify-send -t 2000 "Caffeine on"; else swayidle -w & notify-send -t 2000 "Caffeine off"; fi'], typing: { text: "wtype -", keys: "wtype", paste: "-M ctrl v -m ctrl", terminalPaste: "-M ctrl -M shift v -m shift -m ctrl", left: "-k Left" } }, userConfig.desktops[(Quickshell.env("XDG_CURRENT_DESKTOP") ?? "").split(":")[0]])
+        onDesktopChanged: Spot.typing = desktop.typing
         property var userConfig: ({ desktops: {}, aliases: {}, ai: { model: "", thinking: "" }, chips: [], fallbacks: [], webSearch: "", pomodoro: { focus: 25, break: 5, rounds: 4 }, terminal: [], floatingTerminal: [], browser: [], tools: [], snippets: [], quicklinks: [], aiCommands: [] })
         property string mode: ""   // "" searches everything, else the mode of one of `views`
         property alias search: bar.field

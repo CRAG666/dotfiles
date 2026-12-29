@@ -136,19 +136,20 @@ alias clear fillcmdline_notrail
 " ZEN BROWSER - SIDEBAR / WORKSPACES / FEATURES
 " ============================================================================
 
+" newmctl presses the keys in newm, wtype in any other compositor
 " zt = Toggle Compact Mode (Alt+L)
-bind zt !s wtype -s 30 -M alt -k l
+bind zt !s newmctl -q window active key alt+l 2>/dev/null || wtype -s 30 -M alt -k l
 " zf = Toggle Floating Sidebar (Ctrl+Alt+S)
-bind zf !s wtype -s 30 -M ctrl -M alt -k s
+bind zf !s newmctl -q window active key ctrl+alt+s 2>/dev/null || wtype -s 30 -M ctrl -M alt -k s
 " zb = Toggle Sidebar (Ctrl+Alt+Z)
-bind zb !s wtype -s 30 -M alt -k l
+bind zb !s newmctl -q window active key alt+l 2>/dev/null || wtype -s 30 -M alt -k l
 
 " --- Workspaces ---
 " zn = Forward Workspace (Alt+J) ; zp = Backward Workspace (Alt+K)
-bind zn !s wtype -s 30 -M alt -k j
-bind zp !s wtype -s 30 -M alt -k k
+bind zn !s newmctl -q window active key alt+j 2>/dev/null || wtype -s 30 -M alt -k j
+bind zp !s newmctl -q window active key alt+k 2>/dev/null || wtype -s 30 -M alt -k k
 " zk = Close All Unpinned Tabs (Ctrl+Shift+K)
-bind zk !s wtype -s 30 -M ctrl -M shift -k k
+bind zk !s newmctl -q window active key ctrl+shift+k 2>/dev/null || wtype -s 30 -M ctrl -M shift -k k
 
 " --- Sidebar vertical tabs ---
 " Navigate tabs (J/K rebound to scroll, so we use gj/gk)
@@ -160,24 +161,24 @@ bind <C-S-j> tabmove +1
 
 " --- Split View ---
 " zsv = Toggle Split Vertical (Ctrl+Alt+V)
-bind zsv !s wtype -s 30 -M ctrl -M alt -k v
+bind zsv !s newmctl -q window active key ctrl+alt+v 2>/dev/null || wtype -s 30 -M ctrl -M alt -k v
 " zsh = Toggle Split Horizontal (Ctrl+Alt+H)
-bind zsh !s wtype -s 30 -M ctrl -M alt -k h
+bind zsh !s newmctl -q window active key ctrl+alt+h 2>/dev/null || wtype -s 30 -M ctrl -M alt -k h
 " zsg = Toggle Split Grid (Ctrl+Alt+G)
-bind zsg !s wtype -s 30 -M ctrl -M alt -k g
+bind zsg !s newmctl -q window active key ctrl+alt+g 2>/dev/null || wtype -s 30 -M ctrl -M alt -k g
 " zsn = New Empty Split View (Ctrl+Shift+8 = *)
-bind zsn !s wtype -s 30 -M ctrl -M shift -k 8
+bind zsn !s newmctl -q window active key ctrl+shift+8 2>/dev/null || wtype -s 30 -M ctrl -M shift -k 8
 " zsc = Close Split View (Ctrl+Alt+U)
-bind zsc !s wtype -s 30 -M ctrl -M alt -k u
+bind zsc !s newmctl -q window active key ctrl+alt+u 2>/dev/null || wtype -s 30 -M ctrl -M alt -k u
 
 
 " --- Other Zen Features ---
 " ze = Toggle Pin Tab (Ctrl+Shift+D)
-bind ze !s wtype -s 30 -M ctrl -M shift -k d
+bind ze !s newmctl -q window active key ctrl+shift+d 2>/dev/null || wtype -s 30 -M ctrl -M shift -k d
 " zg = Expand Glance (Ctrl+O)
-bind zg !s wtype -s 30 -M ctrl -k o
+bind zg !s newmctl -q window active key ctrl+o 2>/dev/null || wtype -s 30 -M ctrl -k o
 " zN = New Blank Window (Ctrl+Shift+N)
-bind zN !s wtype -s 30 -M ctrl -M shift -k n
+bind zN !s newmctl -q window active key ctrl+shift+n 2>/dev/null || wtype -s 30 -M ctrl -M shift -k n
 " gp = Push the current tab to the next window
 bind gp tabpush
 

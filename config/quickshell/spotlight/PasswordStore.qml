@@ -17,7 +17,7 @@ sleep 30
 [ "$(wl-paste -n 2>/dev/null)" = "$pw" ] && wl-copy --clear && notify-send -i passwordsafe "Password cleared from the clipboard"`
     readonly property string passType: `
 pw=$(pass show -- "$1") || { notify-send -u critical "pass" "Could not decrypt $1"; exit 1; }
-printf '%s\\n' "$pw" | head -n1 | tr -d '\\n' | wtype -`
+printf '%s\\n' "$pw" | head -n1 | tr -d '\\n' | ${Spot.typing.text}`
 
     function load() {
         entries.load();
