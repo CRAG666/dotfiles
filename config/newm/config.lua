@@ -153,13 +153,39 @@ blocks = {
 }
 jump = { keys = "asdfqwer", font = "SFProText Nerd Font Propo", font_size = 100, color = colors.focused .. "00" }
 
--- Shell: quickshell, idling is up to swayidle
+-- Shell: quickshell
 panels = {
 	lock = { action = lock },
 	launcher = { action = spotlight },
 }
-energy = { idle_times = {} }
 enable_unlock_command = false
+
+-- Screens turn off 5 min after locking. Never on the P53: Sunshine's KMS capture finds no monitor while they are off
+local screens_off = false
+local function power_screens(state)
+	for _, output in ipairs(newm.outputs()) do
+		newm.spawn(("newmctl -q output %s power %s"):format(output.name, state))
+	end
+end
+
+local function on_idle(event)
+	if event == "idle-lock" and hostname ~= "ThinkpadP53" then
+		screens_off = true
+		newm.after(300, function()
+			if screens_off then
+				power_screens("off")
+			end
+		end)
+	elseif event == "active" and screens_off then
+		screens_off = false
+		power_screens("on")
+	end
+end
+energy = {
+	idle_times = { math.huge, 600, 1800 }, -- Never dim, lock, suspend
+	suspend_command = "grep -q 0 /sys/class/power_supply/AC/online && systemctl suspend",
+	idle_callback = on_idle,
+}
 
 -- Neither dim, lock nor suspend with something fullscreen, or with caffeine
 local caffeine = false
@@ -185,7 +211,6 @@ on_startup = function()
 	wallpaper.start()
 	newm.spawn(spotlight .. " start")
 	newm.spawn("quickshell -n -d -p " .. home .. "/.config/quickshell/lock.qml")
-	newm.spawn("swayidle -w")
 	newm.spawn("rfkill block bluetooth")
 	if hostname == "ThinkpadP53" then
 		newm.spawn("systemctl --user start podman.socket")

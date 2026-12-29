@@ -79,6 +79,7 @@
       "hiddenViews": ["spaces"],
       "setWallpaper": ["sh", "-c", "newmctl -q eval \"require('wallpaper').set([=[$1]=])\"", "sh"],
       "nextWallpaper": ["newmctl", "-q", "eval", "require('wallpaper').next()"],
+      "caffeine": ["newmctl", "-q", "press_binding", "L-C"],
       "commands": [
         {"title": "Overview", "icon": "view-grid", "command": ["newmctl", "toggle_overview"]},
         {"title": "Zoom In", "icon": "zoom-in", "command": ["newmctl", "basic_scale", "-1"]},

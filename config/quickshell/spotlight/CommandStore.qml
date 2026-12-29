@@ -23,7 +23,7 @@ Scope {
         { title: "Log Out", icon: "system-log-out", command: ["scrollmsg", "exit"], confirm: true },
         { title: "Toggle Dark Mode", icon: "weather-clear-night", command: ["eyes-theme", "toggle"] },
         { title: "Next Wallpaper", icon: "preferences-desktop-wallpaper", command: host.desktop.nextWallpaper },
-        { title: "Toggle Caffeine", icon: "caffeine", command: ["sh", "-c", 'if pkill swayidle; then notify-send -t 2000 "Caffeine on"; else swayidle -w & notify-send -t 2000 "Caffeine off"; fi'] },
+        { title: "Toggle Caffeine", icon: "caffeine", command: host.desktop.caffeine },
         { title: "Screenshot Area", icon: "applets-screenshooter", command: ["sh", "-c", 'grim -g "$(slurp -d)" - | swappy -f -'], offScreen: true },
         // tesseract reads the area in every language it has data for
         { title: "Copy Text from Screen", icon: "edit-copy", words: "ocr live text recognize", command: ["sh", "-c", 'area=$(slurp -d) || exit 0; text=$(grim -g "$area" - | tesseract stdin stdout -l "$(tesseract --list-langs 2> /dev/null | tail -n +2 | grep -vx osd | paste -sd+)" 2> /dev/null | tr -d "\\f"); if [ -n "$(printf %s "$text" | tr -d "[:space:]")" ]; then printf %s "$text" | wl-copy --type text/plain; notify-send -t 3000 -i edit-copy "Text copied" "$(printf %s "$text" | head -c 200)"; else notify-send -t 3000 -i edit-copy "No text found"; fi'], offScreen: true },
