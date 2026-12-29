@@ -360,6 +360,10 @@ local function set_layout(new)
 	arrange()
 end
 
+local function set_grid(rows)
+	set_layout(grid(rows))
+end
+
 -- Windows wanting attention get it
 newm.on("window_urgent", newm.focus_view)
 
@@ -499,21 +503,28 @@ local function jump_to(matches)
 	newm.jump(windows)
 end
 
-local function from_program(name)
-	return function(window)
+local function jump_to_program(name)
+	jump_to(function(window)
 		return window.app_id == name
-	end
+	end)
 end
 
-local function first_of_each_block()
+local function jump_in_block()
+	jump_to(function(window, focused)
+		return focused and window.block == focused.block
+	end)
+end
+
+-- The first window of each
+local function jump_to_block()
 	local seen = {}
-	return function(window)
+	jump_to(function(window)
 		local first = window.block and not seen[window.block]
 		if first then
 			seen[window.block] = true
 		end
 		return first
-	end
+	end)
 end
 
 local function toggle_mark()
@@ -535,14 +546,8 @@ end
 
 -- Keys: L is Super, C Ctrl, A Alt, S or a capital letter Shift. "L-y m" is Super+y, then m
 key_bindings = {}
-local function bind(keys, action, ...)
-	local arguments = table.pack(...)
-	table.insert(key_bindings, {
-		keys,
-		function()
-			action(table.unpack(arguments))
-		end,
-	})
+local function bind(...)
+	table.insert(key_bindings, { ... })
 end
 local function run(keys, command)
 	bind(keys, newm.spawn, command)
@@ -596,10 +601,10 @@ end
 
 -- Layouts
 for rows = 2, 5 do
-	bind("L-y " .. rows, set_layout, grid(rows))
+	bind("L-y " .. rows, set_grid, rows)
 end
 bind("L-y m", set_layout, main)
-bind("L-y o", set_layout, nil)
+bind("L-y o", set_layout)
 bind("L-y r", arrange)
 
 -- Jump
@@ -611,14 +616,10 @@ bind("L-semicolon A", newm.jump, "all")
 bind("L-semicolon f", newm.jump, "floating", false)
 bind("L-semicolon F", newm.jump, "floating")
 bind("L-semicolon s", newm.jump, "scratchpad")
-bind("L-semicolon t", jump_to, from_program("com.mitchellh.ghostty"))
-bind("L-semicolon z", jump_to, from_program("zen"))
-bind("L-semicolon c", jump_to, function(window, focused)
-	return focused and window.block == focused.block
-end)
-bind("L-semicolon w", function()
-	jump_to(first_of_each_block())
-end)
+bind("L-semicolon t", jump_to_program, "com.mitchellh.ghostty")
+bind("L-semicolon z", jump_to_program, "zen")
+bind("L-semicolon c", jump_in_block)
+bind("L-semicolon w", jump_to_block)
 
 -- Programs
 run("L-Return", term)
