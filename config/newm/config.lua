@@ -605,7 +605,7 @@ bind("L-y r", arrange)
 -- Jump
 bind("L-semicolon j", newm.jump)
 bind("L-semicolon semicolon", newm.jump, "tiled")
-bind("L-semicolon colon", newm.jump, "tiled", false)
+bind("L-semicolon S-semicolon", newm.jump, "tiled", false)
 bind("L-semicolon a", newm.jump, "all", false)
 bind("L-semicolon A", newm.jump, "all")
 bind("L-semicolon f", newm.jump, "floating", false)
