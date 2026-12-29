@@ -10,7 +10,7 @@ import qs
 // a rounded square low in the middle of the screen, a large glyph and sixteen
 // segments. Volume and the microphone come straight from PipeWire, so any
 // change shows it (the keys, a mixer or an app); plugging or unplugging the
-// charger shows the charge, from UPower; brightness.sh reports the level it
+// charger shows the charge, from UPower; newm's brightness.lua reports the level it
 // sets as "brightness 40" lines on a fifo. The surface stays mapped,
 // hidden in the background layer, because a fresh one costs ~40 ms before its
 // first frame.

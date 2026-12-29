@@ -3,8 +3,8 @@ import Quickshell.Io
 import QtQuick
 import "js/search.js" as Search
 
-// Open windows from scroll's tree or newm's list, each with a snapshot: grim -T captures a
-// toplevel through ext-image-copy-capture (off-screen ones too), all in
+// Open windows from newm's list, each with a snapshot: grim -T captures a toplevel
+// through ext-image-copy-capture (off-screen ones too), all in
 // parallel, once per opening. It saves the full size as JPEG and Image scales
 // it while decoding: grim's own -s 0.35 took ~420 of the ~470 ms a window
 // cost, a full JPEG ~50. `capturing` ("all", "marked" or "") says which
@@ -95,22 +95,7 @@ Scope {
         Qt.callLater(grabber.next);
     }
 
-    // the windows are pushed onto `found` as the tree is walked, once each;
     // `size` is the window's in pixels of its output, which its snapshot has
-    function windowsIn(node, workspace, scale, found = []) {
-        const here = node.type === "workspace" ? node.name : workspace;
-        const factor = node.type === "output" ? node.scale ?? 1 : scale;
-        const children = (node.nodes ?? []).concat(node.floating_nodes ?? []);
-        if (!children.length && node.pid > 0) {
-            const rect = node.window_rect ?? node.rect;
-            found.push({ id: node.id, ident: node.foreign_toplevel_identifier ?? "", title: node.name ?? "", appId: node.app_id ?? node.window_properties?.class ?? "", workspace: here, marks: node.marks ?? [], focused: node.focused, pid: node.pid, size: Math.round(rect.width * factor) + "x" + Math.round(rect.height * factor) });
-        }
-        for (let index = 0; index < children.length; index++)
-            windowsIn(children[index], here, factor, found);
-        return found;
-    }
-
-    // [windows, outputs] of newm, which have no tree
     function windowsOf([windows, outputs]) {
         const scales = Object.create(null);
         for (let index = 0; index < outputs.length; index++)
@@ -122,10 +107,7 @@ Scope {
     }
 
     function parse(output) {
-        if (!output.trim())
-            return [];
-        const found = JSON.parse(output);
-        return Array.isArray(found) ? windowsOf(found) : windowsIn(found, "", 1);
+        return output.trim() ? windowsOf(JSON.parse(output)) : [];
     }
 
     // the windows as items, their icon looked up and the text they are found

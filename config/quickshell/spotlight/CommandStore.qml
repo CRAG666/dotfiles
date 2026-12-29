@@ -5,7 +5,7 @@ import "js/search.js" as Search
 import qs
 
 // Commands: power, dark mode, wallpaper, caffeine, screenshots and window
-// management, those only one compositor has from spotlight.json's `desktops`;
+// management, the compositor's from spotlight.json's `desktop`;
 // the terminal tools (XF86Tools opens them as the "tools" view);
 // play / pause / next for the active player; and an entry per view with its
 // alias. Commands marked `confirm` need a second Enter.

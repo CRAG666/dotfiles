@@ -1,6 +1,6 @@
 #!/bin/sh
 # Lock the session and return only once the compositor confirms it, so
-# swayidle's before-sleep never suspends with the desktop still on screen.
+# suspending after it never happens with the desktop still on screen.
 # lock.qml stays resident: the first lock starts it and locks it over IPC, the
 # next ones write to its fifo (a no-op while locked). It touches $flag when
 # secure and removes it on unlock.

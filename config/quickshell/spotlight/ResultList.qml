@@ -45,7 +45,7 @@ Item {
                 width: pillText.implicitWidth + Spot.px(22)
                 height: Spot.px(26)
                 radius: height / 2
-                color: active ? host.viewTone : Theme.fill
+                color: active ? host.viewTone : Theme.sheetFill
 
                 Label {
                     id: pillText
@@ -278,7 +278,7 @@ Item {
                 sourceComponent: Rectangle {
                     height: Spot.px(110)
                     radius: Spot.px(10)
-                    color: row.isCurrent ? Theme.selection : Theme.fill
+                    color: row.isCurrent ? Theme.selection : Theme.sheetFill
 
                     Label {
                         x: Spot.px(16)

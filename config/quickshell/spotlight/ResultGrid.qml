@@ -129,7 +129,7 @@ Item {
                         width: root.cell
                         height: root.cell
                         radius: Spot.px(10)
-                        color: cellMouse.containsMouse ? Theme.hairline : Theme.fill
+                        color: cellMouse.containsMouse ? Theme.hairline : Theme.sheetFill
                         border.width: isCurrent ? Spot.px(2) : 0
                         border.color: Theme.ink
 

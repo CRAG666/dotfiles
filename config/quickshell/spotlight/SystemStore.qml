@@ -8,14 +8,13 @@ import "js/search.js" as Search
 // Quick system toggles: Wi-Fi and Bluetooth (rfkill), the default audio output
 // and input, muting the microphone (PipeWire, through osd/vol so the mic-mute
 // LED follows) and the brightness of the laptop and external screens
-// (brightness.sh), and the output volume. "brightness 40" or "volume 40" sets
+// (newm's brightness.lua), and the output volume. "brightness 40" or "volume 40" sets
 // 40% at once; "Set Brightness" or "Set Volume" asks. The power profile
 // (power-profiles-daemon, through UPower) and the night light: wlsunset warms
 // the screens to 5500 K from 21:00 to 07:30 (Automatic) or all the time (On).
 Scope {
     id: root
     property var host
-    readonly property string brightnessScript: Spot.home + "/.config/scroll/brightness.sh"
     readonly property var radios: [
         { type: "wlan", title: "Wi-Fi", words: "wifi wireless network internet", icon: "network-wireless-secure-signal-excellent" },
         { type: "bluetooth", title: "Bluetooth", words: "bt", icon: "bluetooth" }
@@ -121,7 +120,7 @@ Scope {
     }
 
     function setBrightness(level) {
-        Quickshell.execDetached([brightnessScript, "init", String(level)]);
+        Quickshell.execDetached(["newmctl", "-q", "eval", `require('brightness').set(${level})`]);
     }
 
     function describe(item) {

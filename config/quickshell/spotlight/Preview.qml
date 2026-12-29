@@ -120,7 +120,7 @@ Item {
                 height: body.implicitHeight + 2 * inset
                 visible: !!preview.info?.body
                 radius: Spot.px(10)
-                color: preview.info?.document ? "transparent" : Theme.fill
+                color: preview.info?.document ? "transparent" : Theme.sheetFill
 
                 Label {
                     id: body

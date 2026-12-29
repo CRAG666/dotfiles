@@ -7,8 +7,7 @@ import "js/search.js" as Search
 // Wallpapers in ~/Pictures/wallpaperCicle, each with a square thumbnail cached
 // as <md5 of the path>.sqre and a 960x720 preview, both JPEG (Qt reads no
 // WebP here) and made once from one decode. The current one comes first;
-// Enter applies one through awwwallpaper.sh, or the
-// `setWallpaper` of the compositor in spotlight.json.
+// Enter applies one through spotlight.json's `setWallpaper`.
 Scope {
     id: root
     property var host

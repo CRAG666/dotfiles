@@ -85,16 +85,20 @@ end
 
 local brightness = {}
 
--- To the next of 16 steps
-function brightness.change(delta)
-	local step = delta > 0 and (level * STEPS + 8) // 100 or -((8 - level * STEPS) // 100)
-	step = math.max(0, math.min(STEPS, step + delta))
-	level = (step * 100 + 8) // STEPS
+function brightness.set(percent)
+	level = math.max(0, math.min(100, percent))
 	local file = assert(io.open(state, "w"))
 	file:write(level, "\n")
 	file:close()
 	show()
 	apply()
+end
+
+-- To the next of 16 steps
+function brightness.change(delta)
+	local step = delta > 0 and (level * STEPS + 8) // 100 or -((8 - level * STEPS) // 100)
+	step = math.max(0, math.min(STEPS, step + delta))
+	brightness.set((step * 100 + 8) // STEPS)
 end
 
 -- Monitors do not answer right after they have been plugged in

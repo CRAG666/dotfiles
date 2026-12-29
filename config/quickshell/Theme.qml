@@ -4,8 +4,8 @@ import Quickshell.Io
 import QtQuick
 
 // eyes palette + fonts. Each widget zone (date / player / system) gets its own
-// light/dark variant, chosen from the wallpaper brightness behind it. The awww
-// wallpaper scripts write `date=`/`player=`/`system=` (light|dark) into
+// light/dark variant, chosen from the wallpaper brightness behind it. newm's
+// wallpaper.lua writes `date=`/`player=`/`system=` (light|dark) into
 // theme.state, which FileView watches live, plus `strip=`: the mean colours of
 // the wallpaper's left edge, top to bottom, behind the gauges, `wall=`: the
 // image wall.set points to, and `thumb=`: a small copy of it (see Wallpaper).
@@ -160,6 +160,9 @@ Singleton {
     readonly property color ink: eyes.fg0
     readonly property color inkSoft: eyesDark ? eyes.fg2 : eyes.gray2
     readonly property color glass: Qt.alpha(eyes.bg3, 0.9)
+    // Spotlight's, as the terminals: bg0, as translucent as newm draws them
+    readonly property color sheet: Qt.alpha(eyes.bg0, 0.88)
+    readonly property color sheetFill: eyesDark ? eyes.bg4 : Qt.alpha(eyes.bg4, 0.5)
     readonly property color border: eyes.bg5
     readonly property color hairline: eyes.bg4
     readonly property color fill: eyesDark ? eyes.bg4 : eyes.bg1

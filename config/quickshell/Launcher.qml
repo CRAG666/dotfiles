@@ -4,8 +4,8 @@ import QtQuick
 import QtQuick.Effects
 import qs.spotlight as Spotlight
 
-// Fullscreen app launcher (rofi `launcher`): the wallpaper blurs in like the
-// lock, with a search pill over an 8×4 grid of apps. Arrows/Tab move, Enter or
+// Fullscreen app launcher (rofi `launcher`): the desktop, dimmed and blurred by
+// the compositor, with a search pill over an 8×4 grid of apps. Arrows/Tab move, Enter or
 // click launches; Esc or a click on empty space closes. It stays resident and
 // hidden, as Spotlight does, so opening only grows a ready window:
 // `spotlight.sh launcher` toggles it.
@@ -93,6 +93,7 @@ FocusedPanel {
     WlrLayershell.namespace: "qs-launcher"
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: shown ? null : noInput
+    BackgroundEffect.blurRegion: shown ? blurred : null
     exclusionMode: ExclusionMode.Ignore
     anchors {
         top: true
@@ -137,11 +138,9 @@ FocusedPanel {
         id: noInput
     }
 
-    WallBlur {
-        width: win.screen.width
-        height: win.screen.height
-        visible: win.shown
-        blurred: win.shown
+    Region {
+        id: blurred
+        item: win.contentItem
     }
 
     MouseArea {
@@ -169,6 +168,11 @@ FocusedPanel {
             to: "shown"
             NumberAnimation { property: "opacity"; duration: 350; easing.type: Easing.OutCubic }
             NumberAnimation { property: "scale"; duration: 450; easing.type: Easing.OutCubic }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.5)
         }
 
         Rectangle {

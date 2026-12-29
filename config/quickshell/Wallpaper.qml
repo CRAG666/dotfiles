@@ -2,18 +2,18 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// The current awww wallpaper (wall.set symlink) and a pastel tint lifted from
+// newm's current wallpaper (wall.set symlink) and a pastel tint lifted from
 // its most saturated colour, so the lock and launchers match any wallpaper,
 // and the desktop gauges' colours from its hues and the colour behind each.
 // The link's url never changes when wall.set is repointed, so the image is
-// loaded from the link's target, which awwwallpaper.sh writes into theme.state
+// loaded from the link's target, which newm's wallpaper.lua writes into theme.state
 // after each change (the link itself until it has): it reloads only when the
 // link points elsewhere, and the image cache never holds one image under
 // another's url. The colours come from the small copy it writes there too,
 // instead of two more decodes of the image.
 Singleton {
     id: root
-    readonly property string link: Quickshell.env("HOME") + "/.config/awww/wall.set"
+    readonly property string link: Quickshell.env("HOME") + "/.config/newm/wall.set"
     readonly property string source: "file://" + (Theme.wall ? Theme.wall.split("/").map(encodeURIComponent).join("/") : link)
     readonly property string colorSource: Theme.thumb ? "file://" + Theme.thumb + "?" + encodeURIComponent(Theme.wall) : source
 
