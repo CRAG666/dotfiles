@@ -21,6 +21,7 @@ alias vima = nvim ~/.config/nvim/lua/core/autocmds.lua
 alias viml = nvim ~/.config/nvim/lua/core/lsp.lua
 alias hyprc = nvim ~/.config/hypr/hyprland.conf
 alias scrollc = nvim ~/.config/scroll/config
+alias newmc = nvim ~/.config/newm/config.lua
 alias keydc = nvim $"($env.DOT_DIR)/etc/keyd/default.conf"
 alias zshc = nvim ~/.zshrc
 alias zshf = nvim ~/.zshfunc

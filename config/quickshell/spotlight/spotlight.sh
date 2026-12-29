@@ -5,7 +5,8 @@
 # resident and hidden between uses: a toggle is one line written to Spotlight's
 # fifo (qs ipc when nothing reads the fifo), and the first one starts the shell
 # ("start" only starts it, at login). "mark-add" asks for a mark for the focused
-# window (scroll's lua/toggle_mark.lua, on $mod+i).
+# window (scroll's lua/toggle_mark.lua, on $mod+i), "block-name" for a name for
+# its block (newm, on $mod+r).
 # Compositor keybindings run with a bare PATH, so pi, jq and eyes-theme are put
 # back on it for the resident instance, and nvim for the terminals it opens.
 # mise's shims go after the system's: python3 through its shim starts in 53 ms,

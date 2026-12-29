@@ -120,7 +120,7 @@ if on_l14 then
 end
 
 -- Appearance
-background = { path = wallpaper.path, anim = false, transition = "grow" }
+background = { path = wallpaper.path, depth = 1, transition = "grow" }
 corner_radius = 0
 anim_time = 0.5
 anim_curve = "jelly"
@@ -131,13 +131,15 @@ view = {
 	ssd = { enabled = false },
 	shadow = { enabled = true, size = 14, offset = { 0, 4 }, color = "#00000090" },
 }
+local border = { colors.focused .. "ff", colors.second .. "ff" }
+local root_border = { "#ff2d2dff", "#ff8a00ff" }
 focus = {
 	width = 3,
 	distance = 3,
-	color = colors.focused .. "ff",
+	color = border[1],
 	gradient = {
-		primary = colors.focused .. "ff",
-		secondary = colors.second .. "ff",
+		primary = border[1],
+		secondary = border[2],
 		angle = 45,
 		loop = true,
 		loop_time = 6,
@@ -169,7 +171,6 @@ local function update_idle()
 	newm.inhibit_idle(caffeine or fullscreen)
 end
 newm.on("fullscreen", update_idle)
-on_reconfigure = update_idle
 
 local function toggle_caffeine()
 	caffeine = not caffeine
@@ -345,6 +346,78 @@ if on_l14 then
 	end)
 end
 
+-- The border of a terminal is red while it runs something as root, or has a shell of root
+local root_commands = { sudo = true, doas = true, su = true, run0 = true, pkexec = true }
+local current_border = border
+
+-- Titles are those of nushell, "folder> program", and of the bash of root, "root@host:folder"
+local function is_root(window)
+	return window.app_id:find("ghostty", 1, true)
+		and (window.title:find("^root@") or root_commands[window.title:match("> (%S+)$")])
+end
+
+local function update_border(window)
+	local wanted = is_root(window) and root_border or border
+	if window.focused and wanted ~= current_border then
+		current_border = wanted
+		newm.set({ focus = { color = wanted[1], gradient = { primary = wanted[1], secondary = wanted[2] } } })
+	end
+end
+newm.on("window_focus", update_border)
+newm.on("window_title", update_border)
+
+on_reconfigure = function()
+	update_idle()
+	local focused = newm.find_focused_view()
+	if focused then
+		update_border(focused)
+	end
+end
+
+-- Projects: Super+a and the letter opens one in a block of its own, or goes to it
+local projects = {
+	n = { name = "newm", path = home .. "/Git/newm", url = "https://github.com/CRAG666/newm-next-lua" },
+	d = { name = "dotfiles", path = home .. "/Git/dotfiles", url = "https://github.com/CRAG666/dotfiles" },
+}
+
+local function open_window(command)
+	local known = {}
+	for _, window in ipairs(newm.views()) do
+		known[window.id] = true
+	end
+	newm.spawn(command)
+	for _ = 1, 100 do
+		newm.sleep(0.1)
+		for _, window in ipairs(newm.views()) do
+			if not known[window.id] then
+				return window
+			end
+		end
+	end
+end
+
+local function open_project(project)
+	for _, window in ipairs(newm.views()) do
+		if window.block_name == project.name then
+			return newm.focus_view(window)
+		end
+	end
+	local terminal = ("%s --working-directory='%s'"):format(term, project.path)
+	local editor = open_window(("%s --title=nvim -e %s/.local/share/bob/nvim-bin/nvim ."):format(terminal, home))
+	if not editor then
+		return newm.spawn(("notify-send 'No window for %s'"):format(project.name))
+	end
+	newm.focus_view(editor)
+	newm.sleep(anim_time + 0.1)
+	newm.group_focused_view()
+	newm.sleep(anim_time + 0.1)
+	newm.name_block(project.name)
+	-- Windows opened from within a block belong to it
+	open_window(terminal)
+	open_window(("zen-browser --new-window '%s'"):format(project.url))
+	newm.focus_view(editor)
+end
+
 -- What the keys do
 
 -- Only blocks with a name have a title. Until there is a better one (newmctl name-block) it is the program
@@ -359,6 +432,15 @@ end
 local function change_block(action, ...)
 	action(...)
 	newm.after(anim_time + 0.1, name_new_block)
+end
+
+local function rename_block()
+	local focused = newm.find_focused_view()
+	if focused and focused.block then
+		newm.spawn(spotlight .. " block-name")
+	else
+		newm.spawn("notify-send -t 2000 'Not in a block' 'Super+g makes one'")
+	end
 end
 
 -- The window used in block n, or its first one. Once more goes back to the block before
@@ -479,6 +561,10 @@ bind("L-w", newm.go_to_next_block, -1)
 bind("L-e", newm.go_to_next_block, 1)
 bind("L-g", change_block, newm.group_focused_view)
 bind("L-G", newm.dissolve_focused_block)
+bind("L-r", rename_block)
+for key, project in pairs(projects) do
+	bind("L-a " .. key, open_project, project)
+end
 
 -- Layouts
 for rows = 2, 5 do

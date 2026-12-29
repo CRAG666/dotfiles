@@ -255,7 +255,8 @@ Scope {
         IpcHandler {
             target: "spotlight"
 
-            // `mode`: a view, "mark-add" (ask for a mark for the focused window) or ""
+            // `mode`: a view, "mark-add" (ask for a mark for the focused window),
+            // "block-name" (ask for a name for its block, newm) or ""
             function toggle(mode: string): void {
                 win.toggle(mode);
             }
@@ -316,6 +317,9 @@ Scope {
             if (requested === "mark-add") {
                 mode = "";
                 marks.promptAdd();
+            } else if (requested === "block-name") {
+                mode = "";
+                blockForm();
             } else if (target === mode) {
                 // the view closed last, whose rows were kept: it loads again as
                 // onModeChanged would, and the list starts at its top
@@ -399,6 +403,19 @@ Scope {
                     aliases.set(alias, target);
                     notify(`Type “${alias}” to get ${target.title}`);
                     return false;
+                }
+            });
+        }
+
+        // Super+r in newm
+        function blockForm() {
+            openForm({
+                title: "Name Block",
+                closeOnCancel: true,
+                fields: [{ key: "name", label: "Name of the block", value: "" }],
+                submit: values => {
+                    Quickshell.execDetached(["newmctl", "name-block", values.name]);
+                    return true;
                 }
             });
         }
