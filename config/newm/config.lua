@@ -529,6 +529,9 @@ for key, direction in pairs({ h = { -1, 0 }, j = { 0, 1 }, k = { 0, -1 }, l = { 
 	bind("L-S-" .. key, newm.move_focused_view, table.unpack(direction))
 	bind("L-C-" .. key, change_block, newm.resize_focused_view, table.unpack(direction))
 end
+for key, direction in pairs({ u = { -1, -1 }, i = { 1, -1 }, n = { -1, 1 }, m = { 1, 1 } }) do
+	bind("L-" .. key, newm.move, table.unpack(direction))
+end
 
 -- Outputs: go to it, take the window along
 bind("L-A-h", newm.move_workspace, -1)
@@ -551,7 +554,7 @@ bind("L-p", newm.pin_focused_view, "left")
 bind("L-P", newm.pin_focused_view, "right")
 bind("L-s", newm.toggle_scratchpad)
 bind("L-S", newm.move_to_scratchpad)
-bind("L-m", toggle_mark)
+bind("L-M", toggle_mark)
 
 -- Blocks
 for n = 1, 10 do
@@ -612,7 +615,7 @@ for keys, mode in pairs({
 	XF86Launch8 = "wifi",
 	XF86Launch9 = "bluetooth",
 	["L-c"] = "passwords",
-	["L-n"] = "notes",
+	["L-A-n"] = "notes",
 	["L-A-w"] = "wallpapers",
 }) do
 	run(keys, spotlight .. " " .. mode)
