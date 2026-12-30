@@ -9,27 +9,27 @@ for cmd in curl jq; do
 done
 
 ID="${1:?Usage: ./paper.sh <DOI_URL or OpenAlex_ID>}"
-MAILTO="${PAPER_SEARCH_MAILTO:-openalex-skill@example.com}"
 
 # If it looks like an OpenAlex ID (starts with W or https://openalex.org)
 if [[ "$ID" =~ ^W[0-9] ]]; then
-  URL="https://api.openalex.org/works/${ID}?mailto=${MAILTO}"
+  URL="https://api.openalex.org/works/${ID}"
 elif [[ "$ID" =~ ^https://openalex.org ]]; then
-  URL="https://api.openalex.org/works/${ID##*/}?mailto=${MAILTO}"
+  URL="https://api.openalex.org/works/${ID##*/}"
 else
   # Assume DOI or DOI URL
   # If full DOI URL, strip prefix
   if [[ "$ID" =~ ^https://doi.org/ ]]; then
     DOI_PATH="${ID#https://doi.org/}"
     ENCODED=$(jq -rn --arg q "$DOI_PATH" '$q | @uri')
-    URL="https://api.openalex.org/works/https://doi.org/${ENCODED}?mailto=${MAILTO}"
+    URL="https://api.openalex.org/works/https://doi.org/${ENCODED}"
   else
     ENCODED=$(jq -rn --arg q "$ID" '$q | @uri')
-    URL="https://api.openalex.org/works/doi:${ENCODED}?mailto=${MAILTO}"
+    URL="https://api.openalex.org/works/doi:${ENCODED}"
   fi
 fi
 
-curl -s "$URL" | jq -r '
+curl -sS ${OPENALEX_API_KEY:+-H "Authorization: Bearer $OPENALEX_API_KEY"} "$URL" | jq -r '
+  (select(.error) | "error: \(.message)\n" | halt_error(1)),
   "\(.title)\n",
   "Year:       \(.publication_year)",
   "Citations:  \(.cited_by_count)",
@@ -44,8 +44,11 @@ curl -s "$URL" | jq -r '
     "  - \(.author.display_name) (\(.institutions[:1] | map(.display_name) | join(", ")))"
   ),
   "",
-  "Concepts:",
-  (.concepts[:8][] | "  - \(.display_name) (score: \(.score))"),
+  "Topics:",
+  (.topics[]? | "  - \(.display_name)"),
+  "",
+  "Keywords:",
+  (.keywords[]? | "  - \(.display_name)"),
   "",
   (if .abstract_inverted_index then
     "Abstract:\n\([.abstract_inverted_index | to_entries[] | .key as $w | .value[] | {pos: ., word: $w}] | sort_by(.pos) | [.[].word] | join(" "))"
@@ -54,5 +57,5 @@ curl -s "$URL" | jq -r '
   end),
   "",
   "Related works:",
-  (.related_works[:5][] | "  \(.)")
+  (.related_works[] | "  \(.)")
 '

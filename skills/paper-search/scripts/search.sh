@@ -13,7 +13,10 @@ QUERY="${1:?Usage: ./search.sh \"query\" [limit] [sort] [page]}"
 LIMIT="${2:-10}"
 SORT_KEY="${3:-relevance}"
 PAGE="${4:-1}"
-MAILTO="${PAPER_SEARCH_MAILTO:-paper-search@example.com}"
+
+# Full-text matches are only usable when ranked by relevance.
+SCOPE="search.title_and_abstract"
+[[ "$SORT_KEY" == "relevance" ]] && SCOPE="search"
 
 case "$SORT_KEY" in
   relevance) SORT="relevance_score:desc" ;;
@@ -24,11 +27,12 @@ esac
 
 ENCODED=$(jq -rn --arg q "$QUERY" '$q | @uri')
 
-URL="https://api.openalex.org/works?search=${ENCODED}&per_page=${LIMIT}&page=${PAGE}&sort=${SORT}&mailto=${MAILTO}"
+URL="https://api.openalex.org/works?${SCOPE}=${ENCODED}&per_page=${LIMIT}&page=${PAGE}&sort=${SORT}"
 
 OFFSET=$(( (PAGE - 1) * LIMIT ))
 
-curl -s "$URL" | jq -r --argjson offset "$OFFSET" '
+curl -sS ${OPENALEX_API_KEY:+-H "Authorization: Bearer $OPENALEX_API_KEY"} "$URL" | jq -r --argjson offset "$OFFSET" '
+  (select(.error) | "error: \(.message)\n" | halt_error(1)),
   "Total results: \(.meta.count // "?") | Page \(.meta.page // "?")/\(((.meta.count // 0) / (.meta.per_page // 1) | ceil)) | Showing \(.meta.per_page // "?") per page\n",
   (.results // [] | to_entries[] |
     "\(.key + 1 + $offset). [\(.value.cited_by_count) cites] (\(.value.publication_year)) \(.value.title)",
