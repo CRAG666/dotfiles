@@ -1,4 +1,4 @@
 {
   "runtime.version": "Lua 5.4",
-  "workspace.library": ["~/Git/newm/newm-next-lua/types"]
+  "workspace.library": ["/usr/share/newm-lua/types"]
 }
