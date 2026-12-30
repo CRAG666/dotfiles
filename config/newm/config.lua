@@ -368,7 +368,8 @@ local function open_phd()
 	end
 	local final_path = on_l14 and "PhD" or "Postgraduate_studies/PhD"
 	local terminal = term .. " --working-directory=" .. utils.quote(home .. "/Documents/" .. final_path)
-	local editor = utils.open_window(("%s --title=nvim -e %s/.local/share/bob/nvim-bin/nvim ."):format(terminal, home))
+	-- Through zsh, which sets PATH: newm has the bare one of greetd
+	local editor = utils.open_window(terminal .. " --title=nvim -e zsh -ic 'exec nvim .'")
 	if not editor then
 		return utils.notify("No window for " .. project_name)
 	end
