@@ -151,6 +151,7 @@ Scope {
 
         WallBlur {
             id: wallBlur
+            detail: 0.25
             anchors.fill: parent
             visible: false
         }

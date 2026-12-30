@@ -14,8 +14,7 @@ if read -r pid 2> /dev/null < "$fifo.pid" && read -r name 2> /dev/null < "/proc/
     printf 'lock\n' > "$fifo"
 else
     rm -f "$flag"
-    # quickshell, not qs, which ananicy renices to 10 (see spotlight/spotlight.sh)
-    quickshell -n -d -p "$config"
+    "$HOME/.config/quickshell/start.sh" -p "$config"
     for _ in $(seq 250); do
         quickshell ipc -p "$config" call lock lock > /dev/null 2>&1 && break
         sleep 0.02

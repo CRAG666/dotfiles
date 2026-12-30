@@ -213,7 +213,7 @@ on_startup = function()
 	newm.spawn("wl-paste --type image --watch cliphist store")
 	wallpaper.start()
 	newm.spawn(spotlight .. " start")
-	newm.spawn("quickshell -n -d -p " .. quickshell .. "/lock.qml")
+	newm.spawn(quickshell .. "/start.sh -p " .. quickshell .. "/lock.qml")
 	newm.spawn("rfkill block bluetooth")
 	if on_p53 then
 		newm.spawn("systemctl --user start podman.socket")

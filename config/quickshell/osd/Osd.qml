@@ -131,6 +131,7 @@ Scope {
         // horizontally and bottomGap above the screen's bottom edge
         WallBlur {
             id: wallBlur
+            detail: 0.25
             visible: false
             x: -Math.round((win.screen.width - win.width) / 2)
             y: win.height + win.bottomGap - win.screen.height

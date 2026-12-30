@@ -11,8 +11,6 @@
 # back on it for the resident instance, and nvim for the terminals it opens.
 # mise's shims go after the system's: python3 through its shim starts in 53 ms,
 # /usr/bin/python3 in 13.
-# It runs as `quickshell`, not `qs`: CachyOS's ananicy rules renice `qs` to 10
-# like a background service, and every key press would wait behind real work.
 fifo="${XDG_RUNTIME_DIR:-/tmp}/spotlight.fifo"
 mode="${1:-}"
 
@@ -28,7 +26,7 @@ fi
 
 mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/spotlight"
 export PATH="$HOME/.local/bin:$HOME/.local/share/bob/nvim-bin:$PATH:$HOME/.local/share/mise/shims"
-quickshell -n -d > /dev/null 2>&1
+"$HOME/.config/quickshell/start.sh" > /dev/null 2>&1
 [ "$mode" = start ] && exit 0
 for _ in $(seq 50); do
     qs ipc call spotlight toggle "$mode" > /dev/null 2>&1 && exit 0

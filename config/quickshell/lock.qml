@@ -1,3 +1,5 @@
+// every window's depth buffer took as much GPU memory as another frame
+//@ pragma Env QSG_NO_DEPTH_BUFFER = 1
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -63,7 +65,7 @@ ShellRoot {
         onTriggered: {
             if (session.locked)
                 return;
-            Quickshell.execDetached(["sh", "-c", 'while [ -e "/proc/$1" ]; do sleep 0.05; done; exec quickshell -n -d -p "$2"', "sh", String(Quickshell.processId), Quickshell.shellPath("lock.qml")]);
+            Quickshell.execDetached(["sh", "-c", 'while [ -e "/proc/$1" ]; do sleep 0.05; done; exec "$2" -p "$3"', "sh", String(Quickshell.processId), Quickshell.shellPath("start.sh"), Quickshell.shellPath("lock.qml")]);
             Qt.quit();
         }
     }

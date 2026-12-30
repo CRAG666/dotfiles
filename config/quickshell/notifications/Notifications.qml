@@ -164,6 +164,7 @@ Scope {
         // the one blur behind every card (see Glass)
         WallBlur {
             id: wallBlur
+            detail: 0.25
             visible: false
             x: win.width - win.screen.width
             width: win.screen.width
