@@ -12,6 +12,10 @@
         "type": "remote",
         "url": "https://incitefulmed.com/academic/mcp",
         "oauth": false
+      },
+      "openalex": {
+        "type": "remote",
+        "url": "https://mcp.openalex.org/mcp"
       }
     }
   },

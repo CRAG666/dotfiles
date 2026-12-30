@@ -31,6 +31,11 @@ Claude (`~/.claude.json`) and pi (`~/.pi/agent/mcp.json`) with their own `mcp
 add`, since both files hold machine-local state; opencode reads it from
 `opencode.json`.
 
+OpenAlex (paper search by topic) needs a free account, so sign in once per
+machine: `pi mcp login openalex` and `opencode mcp auth openalex`. In Claude it
+is a connector of the claude.ai account, added from its directory, not by the
+recipe.
+
 ## One system prompt
 
 `pi/APPEND_SYSTEM.md` is the system prompt of every harness: `claude/CLAUDE.md`

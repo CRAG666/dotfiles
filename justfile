@@ -58,8 +58,9 @@ p53_firmware := "linux-firmware-intel linux-firmware-nvidia linux-firmware-realt
 
 l14_firmware := "linux-firmware-amd linux-firmware-amdgpu linux-firmware-mediatek linux-firmware-realtek linux-firmware-other linux-firmware-whence"
 
-# Remote MCP server of claude and pi; opencode has its own copy of the URL in harness/opencode/opencode.json
+# Remote MCP servers of claude and pi; opencode has its own copy of the URLs in harness/opencode/opencode.json
 inciteful_mcp := "https://incitefulmed.com/academic/mcp"
+openalex_mcp := "https://mcp.openalex.org/mcp"
 
 systemd_enable := "sudo systemctl --now enable"
 systemd_enable_user := "systemctl --user --now enable"
@@ -430,7 +431,7 @@ mpv-assets:
     cp "$tmp"/shaders/* "$mpv/shaders/"
     cp "$tmp/thumbfast.lua" "$mpv/scripts/"
 
-# Install the AI harness configs (pi, claude, opencode) with their one system prompt (harness/pi/APPEND_SYSTEM.md) + shared skills + the Inciteful MCP server + herdr-core and herdr-app
+# Install the AI harness configs (pi, claude, opencode) with their one system prompt (harness/pi/APPEND_SYSTEM.md) + shared skills + the Inciteful and OpenAlex MCP servers + herdr-core and herdr-app
 [group('base')]
 [script]
 harness: (stow "--restow" "harness")
@@ -452,11 +453,12 @@ harness: (stow "--restow" "harness")
         install -m 644 "$tracked" "$installed"
     fi
     "{{ src }}/local/bin/agents-skills" add {{ shared_skills }}
-    echo "==> Adding the Inciteful MCP server to claude and pi..."
+    echo "==> Adding the Inciteful (claude, pi) and OpenAlex (pi) MCP servers..."
     if ! claude mcp get inciteful >/dev/null 2>&1; then
         claude mcp add --scope user --transport http inciteful "{{ inciteful_mcp }}"
     fi
     pi mcp add inciteful --url "{{ inciteful_mcp }}"
+    pi mcp add openalex --url "{{ openalex_mcp }}"
 
 # Link the user unit files and enable eyes-theme (timer + boot)
 [group('base')]
