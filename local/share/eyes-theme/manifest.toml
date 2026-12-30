@@ -102,6 +102,11 @@ wired = [{ file = "config/scroll/config", pattern = 'colors\.conf' }]
 # jump_labels_* only applies on reload; the socket is set per scroll process, so it works with an unset or stale SWAYSOCK.
 reload = [{ process = "scroll", run = ["scrollmsg", "reload"], env = { SWAYSOCK = "{runtime_dir}/scroll-ipc.{uid}.{pid}.sock" } }]
 
+# Hand-maintained pair in colors.lua. Not update-config: that would forget about caffeine.
+[apps.newm]
+wired = [{ file = "config/newm/config.lua", pattern = 'update_theme\(\)' }]
+reload = [{ process = "start-newm", run = ["newmctl", "eval", "update_theme()"] }]
+
 [apps.nushell]
 switch = [{ pointer = "config/nushell/theme.nu", light = "eyes.nu", dark = "eyes-dark.nu", generate = "hash" }]
 wired = [{ file = "config/nushell/config.nu", pattern = 'theme\.nu' }]

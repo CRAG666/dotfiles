@@ -1,7 +1,7 @@
 -- There is one endless wall instead of workspaces, blocks take their place.
 -- Order: programs, input, monitors, appearance, shell, windows, layouts, what the keys do, keys
 local brightness = require("brightness")
-local colors = require("colors")
+local read_colors = require("colors")
 local utils = require("utils")
 local wallpaper = require("wallpaper")
 
@@ -123,26 +123,36 @@ view = {
 	padding = 6,
 	corner_radius = 15,
 	ssd = { enabled = false },
-	shadow = { enabled = true, size = 14, offset = { 0, 4 }, color = "#00000090" },
+	shadow = { enabled = true, size = 14, offset = { 0, 4 } },
 }
-local border = { colors.focused .. "ff", colors.second .. "ff" }
-local root_border = { "#ff2d2dff", "#ff8a00ff" }
-local function border_colors(pair)
-	return { color = pair[1], gradient = { primary = pair[1], secondary = pair[2] } }
+focus = {
+	width = 8,
+	distance = 3,
+	gradient = { angle = 45, loop = true, loop_time = 6 },
+}
+blocks = { font = font, font_size = 22 }
+jump = { keys = "asdfqwer", font = font, font_size = 100, color = "#00000000" }
+
+local colors
+local border = "border"
+local function color_border()
+	local first, second = table.unpack(colors[border])
+	focus.color, focus.gradient.primary, focus.gradient.secondary = first, first, second
 end
-focus = border_colors(border)
-focus.width = 8
-focus.distance = 3
-focus.gradient.angle = 45
-focus.gradient.loop = true
-focus.gradient.loop_time = 6
-blocks = {
-	font = font,
-	font_size = 22,
-	-- Bright in either theme, what is behind the windows is always dark
-	colors = { "#4aa8ff", "#5fd068", "#ffb02e", "#ff6b6b", "#c58bff", "#2fd3c0" },
-}
-jump = { keys = "asdfqwer", font = font, font_size = 100, color = colors.focused .. "00" }
+
+local function read_theme()
+	colors = read_colors()
+	color_border()
+	blocks.colors = colors.blocks
+	view.shadow.color = colors.shadow .. "90"
+end
+read_theme()
+
+-- Called by eyes-theme (newmctl eval) once it has switched
+function _G.update_theme()
+	read_theme()
+	newm.set({ focus = focus, blocks = blocks, view = { shadow = view.shadow } })
+end
 
 -- Shell: quickshell
 panels = {
@@ -329,7 +339,6 @@ end
 
 -- The border of a terminal is red while it runs something as root, or has a shell of root
 local root_commands = { sudo = true, doas = true, su = true, run0 = true, pkexec = true }
-local current_border = border
 
 -- Titles are those of nushell, "folder> program", and of the bash of root, "root@host:folder"
 local function is_root(window)
@@ -338,10 +347,11 @@ local function is_root(window)
 end
 
 local function update_border(window)
-	local wanted = is_root(window) and root_border or border
-	if window.focused and wanted ~= current_border then
-		current_border = wanted
-		newm.set({ focus = border_colors(wanted) })
+	local wanted = is_root(window) and "root_border" or "border"
+	if window.focused and wanted ~= border then
+		border = wanted
+		color_border()
+		newm.set({ focus = focus })
 	end
 end
 newm.on("window_focus", update_border)
