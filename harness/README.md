@@ -26,6 +26,11 @@ installer, which then finds the mise core and skips its own. The app updates
 itself; `mise upgrade` updates the core. `hc` is `local/bin/hc`, linked by
 `just link`.
 
+It also adds the Inciteful MCP server (citation-network search, no key) to
+Claude (`~/.claude.json`) and pi (`~/.pi/agent/mcp.json`) with their own `mcp
+add`, since both files hold machine-local state; opencode reads it from
+`opencode.json`.
+
 ## One system prompt
 
 `pi/APPEND_SYSTEM.md` is the system prompt of every harness: `claude/CLAUDE.md`
@@ -49,7 +54,7 @@ each machine keeps its own.
 
 ## What stays untracked (machine-local)
 
-- pi: `auth.json`, `models-store.json`, `trust.json`, `sessions/`, `npm/`,
+- pi: `auth.json`, `mcp.json`, `models-store.json`, `trust.json`, `sessions/`, `npm/`,
   `extensions/`
 - claude: `settings.local.json`, `.credentials.json`, `history.jsonl`,
   `sessions/`, `projects/`
