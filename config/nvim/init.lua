@@ -39,6 +39,16 @@ if vim.fn.argc(-1) > 0 then
     if not buf or buf == 0 then
       buf = vim.api.nvim_get_current_buf()
     end
+    lang = lang or vim.treesitter.language.get_lang(vim.bo[buf].filetype)
+    -- Without a parser fail now: callers (snacks) catch it and use `syntax`
+    if
+      not lang
+      or #vim.api.nvim_get_runtime_file(('parser/%s.*'):format(lang), false)
+        == 0
+    then
+      ts_start(buf, lang)
+      return
+    end
     vim.api.nvim_create_autocmd('VimEnter', {
       once = true,
       callback = vim.schedule_wrap(function()
