@@ -551,10 +551,11 @@ hypr: wayland (install-pkgs hypr_pkgs)
     sudo install -Dm 644 "{{ src }}/wayland/sessions/hyprland-crag.desktop" \
         /usr/share/wayland-sessions/hyprland-crag.desktop
 
-# Add newm to the greeter (Wayland); newm itself is built from ~/Git/newm
+# Add newm to the greeter (Wayland) and raise the low priority it inherits from greetd; newm itself is built from ~/Git/newm
 [group('desktop')]
-newm: wayland (install-pkgs "xdg-desktop-portal-wlr")
+newm: wayland (install-pkgs "xdg-desktop-portal-wlr") (etc "ananicy.d/newm.rules")
     sudo install -Dm 644 "{{ src }}/wayland/sessions/newm-auto.desktop" /usr/share/wayland-sessions/newm-auto.desktop
+    sudo systemctl restart ananicy-cpp
 
 # Configure Scroll (Wayland) and its GTK look
 [group('desktop')]
