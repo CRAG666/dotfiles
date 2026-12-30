@@ -355,35 +355,31 @@ on_reconfigure = function()
 	end
 end
 
--- Projects: Super+a and the letter opens one in a block of its own, or goes to it
-local projects = {
-	n = { name = "newm", path = home .. "/Git/newm", url = "https://github.com/CRAG666/newm-next-lua" },
-	d = { name = "dotfiles", path = home .. "/Git/dotfiles", url = "https://github.com/CRAG666/dotfiles" },
-}
-
 -- Blocks change once the animation before is over
 local settle_time = anim_time + 0.1
 
-local function open_project(project)
+local function open_phd()
+	local project_name = "PhD"
 	local open = utils.find(newm.views(), function(window)
-		return window.block_name == project.name
+		return window.block_name == project_name
 	end)
 	if open then
 		return newm.focus_view(open)
 	end
-	local terminal = term .. " --working-directory=" .. utils.quote(project.path)
+	local final_path = on_l14 and "PhD" or "Postgraduate_studies/PhD"
+	local terminal = term .. " --working-directory=" .. utils.quote(home .. "/Documents/" .. final_path)
 	local editor = utils.open_window(("%s --title=nvim -e %s/.local/share/bob/nvim-bin/nvim ."):format(terminal, home))
 	if not editor then
-		return utils.notify("No window for " .. project.name)
+		return utils.notify("No window for " .. project_name)
 	end
 	newm.focus_view(editor)
 	newm.sleep(settle_time)
 	newm.group_focused_view()
 	newm.sleep(settle_time)
-	newm.name_block(project.name)
+	newm.name_block(project_name)
 	-- Windows opened from within a block belong to it
 	utils.open_window(terminal)
-	utils.open_window("zen-browser --new-window " .. utils.quote(project.url))
+	utils.open_window("zen-browser -P Inaoe")
 	newm.focus_view(editor)
 end
 
@@ -498,6 +494,7 @@ for key, direction in pairs({ h = { -1, 0 }, j = { 0, 1 }, k = { 0, -1 }, l = { 
 end
 for key, direction in pairs({ u = { -1, -1 }, i = { 1, -1 }, n = { -1, 1 }, m = { 1, 1 } }) do
 	bind("L-" .. key, newm.move, table.unpack(direction))
+	bind("L-S-" .. key, newm.move_focused_view, table.unpack(direction))
 end
 
 -- Outputs: go to it, take the window along
@@ -521,7 +518,7 @@ bind("L-p", newm.pin_focused_view, "left")
 bind("L-P", newm.pin_focused_view, "right")
 bind("L-s", newm.toggle_scratchpad)
 bind("L-S", newm.move_to_scratchpad)
-bind("L-M", toggle_mark)
+bind("L-C-m", toggle_mark)
 
 -- Blocks
 for n = 1, 10 do
@@ -532,9 +529,7 @@ bind("L-e", newm.go_to_next_block, 1)
 bind("L-g", change_block, newm.group_focused_view)
 bind("L-G", newm.dissolve_focused_block)
 bind("L-r", rename_block)
-for key, project in pairs(projects) do
-	bind("L-a " .. key, open_project, project)
-end
+bind("L-a p", open_phd)
 
 -- Layouts
 for rows = 2, 5 do
@@ -560,7 +555,7 @@ bind("L-semicolon w", jump_to_block)
 
 -- Programs
 run("L-Return", term)
-run("XF86Mail", term .. " --title=aerc -e aerc")
+-- run("XF86Mail", term .. " --title=aerc -e aerc")
 run("XF86Search", os.getenv("BROWSER") or "xdg-open about:blank")
 run("L-space", spotlight)
 for keys, mode in pairs({
@@ -574,7 +569,6 @@ for keys, mode in pairs({
 	XF86Tools = "tools",
 	XF86Favorites = "bookmarks",
 	["L-b"] = "quicklinks",
-	["L-U"] = "selection",
 	XF86Launch8 = "wifi",
 	XF86Launch9 = "bluetooth",
 	["L-c"] = "passwords",
