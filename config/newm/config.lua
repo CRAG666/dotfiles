@@ -117,8 +117,11 @@ local font = "SFProText Nerd Font Propo"
 background = { path = wallpaper.path, depth = 1, transition = "grow" }
 corner_radius = 0
 anim_time = 0.5
-anim_curve = "jelly"
-anim_squash = 0.06
+-- Like macOS: a spring which settles without going too far
+anim_curve = function(x)
+	return 1 - (1 + 8 * x) * math.exp(-8 * x) * (1 - x ^ 6)
+end
+anim_squash = 0.04
 view = {
 	padding = 6,
 	corner_radius = 15,
