@@ -11,7 +11,7 @@ check_deps
 ID="${1:?Usage: ./paper.sh <OpenAlex_ID or DOI>}"
 WID=$(resolve_id "$ID")
 
-curl -s -m 60 "$API/paper/${WID}" | jq -r '
+fetch_json "$API/paper/${WID}" | jq -r '
   "\(.title)\n",
   "Year:      \(.published_year)",
   "Journal:   \(.journal // "N/A")",

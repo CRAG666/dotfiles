@@ -45,7 +45,7 @@ bash <skill-dir>/scripts/discover.sh <id1[,id2,...]> [analysis] [limit] [min_yea
 - `analysis`: `similar` (default), `important`, `reviews`, `recent`, `authors`, `upcoming`, `institutions`, `journals`
 - Seeds accept OpenAlex IDs, bare DOIs, or DOI URLs (resolved via OpenAlex).
 - The recommendation from Inciteful: add at least 3–5 seeds for a well-focused network.
-- Use `keywords` (e.g. `"heart rate variability"`) to filter network papers by title match when results feel off-topic.
+- Use `keywords` (e.g. `"heart rate variability"`) to filter network papers by title match when results feel off-topic. All words must match; `OR`, `biometr*`, and `"exact phrases"` also work.
 
 Analysis semantics:
 
@@ -80,7 +80,7 @@ Finds shortest citation paths between two papers. Use `extend=5` if no path is f
 bash <skill-dir>/scripts/query.sh <ids> "SELECT ..."     # or a .sql file
 ```
 
-Tables: `papers(paper_id, doi, title, authors, journal, published_year, num_cited_by, num_citing, adamic_adar, cocite, page_rank, distance)` and `authors(paper_id, name, affiliation, partial_page_rank, ...)`, plus `title_search('kw')`. `distance` = 0 for seeds, 1 for their direct neighbors. Examples: papers citing 50+ network papers (`reviews` logic), most-cited papers excluding the seeds, author overlap between fields.
+Tables: `papers(paper_id, doi, title, authors, journal, published_year, num_cited_by, num_citing, adamic_adar, cocite, page_rank, distance)` and `authors(paper_id, name, affiliation, partial_page_rank, ...)`, plus `title_search('kw')`. SQLite dialect. With one seed, `distance` is 0 for the seed and 1 for its direct neighbors; with several, 1 for the seeds and 2 for their neighbors. Each call returns at most 500 rows: set a `LIMIT`, and page with `ORDER BY ... LIMIT 500 OFFSET 500`. Examples: papers citing 50+ network papers (`reviews` logic), most-cited papers excluding the seeds, author overlap between fields.
 
 ## Export citations
 

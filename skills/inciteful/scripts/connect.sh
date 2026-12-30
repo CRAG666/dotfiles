@@ -16,7 +16,7 @@ EXTEND="${3:-0}"
 FROM_ID=$(resolve_id "$FROM")
 TO_ID=$(resolve_id "$TO")
 
-curl -s -m 300 "${API}/connector?from=${FROM_ID}&to=${TO_ID}&extend=${EXTEND}" | jq -r '
+fetch_json "${API}/connector?from=${FROM_ID}&to=${TO_ID}&extend=${EXTEND}" | jq -r '
   . as $c |
   ($c.papers | map({key: .id, value: {title, doi, published_year}}) | from_entries) as $idx |
   if ($c.paths | length) == 0 then

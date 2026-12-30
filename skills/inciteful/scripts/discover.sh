@@ -25,11 +25,14 @@ MIN_YEAR="${4:-}"
 MAX_YEAR="${5:-}"
 KEYWORDS="${6:-}"
 
-FILTERS="p.distance >= 1"
+PARAMS=$(id_params "$SEEDS")
+SEED_IDS=$(sed -E "s/ids\[\]=(W[0-9]+)/'\1'/g; s/&/,/g" <<<"$PARAMS")
+
+FILTERS="p.distance >= 1 AND p.paper_id NOT IN (${SEED_IDS})"
 [[ -n "$MIN_YEAR" ]] && FILTERS+=" AND p.published_year >= ${MIN_YEAR}"
 [[ -n "$MAX_YEAR" ]] && FILTERS+=" AND p.published_year <= ${MAX_YEAR}"
 if [[ -n "$KEYWORDS" ]]; then
-  KW=$(jq -rn --arg q "$KEYWORDS" '$q')
+  KW="${KEYWORDS//[\'-]/ }"
   FILTERS+=" AND p.paper_id IN (SELECT paper_id FROM title_search('${KW}'))"
 fi
 
@@ -114,7 +117,5 @@ LIMIT ${LIMIT}" ;;
     exit 1 ;;
 esac
 
-PARAMS=$(id_params "$SEEDS")
 echo "Analysis: $ANALYSIS | Seeds: $PARAMS | Filters: ${FILTERS}" >&2
-curl -s -m 300 -X POST "${API}/query?${PARAMS}&prune=10000" \
-  -H 'Content-Type: text/plain' --data-binary "$SQL" | format_rows "$LIMIT"
+run_sql "$PARAMS" "$SQL" "$LIMIT" | format_rows "$LIMIT"

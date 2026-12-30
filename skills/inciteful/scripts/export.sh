@@ -14,4 +14,5 @@ FORMAT="${2:-bib}"
 [[ "$FORMAT" == "bib" || "$FORMAT" == "ris" ]] || { echo "error: format must be bib or ris" >&2; exit 1; }
 
 PARAMS=$(id_params "$SEEDS")
-curl -s -m 60 "${API}/export/${FORMAT}?${PARAMS}"
+# Inciteful omits the commas between BibTeX fields.
+curl -sSg -m 60 "${API}/export/${FORMAT}?${PARAMS}" | sed -E 's/^( +[A-Za-z]+ = \{.*\})$/\1,/'
