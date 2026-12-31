@@ -131,7 +131,7 @@ view = {
 focus = {
 	width = 8,
 	distance = 3,
-	gradient = { angle = 45, loop = true, loop_time = 6 },
+	gradient = { angle = 45, loop = true, loop_time = 15 },
 }
 blocks = { font = font, font_size = 22 }
 jump = { keys = "asdfqwer", font = font, font_size = 100, color = "#00000000" }
