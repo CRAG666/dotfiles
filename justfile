@@ -857,6 +857,7 @@ firmware *pkgs: (install-pkgs pkgs)
 p53: preflight install init laptop-intel thinkpad nvidia syncthing scroll tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf" "tmpfiles.d/99-p53.conf") (install-pkgs p53_pkgs dns_pkgs) unbound dnscrypt nftables ssh sunshine zen inaoe network
     sudo sysctl --system
     sudo systemd-tmpfiles --create /etc/tmpfiles.d/99-p53.conf
+    sudo install -Dm 644 "{{ src }}/etc/throttled.conf" /etc/throttled.conf
     {{ systemd_enable }} throttled
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
