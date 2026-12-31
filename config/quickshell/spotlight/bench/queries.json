@@ -32,12 +32,12 @@
   "expect": "app:nwg-look"
  },
  {
-  "query": "ghost",
-  "expect": "app:com.mitchellh.ghostty"
+  "query": "arteri",
+  "expect": "app:arteriole"
  },
  {
-  "query": "ghosty",
-  "expect": "app:com.mitchellh.ghostty"
+  "query": "arterole",
+  "expect": "app:arteriole"
  },
  {
   "query": "mullvad",

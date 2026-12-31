@@ -7,8 +7,8 @@ local wallpaper = require("wallpaper")
 
 local home = utils.home
 local quickshell = home .. "/.config/quickshell"
-local term = "ghostty +new-window"
-local dialog = "ghostty --class=ghostty.dialog"
+local term = "arteriole"
+local dialog = "arteriole --class=arteriole.dialog"
 local spotlight = quickshell .. "/spotlight/spotlight.sh"
 local lock = quickshell .. "/lock.sh"
 
@@ -225,7 +225,7 @@ end
 scratchpad = { minimize = true }
 
 local floating = {
-	["ghostty.dialog"] = { 0.8, 0.8 },
+	["arteriole.dialog"] = { 0.8, 0.8 },
 	imv = { 0.8, 0.8 },
 	download = { 0.8, 0.8 },
 	["xdg-desktop-portal-gtk"] = { 0.6, 0.6 },
@@ -345,7 +345,7 @@ local root_commands = { sudo = true, doas = true, su = true, run0 = true, pkexec
 
 -- Titles are those of nushell, "folder> program", and of the bash of root, "root@host:folder"
 local function is_root(window)
-	return window.app_id:find("ghostty", 1, true)
+	return window.app_id:find("arteriole", 1, true)
 		and (window.title:find("^root@") or root_commands[window.title:match("> (%S+)$")])
 end
 
@@ -562,7 +562,7 @@ bind("L-semicolon A", newm.jump, "all")
 bind("L-semicolon f", newm.jump, "floating", false)
 bind("L-semicolon F", newm.jump, "floating")
 bind("L-semicolon s", newm.jump, "scratchpad")
-bind("L-semicolon t", jump_to_program, "com.mitchellh.ghostty")
+bind("L-semicolon t", jump_to_program, "arteriole")
 bind("L-semicolon z", jump_to_program, "zen")
 bind("L-semicolon c", jump_in_block)
 bind("L-semicolon w", jump_to_block)

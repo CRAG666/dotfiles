@@ -10,10 +10,10 @@ set $down  J
 set $up    K
 set $right L
 # Dunst / TUI helpers
-set $term ghostty +new-window
+set $term arteriole
 set $spotlight ~/.config/quickshell/spotlight/spotlight.sh
 set $vol ~/.config/quickshell/osd/vol
-set $RUN_TUI_DIALOG ghostty --class=ghostty.dialog
+set $RUN_TUI_DIALOG arteriole --class=arteriole.dialog
 
 ### Startup execs
 
@@ -308,7 +308,7 @@ gesture_scroll_friction 5
         bindsym  t jump trailmark; mode default
         bindsym  Shift+t jump trailmark all; mode default
         bindsym  j jump; mode default
-        bindsym  k jump criteria [app_id="com.mitchellh.ghostty"]; mode default
+        bindsym  k jump criteria [app_id="arteriole"]; mode default
         bindsym  z jump criteria [app_id="zen"]; mode default
         bindsym Escape mode "default"
     }
@@ -723,7 +723,7 @@ bindgesture pinch:4:outward cycle_size h next
 bindgesture pinch:4:inward cycle_size h prev
 
 # Window rules
-for_window [app_id="ghostty.dialog"] floating enable, resize set 80ppt 80ppt
+for_window [app_id="arteriole.dialog"] floating enable, resize set 80ppt 80ppt
 
 # Picture-in-Picture
 for_window [title="(?i)^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$"] floating enable, sticky enable, resize set 25ppt 25ppt, move position 73ppt 72ppt

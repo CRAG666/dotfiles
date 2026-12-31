@@ -1,2 +1,2 @@
-# Same as Ghostty: new terminals in nu ($SHELL is zsh)
+# Same as arteriole: new terminals in nu ($SHELL is zsh)
 shell = ["nu"]

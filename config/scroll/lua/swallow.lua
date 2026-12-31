@@ -1,6 +1,6 @@
 local _, state = ...
 local scroll = require("scroll")
-local TERMINAL = "com.mitchellh.ghostty"
+local TERMINAL = "arteriole"
 local swallowed = {}
 
 local function launcher(view)

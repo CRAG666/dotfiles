@@ -23,7 +23,7 @@ Singleton {
     // `keys` takes the others. `windows` are commands, {} is the window or mark
     property var desktop
     readonly property var typing: desktop?.typing
-    readonly property var terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "ghostty.dialog"]
+    readonly property var terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "arteriole", "arteriole.dialog"]
 
     // bound from the start: ToplevelManager learns the windows only once first
     // read, and a first read when pasting found none

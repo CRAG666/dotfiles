@@ -159,8 +159,8 @@ wired = [
   { file = "~/.config/gtk-3.0/settings.ini", pattern = "prefer-dark-theme" },
   { file = "~/.config/gtk-4.0/settings.ini", pattern = "prefer-dark-theme" },
 ]
-# kitty (*-theme.auto.conf), ghostty, GTK4 and browsers follow this value via the portal.
-# ghostty notifies nvim, opencode and Claude of the background change (DEC 2031).
+# kitty (*-theme.auto.conf), arteriole, GTK4 and browsers follow this value via the portal.
+# arteriole notifies nvim, opencode and Claude of the background change (DEC 2031).
 reload = [{ gsettings = ["org.gnome.desktop.interface", "color-scheme", "prefer-{mode}"] }]
 
 # Claude's side panel keeps the theme name from startup: the

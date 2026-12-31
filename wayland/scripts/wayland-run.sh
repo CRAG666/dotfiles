@@ -48,7 +48,7 @@ set_default_env() {
     export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
     export QT_SCALE_FACTOR_ROUNDING_POLICY=RoundPreferFloor
     export GDK_BACKEND=wayland
-    export TERMCMD="ghostty --title=yazi -e"
+    export TERMCMD="arteriole --title=yazi -e"
     export BROWSER=zen-browser
     export QT_QPA_PLATFORM="wayland;xcb"
     export QT_QPA_PLATFORMTHEME=xdgdesktopportal

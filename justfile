@@ -18,7 +18,7 @@ export PATH := home + "/.local/bin:/usr/local/bin:/usr/local/sbin:" + env("PREFI
 hypr_pkgs := "hyprland xdg-desktop-portal-hyprland hyprland-guiutils hyprland-qt-support hyprsunset hyprtoolkit hyprutils wl-kbptr hyprpolkitagent hyprshot pwvucontrol betterbird-bin"
 
 # AUR: xdg-desktop-portal-termfilechooser-hunkyburrito-git
-wayland_pkgs := "wl-clipboard qt6-wayland ghostty cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify"
+wayland_pkgs := "wl-clipboard qt6-wayland cliphist xdg-desktop-portal-termfilechooser-hunkyburrito-git xdg-desktop-portal-gtk libnotify"
 
 # AUR: sway-scroll
 scroll_pkgs := "sway-scroll xdg-desktop-portal-wlr awww swayidle wtype"
@@ -532,7 +532,7 @@ greetd: (install-pkgs greetd_pkgs)
     # --force replaces the display-manager.service alias another greeter (sddm, gdm) holds
     sudo systemctl enable --force greetd
 
-# Install packages required for Wayland
+# Install packages required for Wayland; arteriole, the terminal, is built from ~/Git/arteriole/arch
 [group('desktop')]
 [script]
 wayland: greetd (install-pkgs wayland_pkgs)
@@ -541,7 +541,6 @@ wayland: greetd (install-pkgs wayland_pkgs)
     echo "==> Installing the session launcher..."
     sudo install -m 755 "{{ src }}/wayland/scripts/wayland-run.sh" /usr/local/bin/
     sudo rm -f /usr/local/bin/{scroll,hypr}-run.sh
-    {{ systemd_enable_user }} app-com.mitchellh.ghostty.service
 
 # Configure Hyprland (Wayland)
 [group('desktop')]
