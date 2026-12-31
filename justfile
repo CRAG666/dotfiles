@@ -54,6 +54,8 @@ moonlight_pkgs := "moonlight-qt"
 # Skills every machine links into ~/.agents/skills; local/bin/agents-skills adds the rest per machine
 shared_skills := "agents-strategy anydoc code-style-defaults senior-dev-principles"
 
+p53_pkgs := "throttled"
+
 p53_firmware := "linux-firmware-intel linux-firmware-nvidia linux-firmware-realtek linux-firmware-other linux-firmware-whence"
 
 l14_firmware := "linux-firmware-amd linux-firmware-amdgpu linux-firmware-mediatek linux-firmware-realtek linux-firmware-other linux-firmware-whence"
@@ -852,8 +854,10 @@ firmware *pkgs: (install-pkgs pkgs)
 
 # Install for ThinkPad P53 with NVIDIA (server SSH + Sunshine); then log in again, connect with impala and run p53-post
 [group('machine')]
-p53: preflight install init laptop-intel thinkpad nvidia syncthing scroll tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf") (install-pkgs dns_pkgs) unbound dnscrypt nftables ssh sunshine zen inaoe network
+p53: preflight install init laptop-intel thinkpad nvidia syncthing scroll tectonic (firmware p53_firmware) (etc "sysctl.d/99-p53.conf" "tmpfiles.d/99-p53.conf") (install-pkgs p53_pkgs dns_pkgs) unbound dnscrypt nftables ssh sunshine zen inaoe network
     sudo sysctl --system
+    sudo systemd-tmpfiles --create /etc/tmpfiles.d/99-p53.conf
+    {{ systemd_enable }} throttled
     sudo install -Dm 644 "{{ src }}/etc/greetd/P53.png" /etc/greetd/laptop.png
 
 # Finish the P53 on the new network: join the tailnet
