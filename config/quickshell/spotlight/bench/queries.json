@@ -32,12 +32,12 @@
   "expect": "app:nwg-look"
  },
  {
-  "query": "arteri",
-  "expect": "app:arteriole"
+  "query": "bt",
+  "expect": "app:bt"
  },
  {
-  "query": "arterole",
-  "expect": "app:arteriole"
+  "query": "baremetl",
+  "expect": "app:bt"
  },
  {
   "query": "mullvad",

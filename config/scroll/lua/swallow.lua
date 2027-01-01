@@ -1,6 +1,6 @@
 local _, state = ...
 local scroll = require("scroll")
-local TERMINAL = "arteriole"
+local TERMINAL = "bt"
 local swallowed = {}
 
 local function launcher(view)

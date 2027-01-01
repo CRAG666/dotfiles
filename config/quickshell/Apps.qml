@@ -85,7 +85,7 @@ Singleton {
         history.setText(Object.entries(counts).map(([id, count]) => count + " " + id + "\n").join(""));
 
         if (app.runInTerminal)
-            Quickshell.execDetached({ command: ["arteriole", "-e", ...app.command], workingDirectory: app.workingDirectory });
+            Quickshell.execDetached({ command: ["bt", "-e", ...app.command], workingDirectory: app.workingDirectory });
         else
             app.execute();
     }

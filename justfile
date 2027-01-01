@@ -534,7 +534,7 @@ greetd: (install-pkgs greetd_pkgs)
     # --force replaces the display-manager.service alias another greeter (sddm, gdm) holds
     sudo systemctl enable --force greetd
 
-# Install packages required for Wayland; arteriole, the terminal, is built from ~/Git/arteriole/arch
+# Install packages required for Wayland; bt, the terminal, is built from ~/Git/bt/arch
 [group('desktop')]
 [script]
 wayland: greetd (install-pkgs wayland_pkgs)

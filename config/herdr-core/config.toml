@@ -1,2 +1,2 @@
-# Same as arteriole: new terminals in nu ($SHELL is zsh)
+# Same as bt: new terminals in nu ($SHELL is zsh)
 shell = ["nu"]

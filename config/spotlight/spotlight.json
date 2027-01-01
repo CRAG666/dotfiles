@@ -42,8 +42,8 @@
   "fallbacks": ["pi", "web"],
   "ai": { "model": "openai/gpt-oss-20b", "thinking": "off" },
   "pomodoro": { "focus": 25, "break": 5, "rounds": 4 },
-  "terminal": ["arteriole", "-e"],
-  "floatingTerminal": ["arteriole", "--class=arteriole.dialog", "-e"],
+  "terminal": ["bt", "-e"],
+  "floatingTerminal": ["bt", "--class=bt.dialog", "-e"],
   "browser": ["zen-browser"],
   "desktop": {
     "setWallpaper": ["sh", "-c", "newmctl -q eval \"require('wallpaper').set([=[$1]=])\"", "sh"],
